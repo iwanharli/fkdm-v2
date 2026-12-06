@@ -1,0 +1,30 @@
+{
+  "name": "@fkdm/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/index.ts",
+    "build": "tsdown src/index.ts --format esm --platform node",
+    "start": "node --env-file=../../.env dist/index.mjs",
+    "typecheck": "tsc",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.133",
+    "@fkdm/db": "workspace:*",
+    "@fkdm/shared": "workspace:*",
+    "ai": "^7.1.1",
+    "bullmq": "^6.7.12",
+    "exceljs": "^4.4.0",
+    "ioredis": "^6.1.1",
+    "nodemailer": "^10.6.3",
+    "playwright-core": "^1.65.2",
+    "react-email": "^6.11.19",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
+    "tsdown": "^0.23.8",
+    "tsx": "^4.23.15"
+  }
+}

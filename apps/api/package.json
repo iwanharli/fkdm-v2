@@ -1,0 +1,29 @@
+{
+  "name": "@fkdm/api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./router": "./src/router.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/index.ts",
+    "build": "tsdown src/index.ts --format esm --platform node",
+    "start": "node --env-file=../../.env dist/index.mjs",
+    "typecheck": "tsc",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@fkdm/db": "workspace:*",
+    "@fkdm/shared": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "@orpc/openapi": "^1.17.3",
+    "@orpc/server": "^1.17.3",
+    "@orpc/zod": "^1.17.3",
+    "better-auth": "^1.7.29",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.8",
+    "tsx": "^4.23.15"
+  }
+}

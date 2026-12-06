@@ -1,0 +1,23 @@
+node_modules/
+.turbo/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Expo
+.expo/
+android/
+ios/
+*.apk
+*.aab
+
+# Env (commit only .env.example)
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log

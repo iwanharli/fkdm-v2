@@ -1,0 +1,26 @@
+{
+  "name": "fkdm-v2",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "biome check .",
+    "format": "biome check --write .",
+    "db:generate": "pnpm --filter @fkdm/db generate",
+    "db:migrate": "pnpm --filter @fkdm/db migrate",
+    "db:studio": "pnpm --filter @fkdm/db studio"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^22.20.7",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

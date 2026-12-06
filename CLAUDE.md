@@ -1,0 +1,29 @@
+# fkdm-v2
+
+Versi baru aplikasi FKDM (pengganti `../fkdm`, Laravel). Monorepo TypeScript:
+API Hono + oRPC, worker BullMQ, web Next.js, mobile Expo, PostgreSQL + Drizzle.
+Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v2.md`.
+
+## Cara kerja
+
+- Pakai skill `ponytail` (kode) dan `caveman` (gaya jawaban).
+- Nama file, variabel, fungsi, tabel, dan kolom dalam bahasa Inggris. Teks UI bahasa Indonesia.
+- Tanpa Docker. Layanan lokal: Postgres.app (PostGIS) dan Redis dari Homebrew.
+- DB lokal v2 bernama `fkdm_v2`. DB `fkdm` di Postgres.app adalah salinan v1: jangan diubah.
+- Next.js dan Expo berubah cepat: baca `apps/web/AGENTS.md` dan `apps/mobile/AGENTS.md` sebelum menulis kode di sana.
+- Sebelum menyatakan selesai: `pnpm check`, `pnpm typecheck`, `pnpm test`.
+- Perubahan skema: ubah `packages/db/src/schema`, lalu `pnpm db:generate` dan `pnpm db:migrate`. Jangan edit migrasi yang sudah dijalankan.
+
+## Git
+
+- JANGAN tambahkan baris `Co-Authored-By`, `Claude-Session`, atau
+  "Generated with Claude Code" di pesan commit maupun deskripsi PR.
+- Format commit: Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`).
+- Jangan commit `.env`, rahasia, data pribadi, atau file build.
+- Jangan push atau force-push tanpa diminta.
+
+## Dokumentasi
+
+- Vault: `~/Harlixuan/PROJECT/_DOCS/fkdm/` (Obsidian).
+- Setelah perubahan perilaku atau keputusan stack: perbarui `fkdm - Rencana v2.md` dan Changelog di `fkdm.md`.
+- Jangan tulis nilai rahasia; cukup nama variabel.
