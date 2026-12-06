@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { gender, userRole, userStatus } from "./enums.ts";
 import { regions } from "./regions.ts";
-import { bytea, citext, createdAt, id, updatedAt } from "./types.ts";
+import { citext, createdAt, id, updatedAt } from "./types.ts";
 
 export const userCodeSeq = pgSequence("user_code_seq", { startWith: 1 });
 
@@ -48,18 +48,20 @@ export const users = pgTable(
 );
 
 /** Personal data, kept apart so access can be limited and audited. */
-export const memberProfiles = pgTable("member_profiles", {
-  userId: uuid()
-    .primaryKey()
-    .references(() => users.id, { onDelete: "restrict" }),
-  // AES-256-GCM ciphertext; nik_hash (HMAC-SHA256) allows lookup without decrypting.
-  nikEncrypted: bytea(),
-  nikHash: bytea().unique(),
-  birthplace: text(),
-  birthdate: date(),
-  gender: gender(),
-  updatedAt: updatedAt(),
-});
+export const memberProfiles = pgTable(
+  "member_profiles",
+  {
+    userId: uuid()
+      .primaryKey()
+      .references(() => users.id, { onDelete: "restrict" }),
+    nik: text(),
+    birthplace: text(),
+    birthdate: date(),
+    gender: gender(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index().on(t.nik)],
+);
 
 // ---- Better Auth tables ----
 

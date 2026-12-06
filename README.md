@@ -2,15 +2,16 @@
 
 Monorepo aplikasi FKDM: API, worker, web, dan aplikasi Android/iOS.
 
-| Folder                | Isi                                     | Stack                                                             |
-| --------------------- | --------------------------------------- | ----------------------------------------------------------------- |
-| `apps/api`            | API untuk web dan mobile                | Hono, oRPC, Better Auth                                           |
-| `apps/worker`         | Job latar: email, push, AI, PDF/Excel   | BullMQ, Vercel AI SDK, React Email, exceljs, sharp                |
-| `apps/web`            | Portal publik, relawan, admin           | Next.js 16, Tailwind 4, shadcn/ui, TanStack Query/Table, MapLibre |
-| `apps/mobile`         | APK relawan                             | Expo SDK 58, Expo Router, Uniwind (Tailwind 4)                    |
-| `packages/db`         | Skema dan migrasi                       | PostgreSQL 17+ (PostGIS, ltree, pg_trgm, citext), Drizzle ORM     |
-| `packages/shared`     | Zod schema dan konstanta bersama        | Zod 4                                                             |
-| `packages/api-client` | Client API bertipe untuk web dan mobile | oRPC client, TanStack Query                                       |
+| Folder                | Isi                                         | Stack                                                             |
+| --------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| `apps/api`            | API untuk web dan mobile                    | Hono, oRPC, Better Auth                                           |
+| `apps/worker`         | Job latar: email, push, AI, PDF/Excel       | BullMQ, Vercel AI SDK, React Email, exceljs, sharp                |
+| `apps/web`            | Portal publik, relawan, admin               | Next.js 16, Tailwind 4, shadcn/ui, TanStack Query/Table, MapLibre |
+| `apps/mobile`         | APK relawan                                 | Expo SDK 58, Expo Router, Uniwind (Tailwind 4)                    |
+| `packages/db`         | Skema dan migrasi                           | PostgreSQL 17+ (PostGIS, ltree, pg_trgm, citext), Drizzle ORM     |
+| `packages/shared`     | Zod schema dan konstanta bersama            | Zod 4                                                             |
+| `tools/migrate-v1`    | Salin data v1 (Laravel) ke v2; aman diulang | postgres.js, Drizzle                                              |
+| `packages/api-client` | Client API bertipe untuk web dan mobile     | oRPC client, TanStack Query                                       |
 
 ## Kebutuhan
 
@@ -54,3 +55,13 @@ Untuk HP fisik, isi `EXPO_PUBLIC_API_URL` di `apps/mobile/.env` dengan IP LAN ko
 3. Web/mobile langsung bisa memanggil lewat `orpc.<nama>` dengan tipe yang sudah benar.
 
 Web dan mobile tidak boleh mengimpor kode dari `apps/api` atau `packages/db`; semua lewat kontrak.
+
+## Migrasi data v1
+
+`V1_DATABASE_URL` menunjuk DB v1 dengan **user read-only**. Skrip mencocokkan baris lewat kode v1
+(`user_code`, `issue_code`), jadi bisa dijalankan berulang sampai cutover. Selalu mulai dengan
+`pnpm migrate:v1:dry` dan baca daftar peringatan di akhir output.
+
+- Password v1 (bcrypt `$2y$`) tetap bisa dipakai login; password baru memakai scrypt.
+- File lampiran hanya dicatat barisnya (`storage_key` = path v1); salin file ke object storage terpisah.
+- Log aktivitas dan log email v1 tidak dimigrasi.

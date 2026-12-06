@@ -17,8 +17,6 @@ export const citext = customType<{ data: string }>({ dataType: () => "citext" })
 /** Hierarchical label path, e.g. '31.71.01.1001' (ltree extension). */
 export const ltree = customType<{ data: string }>({ dataType: () => "ltree" });
 
-export const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
-
 export const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 
 /** Region boundary, written with ST_GeomFromGeoJSON and read with ST_AsGeoJSON. */

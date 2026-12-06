@@ -1,0 +1,17 @@
+{
+  "name": "@fkdm/migrate-v1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=../../.env src/index.ts",
+    "dry-run": "node --env-file=../../.env src/index.ts --dry-run",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fkdm/db": "workspace:*",
+    "@fkdm/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.2.0"
+  }
+}

@@ -15,7 +15,9 @@
     "db:generate": "pnpm --filter @fkdm/db generate",
     "db:migrate": "pnpm --filter @fkdm/db migrate",
     "db:studio": "pnpm --filter @fkdm/db studio",
-    "db:seed": "pnpm --filter @fkdm/db seed"
+    "db:seed": "pnpm --filter @fkdm/db seed",
+    "migrate:v1": "pnpm --filter @fkdm/migrate-v1 start",
+    "migrate:v1:dry": "pnpm --filter @fkdm/migrate-v1 dry-run"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

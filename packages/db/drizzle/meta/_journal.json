@@ -15,6 +15,13 @@
       "when": 1796579592604,
       "tag": "0001_core_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796579954724,
+      "tag": "0002_plain_nik",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "./db.ts";
+import { passwordHasher } from "./password.ts";
 
 export const auth = betterAuth({
   baseURL: process.env.API_URL ?? "http://localhost:4000",
@@ -19,7 +20,7 @@ export const auth = betterAuth({
   }),
   // Ids come from the database default (uuidv7).
   advanced: { database: { generateId: false } },
-  emailAndPassword: { enabled: true, minPasswordLength: 8 },
+  emailAndPassword: { enabled: true, minPasswordLength: 8, password: passwordHasher },
   user: {
     additionalFields: {
       code: { type: "string", input: false },
