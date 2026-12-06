@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NAV_LINKS } from "./content";
-import { FkdmMark, GigiBalang } from "./ornaments";
+import { FkdmLogo } from "./logo";
+import { GigiBalang } from "./ornaments";
 
 export function SiteFooter() {
   return (
@@ -9,7 +10,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[2fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-3 text-white">
-            <FkdmMark className="h-11 w-10" />
+            <FkdmLogo className="h-14" />
             <span className="text-xl font-extrabold">
               FKDM <span className="text-emas">Jakarta</span>
             </span>

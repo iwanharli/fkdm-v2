@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { NAV_LINKS } from "./content";
-import { FkdmMark } from "./ornaments";
+import { FkdmLogo } from "./logo";
 
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -32,7 +32,10 @@ export function SiteHeader() {
         aria-label="Utama"
       >
         <Link href="/" className="group flex items-center gap-3 text-white">
-          <FkdmMark className="h-10 w-9 transition-transform duration-500 group-hover:-rotate-6" />
+          <FkdmLogo
+            preload
+            className="h-11 transition-transform duration-500 group-hover:-rotate-6"
+          />
           <span className="leading-tight">
             <span className="block text-lg font-extrabold tracking-tight">
               FKDM <span className="text-emas">Jakarta</span>

@@ -128,16 +128,3 @@ export function Sparkle({ className }: { className?: string }) {
     </svg>
   );
 }
-
-/** FKDM mark: the Monas flame inside a badge with a gigi balang edge. */
-export function FkdmMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 40 44" aria-hidden="true" className={className}>
-      <path d="M4 2h32a2 2 0 0 1 2 2v28H2V4a2 2 0 0 1 2-2Z" fill="var(--color-malam-2)" />
-      <path d="M2 32h36l-4.5 6-4.5-6-4.5 6-4.5-6-4.5 6-4.5-6-4.5 6Z" fill="var(--color-emas)" />
-      <path d="M17.5 29h5l-.8-12h-3.4Z" fill="var(--color-krem)" />
-      <path d="M15.5 30h9v2h-9Z" fill="var(--color-krem)" />
-      <path d="M20 16c-3.6-2.6-2.6-6.2 0-10 2.6 3.8 3.6 7.4 0 10Z" fill="var(--color-emas)" />
-    </svg>
-  );
-}
