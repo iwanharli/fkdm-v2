@@ -14,7 +14,8 @@
     "format": "biome check --write .",
     "db:generate": "pnpm --filter @fkdm/db generate",
     "db:migrate": "pnpm --filter @fkdm/db migrate",
-    "db:studio": "pnpm --filter @fkdm/db studio"
+    "db:studio": "pnpm --filter @fkdm/db studio",
+    "db:seed": "pnpm --filter @fkdm/db seed"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

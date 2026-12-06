@@ -203,6 +203,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@better-auth/expo':
+        specifier: ^1.7.29
+        version: 1.7.29(e789ae0bdad91f047d424f639823851c)
       '@fkdm/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -224,6 +227,9 @@ importers:
       better-auth:
         specifier: ^1.7.29
         version: 1.7.29(@opentelemetry/api@1.10.0)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(kysely@0.29.9)(postgres@4.2.0))(next@16.5.0(@babel/core@7.29.17(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@opentelemetry/api@1.10.0)(kysely@0.29.9)(postgres@4.2.0)
       hono:
         specifier: ^4.13.23
         version: 4.13.23
@@ -489,15 +495,15 @@ importers:
 
   packages/api-client:
     dependencies:
-      '@fkdm/api':
+      '@fkdm/shared':
         specifier: workspace:*
-        version: link:../../apps/api
+        version: link:../shared
       '@orpc/client':
         specifier: ^1.17.3
         version: 1.17.3(@opentelemetry/api@1.10.0)
-      '@orpc/server':
+      '@orpc/contract':
         specifier: ^1.17.3
-        version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.23.1)
+        version: 1.17.3(@opentelemetry/api@1.10.0)
       '@orpc/tanstack-query':
         specifier: ^1.17.3
         version: 1.17.3(@opentelemetry/api@1.10.0)(@orpc/client@1.17.3(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.108.5)
@@ -507,6 +513,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@fkdm/shared':
+        specifier: workspace:*
+        version: link:../shared
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.10.0)(kysely@0.29.9)(postgres@4.2.0)
@@ -520,6 +529,9 @@ importers:
 
   packages/shared:
     dependencies:
+      '@orpc/contract':
+        specifier: ^1.17.3
+        version: 1.17.3(@opentelemetry/api@1.10.0)
       zod:
         specifier: ^4.6.7
         version: 4.6.7

@@ -1,0 +1,206 @@
+[
+  {
+    "code": "IA",
+    "parentCode": null,
+    "name": "Informasi Awal",
+    "description": "Informasi awal potensi ancaman berdasarkan bidang IPOLEKSOSBUDHANKAM",
+    "color": "#1b2a5c"
+  },
+  {
+    "code": "IA-IDE",
+    "parentCode": "IA",
+    "name": "Ideologi",
+    "description": "Ancaman terhadap ideologi negara",
+    "color": "#8E24AA"
+  },
+  {
+    "code": "IA-IDE-01",
+    "parentCode": "IA-IDE",
+    "name": "Radikalisme & Ekstremisme",
+    "description": "Dakwah provokatif/intoleran, rekrutmen jaringan, aktivitas terorisme."
+  },
+  {
+    "code": "IA-IDE-02",
+    "parentCode": "IA-IDE",
+    "name": "Aliran Kepercayaan",
+    "description": "Kemunculan sekte menyimpang, penolakan warga terhadap aktivitas keagamaan tertentu."
+  },
+  {
+    "code": "IA-IDE-03",
+    "parentCode": "IA-IDE",
+    "name": "Separatisme",
+    "description": "Kampanye anti-Pancasila/NKRI, pengibaran atribut atau simbol terlarang."
+  },
+  {
+    "code": "IA-POL",
+    "parentCode": "IA",
+    "name": "Politik",
+    "description": "Dinamika politik dan pemerintahan",
+    "color": "#3949AB"
+  },
+  {
+    "code": "IA-POL-01",
+    "parentCode": "IA-POL",
+    "name": "Dinamika Pemilu / Pilkada",
+    "description": "Intimidasi pemilih, pengerahan massa partisan, bentrokan antar-pendukung."
+  },
+  {
+    "code": "IA-POL-02",
+    "parentCode": "IA-POL",
+    "name": "Aksi Massa & Unjuk Rasa",
+    "description": "Rencana demonstrasi, pemblokiran jalan/fasilitas umum, tindakan sabotase."
+  },
+  {
+    "code": "IA-POL-03",
+    "parentCode": "IA-POL",
+    "name": "Konflik Kebijakan",
+    "description": "Resistensi warga terhadap kebijakan daerah/pusat, gesekan antar-elit lokal."
+  },
+  {
+    "code": "IA-EKO",
+    "parentCode": "IA",
+    "name": "Ekonomi",
+    "description": "Gejolak ekonomi dan kesejahteraan",
+    "color": "#00897B"
+  },
+  {
+    "code": "IA-EKO-01",
+    "parentCode": "IA-EKO",
+    "name": "Stabilitas Komoditas Pangan",
+    "description": "Lonjakan harga kebutuhan pokok, penimbunan barang, kelangkaan pupuk/sembako."
+  },
+  {
+    "code": "IA-EKO-02",
+    "parentCode": "IA-EKO",
+    "name": "Distribusi Energi & Logistik",
+    "description": "Kelangkaan BBM, kelangkaan gas LPG, gangguan pada jalur distribusi logistik."
+  },
+  {
+    "code": "IA-EKO-03",
+    "parentCode": "IA-EKO",
+    "name": "Sengketa Agraria",
+    "description": "Konflik lahan perkebunan/pertambangan, sengketa ganti rugi, perampasan tanah."
+  },
+  {
+    "code": "IA-EKO-04",
+    "parentCode": "IA-EKO",
+    "name": "Ketenagakerjaan",
+    "description": "Pemutusan Hubungan Kerja (PHK) massal, ancaman mogok kerja buruh, sengketa upah."
+  },
+  {
+    "code": "IA-SOS",
+    "parentCode": "IA",
+    "name": "Sosial",
+    "description": "Ketegangan sosial kemasyarakatan",
+    "color": "#F9A825"
+  },
+  {
+    "code": "IA-SOS-01",
+    "parentCode": "IA-SOS",
+    "name": "Sentimen SARA",
+    "description": "Gesekan antar-etnis, penolakan pendirian rumah ibadah, isu intoleransi beragama."
+  },
+  {
+    "code": "IA-SOS-02",
+    "parentCode": "IA-SOS",
+    "name": "Ketertiban Komunal",
+    "description": "Tawuran antar-warga/pelajar/geng motor, bentrokan antar-Ormas."
+  },
+  {
+    "code": "IA-SOS-03",
+    "parentCode": "IA-SOS",
+    "name": "Provokasi Digital",
+    "description": "Penyebaran hoaks agresif di media sosial, kampanye ujaran kebencian (hate speech)."
+  },
+  {
+    "code": "IA-SOS-04",
+    "parentCode": "IA-SOS",
+    "name": "Kesehatan Masyarakat & Wabah",
+    "description": "Lonjakan kasus penyakit menular/endemik (DBD, Malaria, virus baru) yang memicu kepanikan warga; temuan gizi buruk (malnutrisi/stunting) masif atau keracunan makanan massal; penolakan warga terhadap intervensi medis pemerintah atau ketidakpercayaan pada fasilitas kesehatan lokal. Jika memicu panic buying/kelangkaan obat pilih Ekonomi; jika memicu bentrok, blokade, atau penjarahan fasilitas medis pilih Keamanan."
+  },
+  {
+    "code": "IA-BUD",
+    "parentCode": "IA",
+    "name": "Budaya",
+    "description": "Konflik adat dan norma budaya",
+    "color": "#6D4C41"
+  },
+  {
+    "code": "IA-BUD-01",
+    "parentCode": "IA-BUD",
+    "name": "Konflik Adat",
+    "description": "Sengketa tapal batas tanah ulayat, benturan hukum positif vs hukum adat."
+  },
+  {
+    "code": "IA-BUD-02",
+    "parentCode": "IA-BUD",
+    "name": "Degradasi Norma",
+    "description": "Aktivitas asusila, praktik perjudian massal, penistaan simbol budaya lokal."
+  },
+  {
+    "code": "IA-KAM",
+    "parentCode": "IA",
+    "name": "Keamanan",
+    "description": "Gangguan keamanan dan ketertiban",
+    "color": "#C62828"
+  },
+  {
+    "code": "IA-KAM-01",
+    "parentCode": "IA-KAM",
+    "name": "Kriminalitas Berbahaya",
+    "description": "Tren pembegalan, pencurian dengan kekerasan (Curas), perampokan bersenjata."
+  },
+  {
+    "code": "IA-KAM-02",
+    "parentCode": "IA-KAM",
+    "name": "Narkotika & Sindikat",
+    "description": "Penemuan kampung narkoba, aktivitas sindikat kejahatan, peredaran miras ilegal."
+  },
+  {
+    "code": "IA-KAM-03",
+    "parentCode": "IA-KAM",
+    "name": "Kejahatan Lingkungan & Bencana",
+    "description": "Pembakaran hutan/lahan (Karhutla), pembuangan limbah beracun, eksploitasi alam liar."
+  },
+  {
+    "code": "IA-KAM-04",
+    "parentCode": "IA-KAM",
+    "name": "Ancaman Objek Vital",
+    "description": "Penemuan bahan peledak/senjata api, ancaman pada infrastruktur strategis."
+  },
+  {
+    "code": "LK",
+    "parentCode": null,
+    "name": "Laporan Kejadian",
+    "description": "Laporan kejadian dan kegiatan menurut seksi kelurahan/kecamatan",
+    "color": "#455A64"
+  },
+  {
+    "code": "LK-PEM",
+    "parentCode": "LK",
+    "name": "Pemerintah",
+    "description": "Seksi Pemerintahan: administrasi wilayah, ketentraman & ketertiban, piket dan rapat koordinasi.",
+    "color": "#1E88E5"
+  },
+  {
+    "code": "LK-KESRA",
+    "parentCode": "LK",
+    "name": "Kesra",
+    "description": "Seksi Kesejahteraan Rakyat: kesehatan, sosial, pendidikan, dan keagamaan.",
+    "color": "#43A047"
+  },
+  {
+    "code": "LK-KESBANG",
+    "parentCode": "LK",
+    "name": "Kesbang",
+    "description": "Seksi Kesatuan Bangsa: pemantauan wilayah, kewaspadaan dini, dan kehidupan politik.",
+    "color": "#5E35B1"
+  },
+  {
+    "code": "LK-EKBANG",
+    "parentCode": "LK",
+    "name": "Ekbang",
+    "description": "Seksi Ekonomi Pembangunan: infrastruktur, lingkungan, kebersihan, dan fasilitas umum.",
+    "color": "#FB8C00"
+  }
+]

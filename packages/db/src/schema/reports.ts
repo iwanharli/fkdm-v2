@@ -1,0 +1,118 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { generateReportCode } from "../report-code.ts";
+import { categories } from "./categories.ts";
+import { reportEventType, reportStatus, reportUrgency } from "./enums.ts";
+import { regions } from "./regions.ts";
+import { createdAt, id, point, tsvector, updatedAt } from "./types.ts";
+import { users } from "./users.ts";
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: id(),
+    code: text().notNull().unique().$defaultFn(generateReportCode),
+    // v1 issue_code, kept so old links can redirect.
+    legacyCode: text().unique(),
+    reporterId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    categoryId: uuid().references(() => categories.id, { onDelete: "restrict" }),
+    customCategory: text(),
+    title: text().notNull(),
+    description: text().notNull(),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+    locationText: text().notNull(),
+    location: point(),
+    regionCode: text()
+      .notNull()
+      .references(() => regions.code),
+    suggestedAction: text(),
+    stakeholder: text(),
+    status: reportStatus().notNull().default("submitted"),
+    urgency: reportUrgency().notNull().default("normal"),
+    reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    search: tsvector().generatedAlwaysAs(
+      sql`to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(description, ''))`,
+    ),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index("reports_active_region_occurred_idx")
+      .on(t.regionCode, t.occurredAt.desc())
+      .where(sql`${t.deletedAt} IS NULL`),
+    index().on(t.status, t.occurredAt.desc()),
+    index().on(t.categoryId),
+    index().on(t.reporterId),
+    index().using("gist", t.location),
+    index().using("gin", t.search),
+  ],
+);
+
+export const reportAttachments = pgTable(
+  "report_attachments",
+  {
+    id: id(),
+    reportId: uuid()
+      .notNull()
+      .references(() => reports.id, { onDelete: "restrict" }),
+    uploadedBy: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    storageKey: text().notNull().unique(),
+    originalName: text().notNull(),
+    mimeType: text().notNull(),
+    sizeBytes: bigint({ mode: "number" }).notNull(),
+    width: integer(),
+    height: integer(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.reportId)],
+);
+
+/** Append-only report timeline: creation, comments, status changes, assignments. */
+export const reportEvents = pgTable(
+  "report_events",
+  {
+    id: id(),
+    reportId: uuid()
+      .notNull()
+      .references(() => reports.id, { onDelete: "restrict" }),
+    actorId: uuid().references(() => users.id, { onDelete: "set null" }),
+    type: reportEventType().notNull(),
+    fromStatus: reportStatus(),
+    toStatus: reportStatus(),
+    body: text(),
+    attachmentId: uuid().references(() => reportAttachments.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.reportId, t.createdAt)],
+);
+
+export const reportAssignees = pgTable(
+  "report_assignees",
+  {
+    reportId: uuid()
+      .notNull()
+      .references(() => reports.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    assignedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    note: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.reportId, t.userId] }), index().on(t.userId)],
+);

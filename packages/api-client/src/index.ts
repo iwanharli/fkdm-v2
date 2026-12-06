@@ -1,7 +1,7 @@
-import type { Router } from "@fkdm/api/router";
+import type { Contract } from "@fkdm/shared";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
-import type { RouterClient } from "@orpc/server";
+import type { ContractRouterClient } from "@orpc/contract";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 export function createApiClient(baseUrl: string) {
@@ -9,6 +9,6 @@ export function createApiClient(baseUrl: string) {
     url: `${baseUrl}/rpc`,
     fetch: (req, init) => fetch(req, { ...init, credentials: "include" }),
   });
-  const client: RouterClient<Router> = createORPCClient(link);
+  const client: ContractRouterClient<Contract> = createORPCClient(link);
   return { client, orpc: createTanstackQueryUtils(client) };
 }

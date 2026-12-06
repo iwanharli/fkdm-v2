@@ -12,6 +12,8 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
 - DB lokal v2 bernama `fkdm_v2`. DB `fkdm` di Postgres.app adalah salinan v1: jangan diubah.
 - Next.js dan Expo berubah cepat: baca `apps/web/AGENTS.md` dan `apps/mobile/AGENTS.md` sebelum menulis kode di sana.
 - Sebelum menyatakan selesai: `pnpm check`, `pnpm typecheck`, `pnpm test`.
+- Endpoint baru: kontrak di `packages/shared/src/contract.ts`, implementasi di `apps/api/src/router.ts`. Web/mobile tidak mengimpor `apps/api` atau `packages/db`.
+- Nilai enum hanya didefinisikan di `packages/shared/src/enums.ts`.
 - Perubahan skema: ubah `packages/db/src/schema`, lalu `pnpm db:generate` dan `pnpm db:migrate`. Jangan edit migrasi yang sudah dijalankan.
 
 ## Git
