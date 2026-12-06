@@ -8,7 +8,7 @@ import {
   MAX_INCIDENT_DISTANCE_M,
 } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { LocateFixed, MapPinCheck, MapPinOff, MapPinX, RefreshCw } from "lucide-react";
+import { LocateFixed, Lock, MapPinOff, MapPinX, RefreshCw } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -81,15 +81,6 @@ export function LocationStep() {
     staleTime: Number.POSITIVE_INFINITY,
   });
   const area = region.data;
-  const areaName = area?.village
-    ? [
-        `Kel. ${area.village.name}`,
-        area.district && `Kec. ${area.district.name}`,
-        area.city?.name.replace("Kota Administrasi ", ""),
-      ]
-        .filter(Boolean)
-        .join(", ")
-    : null;
 
   const distance = me && location ? distanceMeters(me, location) : null;
   const lowAccuracy = !!me && me.accuracy > MAX_GPS_ACCURACY_M;
@@ -202,20 +193,41 @@ export function LocationStep() {
           {pointError}
         </Notice>
       )}
-      {location &&
-        (region.isPending ? (
-          <Notice tone="info" icon={MapPinCheck}>
-            Mencari kelurahan…
-          </Notice>
-        ) : areaName ? (
-          <Notice tone="ok" icon={MapPinCheck}>
-            Wilayah: {areaName}
-          </Notice>
-        ) : (
-          <Notice tone="error" icon={MapPinX}>
+      {/* Filled from the incident point; read-only because the server decides the region. */}
+      <fieldset>
+        <legend className="mb-3 flex items-center gap-2 text-sm font-bold text-malam">
+          Wilayah
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-tinta/50">
+            <Lock className="size-3" aria-hidden="true" /> terisi otomatis dari titik di peta
+          </span>
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <RegionField
+            label="Kota/Kabupaten"
+            value={shortCity(area?.city?.name)}
+            loading={!!location && region.isPending}
+          />
+          <RegionField
+            label="Kecamatan"
+            value={area?.district?.name}
+            loading={!!location && region.isPending}
+          />
+          <RegionField
+            label="Kelurahan"
+            value={area?.village?.name}
+            loading={!!location && region.isPending}
+          />
+        </div>
+        {location && !region.isPending && !area?.city && (
+          <p
+            role="alert"
+            className="mt-3 flex items-start gap-2 text-sm font-semibold text-ondel-2"
+          >
+            <MapPinX className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             Titik kejadian berada di luar wilayah Jakarta.
-          </Notice>
-        ))}
+          </p>
+        )}
+      </fieldset>
 
       <Field
         label="Detail lokasi"
@@ -230,6 +242,34 @@ export function LocationStep() {
           {...register("locationText")}
         />
       </Field>
+    </div>
+  );
+}
+
+const shortCity = (name?: string) =>
+  name?.replace("Kota Administrasi ", "").replace("Kabupaten Administrasi ", "Kab. ");
+
+function RegionField({
+  label,
+  value,
+  loading,
+}: {
+  label: string;
+  value?: string;
+  loading: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs font-bold text-tinta/60">{label}</p>
+      <p
+        className={`flex min-h-[50px] items-center gap-2 rounded-xl border px-4 text-[15px] ${
+          value
+            ? "border-kelapa/30 bg-kelapa/[0.06] font-semibold text-malam"
+            : "border-malam/10 bg-malam/[0.03] text-tinta/40"
+        }`}
+      >
+        {loading ? <Spinner className="size-4" /> : (value ?? "—")}
+      </p>
     </div>
   );
 }
