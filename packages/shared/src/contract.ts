@@ -2,7 +2,7 @@
 // web and mobile call it without importing any server code.
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { userRoles } from "./enums.ts";
+import { reportUrgencies, userRoles } from "./enums.ts";
 
 export const currentUser = z.object({
   id: z.uuid(),
@@ -13,12 +13,108 @@ export const currentUser = z.object({
   regionCode: z.string().nullable(),
 });
 
+export const category = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  parentId: z.uuid().nullable(),
+  name: z.string(),
+  description: z.string().nullable(),
+  color: z.string().nullable(),
+});
+
+export const region = z.object({ code: z.string(), name: z.string(), level: z.number().int() });
+
+export type Category = z.infer<typeof category>;
+export type Region = z.infer<typeof region>;
+
+/** Kemendagri region code: '31', '31.71', '31.71.01' or '31.71.01.1001'. */
+export const regionCode = z
+  .string()
+  .regex(/^\d{2}(\.\d{2}){0,2}(\.\d{4})?$/, "Kode wilayah tidak valid");
+
+export const ATTACHMENT_MAX_FILES = 5;
+export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const ATTACHMENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+] as const;
+
+export const createReportInput = z.object({
+  categoryId: z.uuid("Pilih kategori laporan"),
+  customCategory: z.string().trim().max(120).optional(),
+  title: z
+    .string()
+    .trim()
+    .min(5, "Judul minimal 5 karakter")
+    .max(150, "Judul maksimal 150 karakter"),
+  description: z
+    .string()
+    .trim()
+    .min(20, "Uraikan kejadian minimal 20 karakter")
+    .max(5000, "Uraian maksimal 5000 karakter"),
+  occurredAt: z
+    .date("Isi waktu kejadian")
+    // Small allowance for clock differences between phone and server.
+    .refine(
+      (d) => d.getTime() <= Date.now() + 5 * 60_000,
+      "Waktu kejadian tidak boleh di masa depan",
+    ),
+  locationText: z
+    .string()
+    .trim()
+    .min(3, "Tuliskan lokasi kejadian")
+    .max(300, "Lokasi maksimal 300 karakter"),
+  location: z
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+    .nullable(),
+  regionCode: regionCode.refine((c) => c.split(".").length >= 2, "Pilih minimal kota administrasi"),
+  suggestedAction: z.string().trim().max(1000).optional(),
+  stakeholder: z.string().trim().max(200).optional(),
+  urgency: z.enum(reportUrgencies),
+  attachments: z
+    .array(
+      z
+        .file()
+        .max(ATTACHMENT_MAX_BYTES, "Ukuran file maksimal 10 MB")
+        .mime([...ATTACHMENT_TYPES], "Hanya foto (JPG, PNG, WebP) atau PDF"),
+    )
+    .max(ATTACHMENT_MAX_FILES, `Maksimal ${ATTACHMENT_MAX_FILES} lampiran`),
+});
+
+export type CreateReportInput = z.infer<typeof createReportInput>;
+
 export const contract = {
   ping: oc
     .input(z.object({ name: z.string().optional() }))
     .output(z.object({ message: z.string(), at: z.iso.datetime() })),
 
   me: oc.output(currentUser),
+
+  categories: {
+    /** Active categories as a flat list; build the tree with parentId. */
+    list: oc.output(z.array(category)),
+  },
+
+  regions: {
+    /** Direct children of a region; parentCode null returns provinces. */
+    children: oc.input(z.object({ parentCode: regionCode.nullable() })).output(z.array(region)),
+    /** Administrative regions containing a point, from city down to village. */
+    locate: oc
+      .input(z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }))
+      .output(
+        z.object({
+          city: region.nullable(),
+          district: region.nullable(),
+          village: region.nullable(),
+        }),
+      ),
+  },
+
+  reports: {
+    create: oc.input(createReportInput).output(z.object({ code: z.string() })),
+  },
 };
 
 export type Contract = typeof contract;

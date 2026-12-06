@@ -94,7 +94,7 @@ export function Hero() {
         <Reveal delay={0.3}>
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
-              href="/laporkan"
+              href="/reports/new"
               className="group inline-flex items-center gap-2 rounded-full bg-emas px-7 py-4 text-base font-bold text-malam shadow-[0_12px_40px_-10px_var(--color-emas)] transition hover:-translate-y-0.5 hover:bg-emas-2"
             >
               Lapor Sekarang
@@ -104,7 +104,7 @@ export function Hero() {
               />
             </Link>
             <Link
-              href="/area-relawan"
+              href="/login"
               className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-7 py-4 text-base font-semibold text-white backdrop-blur transition hover:border-white/50 hover:bg-white/10"
             >
               Masuk Area Relawan

@@ -37,7 +37,18 @@ pnpm db:seed                      # 318 wilayah DKI + taksonomi kategori
 pnpm dev                          # api :4000, worker, web :3000, Expo
 ```
 
-Login memakai Better Auth di `http://localhost:4000/api/auth/*`. Web saat ini berisi landing page; layar mobile masih memanggil `ping` di API.
+Halaman web:
+
+| Route | Isi |
+|---|---|
+| `/` | Landing page |
+| `/login` | Login relawan (ID Anggota) dan petugas (email) |
+| `/reports/new` | Form laporan 4 langkah (butuh login) |
+| `/admin` | Panel admin (sementara) |
+
+URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
+(menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di
+`storage/` (abaikan oleh git) sampai object storage tersedia.
 
 Untuk HP fisik, isi `EXPO_PUBLIC_API_URL` di `apps/mobile/.env` dengan IP LAN komputer (mis. `http://192.168.1.10:4000`).
 

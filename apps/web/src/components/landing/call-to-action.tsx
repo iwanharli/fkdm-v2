@@ -30,7 +30,7 @@ export function CallToAction() {
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
-              href="/laporkan"
+              href="/reports/new"
               className="group inline-flex items-center gap-2 rounded-full bg-emas px-7 py-4 font-bold text-malam transition hover:-translate-y-0.5 hover:bg-emas-2"
             >
               Lapor Sekarang

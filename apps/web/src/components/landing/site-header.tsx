@@ -61,13 +61,13 @@ export function SiteHeader() {
 
         <div className="hidden items-center gap-3 lg:flex">
           <Link
-            href="/area-relawan"
+            href="/login"
             className="text-sm font-semibold text-white/80 transition hover:text-white"
           >
             Masuk Relawan
           </Link>
           <Link
-            href="/laporkan"
+            href="/reports/new"
             className="rounded-full bg-emas px-5 py-2.5 text-sm font-bold text-malam shadow-[0_8px_24px_-8px_var(--color-emas)] transition hover:-translate-y-0.5 hover:bg-emas-2"
           >
             Lapor Sekarang
@@ -103,13 +103,13 @@ export function SiteHeader() {
           </ul>
           <div className="flex gap-3">
             <Link
-              href="/area-relawan"
+              href="/login"
               className="flex-1 rounded-full border border-white/25 py-3 text-center font-semibold text-white"
             >
               Masuk Relawan
             </Link>
             <Link
-              href="/laporkan"
+              href="/reports/new"
               className="flex-1 rounded-full bg-emas py-3 text-center font-bold text-malam"
             >
               Lapor Sekarang

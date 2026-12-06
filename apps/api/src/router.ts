@@ -1,6 +1,10 @@
+import { schema } from "@fkdm/db";
 import { contract, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Session } from "./auth.ts";
+import { db } from "./db.ts";
+import { putReportFile, removeFiles, sniffType } from "./storage.ts";
 
 export type Context = { session: Session | null };
 
@@ -14,6 +18,12 @@ const authed = os.$context<Context>().middleware(({ context, next }) => {
   return next({ context: { session } });
 });
 
+const regionColumns = {
+  code: schema.regions.code,
+  name: schema.regions.name,
+  level: schema.regions.level,
+};
+
 export const router = os.router({
   ping: os.ping.handler(({ input }) => ({
     message: `pong${input.name ? `, ${input.name}` : ""}`,
@@ -24,4 +34,141 @@ export const router = os.router({
     const { id, code, name, email, role, regionCode } = context.session.user;
     return { id, code, name, email, role: role as UserRole, regionCode: regionCode ?? null };
   }),
+
+  categories: {
+    list: os.categories.list.use(authed).handler(() =>
+      db
+        .select({
+          id: schema.categories.id,
+          code: schema.categories.code,
+          parentId: schema.categories.parentId,
+          name: schema.categories.name,
+          description: schema.categories.description,
+          color: schema.categories.color,
+        })
+        .from(schema.categories)
+        .where(eq(schema.categories.isActive, true))
+        .orderBy(asc(schema.categories.sortOrder), asc(schema.categories.code)),
+    ),
+  },
+
+  regions: {
+    children: os.regions.children.use(authed).handler(({ input }) =>
+      db
+        .select(regionColumns)
+        .from(schema.regions)
+        .where(
+          input.parentCode
+            ? eq(schema.regions.parentCode, input.parentCode)
+            : isNull(schema.regions.parentCode),
+        )
+        .orderBy(asc(schema.regions.name)),
+    ),
+
+    locate: os.regions.locate.use(authed).handler(async ({ input }) => {
+      const point = sql`ST_SetSRID(ST_MakePoint(${input.lng}, ${input.lat}), 4326)`;
+      const found = await db
+        .select(regionColumns)
+        .from(schema.regions)
+        .where(
+          and(
+            sql`${schema.regions.level} >= 2`,
+            sql`ST_Contains(${schema.regions.boundary}, ${point})`,
+          ),
+        );
+      const at = (level: number) => found.find((r) => r.level === level) ?? null;
+      return { city: at(2), district: at(3), village: at(4) };
+    }),
+  },
+
+  reports: {
+    create: os.reports.create.use(authed).handler(async ({ input, context }) => {
+      const [category] = await db
+        .select({ id: schema.categories.id })
+        .from(schema.categories)
+        .where(
+          and(eq(schema.categories.id, input.categoryId), eq(schema.categories.isActive, true)),
+        );
+      if (!category) throw new ORPCError("BAD_REQUEST", { message: "Kategori tidak ditemukan" });
+      const [child] = await db
+        .select({ id: schema.categories.id })
+        .from(schema.categories)
+        .where(
+          and(eq(schema.categories.parentId, category.id), eq(schema.categories.isActive, true)),
+        )
+        .limit(1);
+      if (child)
+        throw new ORPCError("BAD_REQUEST", { message: "Pilih sub-kategori yang paling spesifik" });
+
+      const [region] = await db
+        .select({ code: schema.regions.code })
+        .from(schema.regions)
+        .where(eq(schema.regions.code, input.regionCode));
+      if (!region) throw new ORPCError("BAD_REQUEST", { message: "Wilayah tidak ditemukan" });
+
+      // Check every file's real content before writing anything.
+      const files = await Promise.all(
+        input.attachments.map(async (file) => {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const mimeType = sniffType(bytes);
+          if (!mimeType) {
+            throw new ORPCError("BAD_REQUEST", {
+              message: `File "${file.name}" bukan foto atau PDF yang valid`,
+            });
+          }
+          return { bytes, mimeType, name: file.name.slice(0, 200) };
+        }),
+      );
+
+      const written: string[] = [];
+      try {
+        return await db.transaction(async (tx) => {
+          const reporterId = context.session.user.id;
+          const [report] = await tx
+            .insert(schema.reports)
+            .values({
+              reporterId,
+              categoryId: category.id,
+              customCategory: input.customCategory || null,
+              title: input.title,
+              description: input.description,
+              occurredAt: input.occurredAt,
+              locationText: input.locationText,
+              location: input.location ? { x: input.location.lng, y: input.location.lat } : null,
+              regionCode: region.code,
+              suggestedAction: input.suggestedAction || null,
+              stakeholder: input.stakeholder || null,
+              urgency: input.urgency,
+            })
+            .returning({ id: schema.reports.id, code: schema.reports.code });
+          if (!report) throw new Error("Report was not saved");
+
+          await tx.insert(schema.reportEvents).values({
+            reportId: report.id,
+            actorId: reporterId,
+            type: "created",
+            toStatus: "submitted",
+          });
+
+          for (const f of files) {
+            const storageKey = await putReportFile(f.bytes, f.mimeType);
+            written.push(storageKey);
+            await tx.insert(schema.reportAttachments).values({
+              reportId: report.id,
+              uploadedBy: reporterId,
+              storageKey,
+              originalName: f.name,
+              mimeType: f.mimeType,
+              sizeBytes: f.bytes.byteLength,
+            });
+          }
+          return { code: report.code };
+        });
+      } catch (error) {
+        // The rows were rolled back; remove the files that were already written.
+        await removeFiles(written);
+        throw error;
+      }
+    }),
+  },
 });

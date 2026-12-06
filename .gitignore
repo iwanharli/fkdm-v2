@@ -21,3 +21,9 @@ ios/
 
 .DS_Store
 *.log
+
+# Uploaded files (local storage)
+/storage/
+
+# Copied from node_modules at dev/build time
+apps/web/public/vendor/
