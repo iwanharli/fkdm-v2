@@ -1,0 +1,288 @@
+// Staff report list, detail and review. Every query is limited to the staff member's region.
+import { schema } from "@fkdm/db";
+import type {
+  ReportDetail,
+  ReportListItem,
+  reportsListInput,
+  reviewReportInput,
+  z,
+} from "@fkdm/shared";
+import { ORPCError } from "@orpc/server";
+import { and, eq, type SQL, sql } from "drizzle-orm";
+import { db } from "./db.ts";
+
+type ListInput = z.output<typeof reportsListInput>;
+type ReviewInput = z.output<typeof reviewReportInput>;
+
+async function rows<T>(query: SQL): Promise<T[]> {
+  return (await db.execute(query)) as unknown as T[];
+}
+
+/** SQL condition: region path `g.path` lies inside the staff member's scope. */
+const inScope = (scopeCode: string | null) =>
+  scopeCode ? sql`g.path <@ ${scopeCode}::ltree` : sql`true`;
+
+export async function listReports(scopeCode: string | null, input: ListInput) {
+  const q = input.q?.trim();
+  // Every filter except status: the status chips show counts for each status under these filters.
+  const filters: SQL[] = [sql`r.deleted_at is null`, inScope(scopeCode)];
+  if (q) {
+    filters.push(sql`(
+      r.code ilike ${`${q}%`} or r.legacy_code ilike ${`${q}%`} or r.title ilike ${`%${q}%`}
+      or r.search @@ websearch_to_tsquery('simple', ${q})
+    )`);
+  }
+  if (input.urgency) filters.push(sql`r.urgency = ${input.urgency}`);
+  if (input.regionCode) filters.push(sql`g.path <@ ${input.regionCode}::ltree`);
+  if (input.days) filters.push(sql`r.created_at >= now() - make_interval(days => ${input.days})`);
+  if (input.categoryId) {
+    filters.push(sql`r.category_id in (
+      with recursive d as (
+        select id from ${schema.categories} where id = ${input.categoryId}
+        union all select c.id from ${schema.categories} c join d on c.parent_id = d.id
+      ) select id from d
+    )`);
+  }
+  const where = sql.join(filters, sql` and `);
+  const withStatus = input.status ? sql`${where} and r.status = ${input.status}` : where;
+
+  const order =
+    input.sort === "oldest"
+      ? sql`r.created_at asc`
+      : input.sort === "urgent"
+        ? sql`(r.urgency = 'high' and r.status = 'submitted') desc, r.created_at desc`
+        : sql`r.created_at desc`;
+
+  const from = sql`from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code`;
+  const offset = (input.page - 1) * input.pageSize;
+
+  const [items, [counts]] = await Promise.all([
+    rows<ReportListItem & { total: number }>(sql`
+      select r.code, r.title, r.status, r.urgency,
+        r.occurred_at as "occurredAt", r.created_at as "createdAt",
+        c.name as "categoryName", g.name as "regionName", u.name as "reporterName",
+        (select count(*)::int from ${schema.reportAttachments} a where a.report_id = r.id) as attachments,
+        count(*) over ()::int as total
+      ${from}
+      join ${schema.users} u on u.id = r.reporter_id
+      left join ${schema.categories} c on c.id = r.category_id
+      where ${withStatus}
+      order by ${order}
+      limit ${input.pageSize} offset ${offset}
+    `),
+    rows<ReportsCounts>(sql`
+      select
+        count(*) filter (where r.status = 'submitted')::int as submitted,
+        count(*) filter (where r.status = 'accepted')::int as accepted,
+        count(*) filter (where r.status = 'rejected')::int as rejected
+      ${from} where ${where}
+    `),
+  ]);
+
+  return {
+    items: items.map(({ total: _, ...r }) => ({
+      ...r,
+      occurredAt: new Date(r.occurredAt),
+      createdAt: new Date(r.createdAt),
+    })),
+    total: items[0]?.total ?? (offset === 0 ? 0 : await countOnly(from, withStatus)),
+    page: input.page,
+    pageSize: input.pageSize,
+    statusCounts: counts ?? { submitted: 0, accepted: 0, rejected: 0 },
+  };
+}
+
+type ReportsCounts = { submitted: number; accepted: number; rejected: number };
+
+/** Total when the requested page is past the end (the window count needs at least one row). */
+async function countOnly(from: SQL, where: SQL) {
+  const [row] = await rows<{ total: number }>(
+    sql`select count(*)::int as total ${from} where ${where}`,
+  );
+  return row?.total ?? 0;
+}
+
+/** The report's id and region path if the staff member may see it; otherwise not found. */
+async function findInScope(code: string, scopeCode: string | null) {
+  const [found] = await rows<{
+    id: string;
+    status: ReportDetail["status"];
+    code: string;
+    reporterId: string;
+  }>(sql`
+    select r.id, r.status, r.code, r.reporter_id as "reporterId"
+    from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
+    where r.deleted_at is null and (r.code = ${code} or r.legacy_code = ${code}) and ${inScope(scopeCode)}
+  `);
+  // Out-of-scope reports look exactly like missing ones.
+  if (!found) throw new ORPCError("NOT_FOUND", { message: "Laporan tidak ditemukan" });
+  return found;
+}
+
+export async function getReport(
+  code: string,
+  scopeCode: string | null,
+  canReview: boolean,
+): Promise<ReportDetail> {
+  const { id } = await findInScope(code, scopeCode);
+
+  const [r] = await rows<Record<string, unknown>>(sql`
+    select r.code, r.legacy_code as "legacyCode", r.title, r.description, r.status, r.urgency,
+      r.occurred_at as "occurredAt", r.created_at as "createdAt", r.location_text as "locationText",
+      ST_Y(r.location) as lat, ST_X(r.location) as lng,
+      ST_Y(r.reporter_location) as "rLat", ST_X(r.reporter_location) as "rLng",
+      r.reporter_location_accuracy as accuracy, r.reporter_located_at as "locatedAt",
+      ST_Distance(r.location::geography, r.reporter_location::geography) as "distanceM",
+      r.suggested_action as "suggestedAction", r.stakeholder, r.custom_category as "customCategory",
+      r.region_code as "regionCode", r.category_id as "categoryId",
+      u.name as "reporterName", u.code as "reporterCode", u.email as "reporterEmail", u.phone as "reporterPhone",
+      rv.name as "reviewerName", r.reviewed_at as "reviewedAt"
+    from ${schema.reports} r
+    join ${schema.users} u on u.id = r.reporter_id
+    left join ${schema.users} rv on rv.id = r.reviewed_by
+    where r.id = ${id}
+  `);
+  if (!r) throw new ORPCError("NOT_FOUND", { message: "Laporan tidak ditemukan" });
+
+  const [categoryPath, regionPath, attachments, events] = await Promise.all([
+    r.categoryId
+      ? rows<ReportDetail["categoryPath"][number] & { depth: number }>(sql`
+          with recursive up as (
+            select id, parent_id, code, name, color, 0 as depth from ${schema.categories} where id = ${r.categoryId}
+            union all select c.id, c.parent_id, c.code, c.name, c.color, up.depth + 1
+            from ${schema.categories} c join up on c.id = up.parent_id
+          ) select code, name, color, depth from up order by depth desc
+        `)
+      : Promise.resolve([]),
+    rows<ReportDetail["regionPath"][number]>(sql`
+      select code, name, level from ${schema.regions}
+      where ${r.regionCode as string}::ltree <@ path and level >= 2
+      order by level
+    `),
+    db
+      .select({
+        id: schema.reportAttachments.id,
+        name: schema.reportAttachments.originalName,
+        mimeType: schema.reportAttachments.mimeType,
+        sizeBytes: schema.reportAttachments.sizeBytes,
+      })
+      .from(schema.reportAttachments)
+      .where(eq(schema.reportAttachments.reportId, id))
+      .orderBy(schema.reportAttachments.createdAt),
+    rows<ReportDetail["events"][number]>(sql`
+      select e.id, e.type, e.from_status as "fromStatus", e.to_status as "toStatus", e.body,
+        u.name as "actorName", e.created_at as "createdAt"
+      from ${schema.reportEvents} e left join ${schema.users} u on u.id = e.actor_id
+      where e.report_id = ${id} order by e.created_at, e.id
+    `),
+  ]);
+
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  const date = (v: unknown) => (v ? new Date(v as string) : null);
+  const lat = num(r.lat);
+  const rLat = num(r.rLat);
+
+  return {
+    code: r.code as string,
+    legacyCode: (r.legacyCode as string | null) ?? null,
+    title: r.title as string,
+    description: r.description as string,
+    status: r.status as ReportDetail["status"],
+    urgency: r.urgency as ReportDetail["urgency"],
+    occurredAt: new Date(r.occurredAt as string),
+    createdAt: new Date(r.createdAt as string),
+    locationText: r.locationText as string,
+    location: lat === null ? null : { lat, lng: Number(r.lng) },
+    reporterLocation:
+      rLat === null
+        ? null
+        : {
+            lat: rLat,
+            lng: Number(r.rLng),
+            accuracy: num(r.accuracy),
+            capturedAt: date(r.locatedAt),
+          },
+    distanceM: num(r.distanceM),
+    suggestedAction: (r.suggestedAction as string | null) ?? null,
+    stakeholder: (r.stakeholder as string | null) ?? null,
+    customCategory: (r.customCategory as string | null) ?? null,
+    categoryPath: categoryPath.map(({ code, name, color }) => ({ code, name, color })),
+    regionPath,
+    reporter: {
+      name: r.reporterName as string,
+      code: r.reporterCode as string,
+      email: r.reporterEmail as string,
+      phone: (r.reporterPhone as string | null) ?? null,
+    },
+    reviewer: r.reviewerName
+      ? { name: r.reviewerName as string, reviewedAt: date(r.reviewedAt) }
+      : null,
+    attachments: attachments.map((a) => ({ ...a, url: `/files/${a.id}` })),
+    events: events.map((e) => ({ ...e, createdAt: new Date(e.createdAt) })),
+    canReview,
+  };
+}
+
+const DECISION_LABEL = { accepted: "diterima", rejected: "ditolak" } as const;
+
+export async function reviewReport(
+  input: ReviewInput,
+  scopeCode: string | null,
+  reviewerId: string,
+) {
+  const report = await findInScope(input.code, scopeCode);
+  if (report.status === input.decision) {
+    throw new ORPCError("CONFLICT", { message: `Laporan sudah ${DECISION_LABEL[input.decision]}` });
+  }
+
+  await db.transaction(async (tx) => {
+    // Guard against two reviewers acting at once: only update from the status we read.
+    const updated = await tx
+      .update(schema.reports)
+      .set({ status: input.decision, reviewedBy: reviewerId, reviewedAt: new Date() })
+      .where(and(eq(schema.reports.id, report.id), eq(schema.reports.status, report.status)))
+      .returning({ id: schema.reports.id });
+    if (!updated.length)
+      throw new ORPCError("CONFLICT", {
+        message: "Laporan baru saja ditinjau petugas lain. Muat ulang.",
+      });
+
+    await tx.insert(schema.reportEvents).values({
+      reportId: report.id,
+      actorId: reviewerId,
+      type: "status_changed",
+      fromStatus: report.status,
+      toStatus: input.decision,
+      body: input.note || null,
+    });
+
+    await tx.insert(schema.notifications).values({
+      userId: report.reporterId,
+      type: "report_reviewed",
+      title: `Laporan ${report.code} ${DECISION_LABEL[input.decision]}`,
+      body: input.note || null,
+      url: `/reports/${report.code}`,
+      data: { code: report.code, status: input.decision },
+    });
+  });
+
+  return { status: input.decision };
+}
+
+/** Whether a user may open a report's attachments: the reporter, or staff in scope. */
+export async function canOpenAttachment(
+  attachmentId: string,
+  user: { id: string; role: string; regionCode?: string | null },
+): Promise<{ storageKey: string; mimeType: string; name: string } | null> {
+  const staffScope = user.role === "superadmin" ? null : (user.regionCode ?? null);
+  const isStaff = ["admin", "superadmin", "viewer"].includes(user.role);
+  const [found] = await rows<{ storageKey: string; mimeType: string; name: string }>(sql`
+    select a.storage_key as "storageKey", a.mime_type as "mimeType", a.original_name as name
+    from ${schema.reportAttachments} a
+    join ${schema.reports} r on r.id = a.report_id
+    join ${schema.regions} g on g.code = r.region_code
+    where a.id = ${attachmentId}
+      and (r.reporter_id = ${user.id} ${isStaff ? sql`or ${inScope(staffScope)}` : sql``})
+  `);
+  return found ?? null;
+}

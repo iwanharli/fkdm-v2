@@ -4,6 +4,7 @@ import type { Dashboard } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleX, Clock, FileText, Inbox, Siren } from "lucide-react";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStaff } from "@/components/admin/admin-shell";
@@ -91,7 +92,7 @@ export function DashboardView() {
         <div
           className={cn("space-y-6 transition-opacity", query.isPlaceholderData && "opacity-60")}
         >
-          <KpiTiles totals={data.totals} />
+          <KpiTiles totals={data.totals} days={days} />
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
               title="Laporan masuk"
@@ -148,31 +149,52 @@ function Card({
 }
 
 const TILES = [
-  { key: "total", label: "Total laporan", icon: FileText, tone: "bg-malam text-emas" },
-  { key: "submitted", label: "Menunggu tinjauan", icon: Clock, tone: "bg-emas/20 text-[#8a5a00]" },
-  { key: "accepted", label: "Diterima", icon: CircleCheck, tone: "bg-kelapa/15 text-[#1d6b4c]" },
-  { key: "rejected", label: "Ditolak", icon: CircleX, tone: "bg-ondel/10 text-ondel-2" },
+  { key: "total", label: "Total laporan", icon: FileText, tone: "bg-malam text-emas", filter: "" },
+  {
+    key: "submitted",
+    label: "Menunggu tinjauan",
+    icon: Clock,
+    tone: "bg-emas/20 text-[#8a5a00]",
+    filter: "status=submitted",
+  },
+  {
+    key: "accepted",
+    label: "Diterima",
+    icon: CircleCheck,
+    tone: "bg-kelapa/15 text-[#1d6b4c]",
+    filter: "status=accepted",
+  },
+  {
+    key: "rejected",
+    label: "Ditolak",
+    icon: CircleX,
+    tone: "bg-ondel/10 text-ondel-2",
+    filter: "status=rejected",
+  },
   {
     key: "urgentPending",
     label: "Mendesak, belum ditinjau",
     icon: Siren,
     tone: "bg-ondel text-white",
+    filter: "status=submitted&urgency=high",
   },
 ] as const;
 
-function KpiTiles({ totals }: { totals: Dashboard["totals"] }) {
+function KpiTiles({ totals, days }: { totals: Dashboard["totals"]; days: number | null }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
       {TILES.map((t, i) => {
         const Icon = t.icon;
+        const query = [t.filter, days ? `days=${days}` : ""].filter(Boolean).join("&");
         return (
-          <motion.div
+          <motion.a
             key={t.key}
+            href={`/admin/reports${query ? `?${query}` : ""}`}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             className={cn(
-              "rounded-3xl bg-white p-5 ring-1 ring-malam/[0.07]",
+              "block rounded-3xl bg-white p-5 ring-1 ring-malam/[0.07] transition hover:-translate-y-0.5 hover:ring-malam/25",
               i === 0 && "col-span-2 md:col-span-1",
             )}
           >
@@ -185,7 +207,7 @@ function KpiTiles({ totals }: { totals: Dashboard["totals"] }) {
               {nf.format(totals[t.key])}
             </p>
             <p className="mt-1 text-sm text-tinta/60">{t.label}</p>
-          </motion.div>
+          </motion.a>
         );
       })}
     </div>
@@ -337,19 +359,24 @@ function LatestList({ reports }: { reports: Dashboard["latest"] }) {
   return (
     <ul className="-mx-2 divide-y divide-malam/[0.06]">
       {reports.map((r) => (
-        <li key={r.code} className="rounded-2xl px-2 py-3 transition hover:bg-krem/60">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={r.status} />
-            {r.urgency === "high" && <UrgentBadge />}
-            <span className="ml-auto font-mono text-xs text-tinta/45">{r.code}</span>
-          </div>
-          <p className="mt-2 line-clamp-1 font-bold text-malam">{r.title}</p>
-          <p className="mt-0.5 line-clamp-1 text-xs text-tinta/55">
-            {[r.categoryName, r.regionName.replace("Kota Administrasi ", ""), r.reporterName]
-              .filter(Boolean)
-              .join(" · ")}{" "}
-            · {ago(r.createdAt)}
-          </p>
+        <li key={r.code}>
+          <Link
+            href={`/admin/reports/${r.code}`}
+            className="block rounded-2xl px-2 py-3 transition hover:bg-krem/60"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={r.status} />
+              {r.urgency === "high" && <UrgentBadge />}
+              <span className="ml-auto font-mono text-xs text-tinta/45">{r.code}</span>
+            </div>
+            <p className="mt-2 line-clamp-1 font-bold text-malam">{r.title}</p>
+            <p className="mt-0.5 line-clamp-1 text-xs text-tinta/55">
+              {[r.categoryName, r.regionName.replace("Kota Administrasi ", ""), r.reporterName]
+                .filter(Boolean)
+                .join(" · ")}{" "}
+              · {ago(r.createdAt)}
+            </p>
+          </Link>
         </li>
       ))}
     </ul>

@@ -22,7 +22,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     title: "Utama",
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/admin/reports", label: "Laporan", icon: FileText, soon: true },
+      { href: "/admin/reports", label: "Laporan", icon: FileText },
       { href: "/admin/analysis", label: "Peta & Analisis", icon: MapIcon, soon: true },
     ],
   },

@@ -2,6 +2,7 @@ import { schema } from "@fkdm/db";
 import { contract, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { getReport, listReports, reviewReport } from "./admin-reports.ts";
 import type { Session } from "./auth.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
@@ -208,5 +209,25 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getDashboard(context.scopeCode, input.days)),
+    reports: {
+      list: os.admin.reports.list
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) => listReports(context.scopeCode, input)),
+      get: os.admin.reports.get
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          getReport(input.code, context.scopeCode, context.session.user.role !== "viewer"),
+        ),
+      review: os.admin.reports.review
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) => {
+          // Viewers (pemantau) may read but not decide.
+          if (context.session.user.role === "viewer") throw new ORPCError("FORBIDDEN");
+          return reviewReport(input, context.scopeCode, context.session.user.id);
+        }),
+    },
   },
 });

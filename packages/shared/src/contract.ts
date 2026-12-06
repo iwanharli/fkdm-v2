@@ -2,7 +2,7 @@
 // web and mobile call it without importing any server code.
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { reportStatuses, reportUrgencies, userRoles } from "./enums.ts";
+import { reportEventTypes, reportStatuses, reportUrgencies, userRoles } from "./enums.ts";
 import { distanceMeters } from "./geo.ts";
 
 export const currentUser = z.object({
@@ -174,7 +174,104 @@ export const dashboard = z.object({
   latest: z.array(reportSummary),
 });
 
+export const reportSorts = ["newest", "oldest", "urgent"] as const;
+
+export const reportsListInput = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(reportStatuses).optional(),
+  urgency: z.enum(reportUrgencies).optional(),
+  /** A category or any of its ancestors (e.g. a whole field). */
+  categoryId: z.uuid().optional(),
+  /** A region and everything inside it. */
+  regionCode: regionCode.optional(),
+  days: z.number().int().min(1).max(3660).nullable().default(null),
+  sort: z.enum(reportSorts).default("newest"),
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(5).max(50).default(20),
+});
+
+export const reportListItem = reportSummary.extend({ attachments: z.number() });
+
+export const reportsList = z.object({
+  items: z.array(reportListItem),
+  total: z.number(),
+  page: z.number(),
+  pageSize: z.number(),
+  /** Counts per status with every other filter applied, for the status chips. */
+  statusCounts: z.object({ submitted: z.number(), accepted: z.number(), rejected: z.number() }),
+});
+
+export const reportDetail = z.object({
+  code: z.string(),
+  legacyCode: z.string().nullable(),
+  title: z.string(),
+  description: z.string(),
+  status: z.enum(reportStatuses),
+  urgency: z.enum(reportUrgencies),
+  occurredAt: z.date(),
+  createdAt: z.date(),
+  locationText: z.string(),
+  location: latLng.nullable(),
+  reporterLocation: latLng
+    .extend({ accuracy: z.number().nullable(), capturedAt: z.date().nullable() })
+    .nullable(),
+  /** Distance between the incident point and the reporter's GPS position, metres. */
+  distanceM: z.number().nullable(),
+  suggestedAction: z.string().nullable(),
+  stakeholder: z.string().nullable(),
+  customCategory: z.string().nullable(),
+  /** Root first, e.g. Informasi Awal › Sosial › Ketertiban Komunal. */
+  categoryPath: z.array(
+    z.object({ code: z.string(), name: z.string(), color: z.string().nullable() }),
+  ),
+  /** City first, down to the report's region. */
+  regionPath: z.array(region),
+  reporter: z.object({
+    name: z.string(),
+    code: z.string(),
+    email: z.string(),
+    phone: z.string().nullable(),
+  }),
+  reviewer: z.object({ name: z.string(), reviewedAt: z.date().nullable() }).nullable(),
+  attachments: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      mimeType: z.string(),
+      sizeBytes: z.number(),
+      url: z.string(),
+    }),
+  ),
+  events: z.array(
+    z.object({
+      id: z.uuid(),
+      type: z.enum(reportEventTypes),
+      fromStatus: z.enum(reportStatuses).nullable(),
+      toStatus: z.enum(reportStatuses).nullable(),
+      body: z.string().nullable(),
+      actorName: z.string().nullable(),
+      createdAt: z.date(),
+    }),
+  ),
+  /** False for viewers, who may read but not review. */
+  canReview: z.boolean(),
+});
+
+export const reviewReportInput = z
+  .object({
+    code: z.string(),
+    decision: z.enum(["accepted", "rejected"]),
+    note: z.string().trim().max(1000, "Catatan maksimal 1000 karakter").default(""),
+  })
+  .refine((v) => v.decision === "accepted" || v.note.length >= 5, {
+    path: ["note"],
+    message: "Tuliskan alasan penolakan (minimal 5 karakter)",
+  });
+
 export type ReportSummary = z.infer<typeof reportSummary>;
+export type ReportsListInput = z.input<typeof reportsListInput>;
+export type ReportListItem = z.infer<typeof reportListItem>;
+export type ReportDetail = z.infer<typeof reportDetail>;
 export type Dashboard = z.infer<typeof dashboard>;
 
 export const contract = {
@@ -210,6 +307,11 @@ export const contract = {
 
   admin: {
     dashboard: oc.input(dashboardInput).output(dashboard),
+    reports: {
+      list: oc.input(reportsListInput).output(reportsList),
+      get: oc.input(z.object({ code: z.string() })).output(reportDetail),
+      review: oc.input(reviewReportInput).output(z.object({ status: z.enum(reportStatuses) })),
+    },
   },
 };
 

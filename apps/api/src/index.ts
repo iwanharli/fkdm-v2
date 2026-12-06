@@ -4,9 +4,11 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import { canOpenAttachment } from "./admin-reports.ts";
 import { auth } from "./auth.ts";
 import { router } from "./router.ts";
 import { signIn } from "./sign-in.ts";
+import { readReportFile } from "./storage.ts";
 
 const rpc = new RPCHandler(router);
 const app = new Hono();
@@ -19,6 +21,24 @@ app.get("/health", (c) => c.json({ status: "ok" }));
 // Unified sign-in (member code or email); other Better Auth endpoints stay under /api/auth.
 app.route("/auth/sign-in", signIn);
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// Report attachments: only the reporter or staff responsible for the report's region.
+app.get("/files/:id", async (c) => {
+  const id = c.req.param("id");
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+  if (session?.user.status !== "active") return c.json({ message: "Unauthorized" }, 401);
+  const isUuid = /^[0-9a-f-]{36}$/i.test(id);
+  const file = isUuid ? await canOpenAttachment(id, session.user) : null;
+  if (!file) return c.json({ message: "Not found" }, 404);
+  const bytes = await readReportFile(file.storageKey).catch(() => null);
+  if (!bytes) return c.json({ message: "Not found" }, 404);
+  return c.body(new Uint8Array(bytes), 200, {
+    "content-type": file.mimeType,
+    "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+    "cache-control": "private, max-age=3600",
+    "x-content-type-options": "nosniff",
+  });
+});
 
 // 5 attachments x 10 MB plus form fields.
 app.use("/rpc/*", bodyLimit({ maxSize: 55 * 1024 * 1024 }));

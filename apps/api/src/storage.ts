@@ -1,8 +1,8 @@
 // Attachment storage. Local disk for now; swap put() for an S3 client when object storage exists.
 // shortcut: files live on the API server's disk, so this only works with a single API instance.
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
 
 const ROOT = resolve(
   process.env.STORAGE_DIR ?? new URL("../../../storage", import.meta.url).pathname,
@@ -38,4 +38,11 @@ export async function putReportFile(bytes: Uint8Array, mimeType: string): Promis
 /** Removes files written for a request that failed afterwards. */
 export async function removeFiles(keys: string[]) {
   await Promise.all(keys.map((k) => rm(join(ROOT, k), { force: true })));
+}
+
+/** Reads a stored file; keys come from the database, but the path is still kept inside ROOT. */
+export async function readReportFile(key: string): Promise<Buffer> {
+  const path = resolve(ROOT, key);
+  if (!path.startsWith(ROOT + sep)) throw new Error("Invalid storage key");
+  return readFile(path);
 }
