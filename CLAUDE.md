@@ -11,6 +11,7 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
 - Tanpa Docker. Layanan lokal: Postgres.app (PostGIS) dan Redis dari Homebrew.
 - DB lokal v2 bernama `fkdm_v2`. DB `fkdm` di Postgres.app adalah salinan v1: jangan diubah.
 - Next.js dan Expo berubah cepat: baca `apps/web/AGENTS.md` dan `apps/mobile/AGENTS.md` sebelum menulis kode di sana.
+- Jangan hentikan proses yang dijalankan user (`./run.sh`, `next dev` :3000, API :4000, worker, Expo :8081). Tanpa `pkill`/`killall` berdasarkan pola. Server verifikasi sendiri jalankan di port lain (web 3100, API 4100) dan hentikan hanya PID yang dimulai sendiri. Jika dev server user hidup, andalkan hot reload.
 - Sebelum menyatakan selesai: `pnpm check`, `pnpm typecheck`, `pnpm test`.
 - Endpoint baru: kontrak di `packages/shared/src/contract.ts`, implementasi di `apps/api/src/router.ts`. Web/mobile tidak mengimpor `apps/api` atau `packages/db`.
 - Nilai enum hanya didefinisikan di `packages/shared/src/enums.ts`.
