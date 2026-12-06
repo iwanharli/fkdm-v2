@@ -1,0 +1,161 @@
+// Jakarta skyline with Monas at the center. Pure SVG + CSS animation (server component).
+// Buildings come from a fixed seed so server and client render the same shapes.
+
+const W = 1440;
+const GROUND = 420;
+
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+type Building = { x: number; w: number; h: number; roof: "flat" | "spire" | "step" };
+
+function buildRow(seed: number, minH: number, maxH: number, gapAroundMonas: number): Building[] {
+  const rand = seeded(seed);
+  const out: Building[] = [];
+  let x = -20;
+  while (x < W) {
+    const w = 34 + Math.floor(rand() * 58);
+    const nearMonas = Math.abs(x + w / 2 - W / 2) < gapAroundMonas;
+    const h = nearMonas ? minH * 0.55 : minH + Math.floor(rand() * (maxH - minH));
+    const r = rand();
+    out.push({ x, w, h, roof: r > 0.82 ? "spire" : r > 0.6 ? "step" : "flat" });
+    x += w + Math.floor(rand() * 10);
+  }
+  return out;
+}
+
+const BACK = buildRow(7, 130, 300, 90);
+const FRONT = buildRow(42, 70, 200, 150);
+
+function buildingPath({ x, w, h, roof }: Building) {
+  const top = GROUND - h;
+  if (roof === "spire") {
+    const cx = x + w / 2;
+    return `M${x} ${GROUND}V${top}H${cx - 4}L${cx} ${top - 26}L${cx + 4} ${top}H${x + w}V${GROUND}Z`;
+  }
+  if (roof === "step") {
+    const s = Math.min(12, w / 4);
+    return `M${x} ${GROUND}V${top + 14}H${x + s}V${top}H${x + w - s}V${top + 14}H${x + w}V${GROUND}Z`;
+  }
+  return `M${x} ${GROUND}V${top}H${x + w}V${GROUND}Z`;
+}
+
+function windows(b: Building, seed: number) {
+  const rand = seeded(seed);
+  const cells: { x: number; y: number; delay: number }[] = [];
+  for (let y = GROUND - b.h + 20; y < GROUND - 14; y += 16) {
+    for (let x = b.x + 7; x < b.x + b.w - 8; x += 12) {
+      if (rand() > 0.72) cells.push({ x, y, delay: Math.round(rand() * 6000) });
+    }
+  }
+  return cells;
+}
+
+export function Skyline({ className }: { className?: string }) {
+  const cx = W / 2;
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${GROUND}`}
+      preserveAspectRatio="xMidYMax slice"
+      className={className}
+      role="img"
+      aria-label="Siluet kota Jakarta dengan Monumen Nasional"
+    >
+      <defs>
+        <linearGradient id="sky-back" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#23396f" />
+          <stop offset="1" stopColor="#172a57" />
+        </linearGradient>
+        <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#f5b82e" />
+          <stop offset="0.6" stopColor="#ffd77a" />
+          <stop offset="1" stopColor="#fff4d1" />
+        </linearGradient>
+        <radialGradient id="flame-glow">
+          <stop offset="0" stopColor="#f5b82e" stopOpacity="0.7" />
+          <stop offset="1" stopColor="#f5b82e" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="monas-body" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#e9ddc4" />
+          <stop offset="0.5" stopColor="#fbf3e4" />
+          <stop offset="1" stopColor="#cdbd9c" />
+        </linearGradient>
+      </defs>
+
+      {/* Back row */}
+      <g fill="url(#sky-back)">
+        {BACK.map((b) => (
+          <path key={`b${b.x}`} d={buildingPath(b)} />
+        ))}
+      </g>
+
+      {/* Radar rings: early detection radiating from Monas */}
+      <g transform={`translate(${cx} 104)`}>
+        {[0, 1.2, 2.4].map((d) => (
+          <circle
+            key={d}
+            r="240"
+            fill="none"
+            stroke="var(--color-emas)"
+            strokeWidth="1.5"
+            className="origin-center animate-radar [transform-box:fill-box]"
+            style={{ animationDelay: `${d}s` }}
+          />
+        ))}
+        <circle r="70" fill="url(#flame-glow)" />
+      </g>
+
+      {/* Monas */}
+      <g>
+        <path
+          d={`M${cx - 92} ${GROUND}L${cx - 70} 378H${cx + 70}L${cx + 92} ${GROUND}Z`}
+          fill="#0f1f47"
+        />
+        <path
+          d={`M${cx - 74} 380L${cx - 58} 360H${cx + 58}L${cx + 74} 380Z`}
+          fill="url(#monas-body)"
+        />
+        <rect x={cx - 64} y="354" width="128" height="7" rx="2" fill="#e9ddc4" />
+        <path
+          d={`M${cx - 13} 356L${cx - 7.5} 150H${cx + 7.5}L${cx + 13} 356Z`}
+          fill="url(#monas-body)"
+        />
+        <path d={`M${cx - 20} 152H${cx + 20}L${cx + 13} 141H${cx - 13}Z`} fill="#e9ddc4" />
+        <rect x={cx - 6} y="128" width="12" height="13" rx="2" fill="#d9a531" />
+        <path
+          d={`M${cx} 130C${cx - 15} 118 ${cx - 8} 102 ${cx} 84C${cx + 8} 102 ${cx + 15} 118 ${cx} 130Z`}
+          fill="url(#flame)"
+          className="animate-flame [transform-box:fill-box] [transform-origin:50%_100%]"
+        />
+      </g>
+
+      {/* Front row */}
+      <g fill="#0d1a3d">
+        {FRONT.map((b) => (
+          <path key={`f${b.x}`} d={buildingPath(b)} />
+        ))}
+      </g>
+      <g fill="var(--color-emas-2)">
+        {FRONT.flatMap((b, i) =>
+          windows(b, i + 11).map((w) => (
+            <rect
+              key={`${w.x}-${w.y}`}
+              x={w.x}
+              y={w.y}
+              width="5"
+              height="7"
+              rx="1"
+              className="animate-blink"
+              style={{ animationDelay: `${w.delay}ms` }}
+            />
+          )),
+        )}
+      </g>
+    </svg>
+  );
+}

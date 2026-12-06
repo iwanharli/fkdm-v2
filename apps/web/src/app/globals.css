@@ -7,6 +7,7 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -125,5 +126,116 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* ---------- FKDM Jakarta: palette and motion ---------- */
+@theme {
+  /* Night sky over Jakarta with Betawi accents (ondel-ondel red, gold, coconut green). */
+  --color-malam: #0b1736;
+  --color-malam-2: #13224b;
+  --color-malam-3: #1c2f63;
+  --color-ondel: #d62839;
+  --color-ondel-2: #b81f2f;
+  --color-emas: #f5b82e;
+  --color-emas-2: #ffd77a;
+  --color-kelapa: #2a9d6f;
+  --color-krem: #fbf3e4;
+  --color-krem-2: #f4e6cc;
+  --color-tinta: #1b1b2f;
+
+  --animate-twinkle: twinkle 3.2s ease-in-out infinite;
+  --animate-flame: flame 1.6s ease-in-out infinite;
+  --animate-radar: radar 3.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  --animate-spin-slow: spin 60s linear infinite;
+  --animate-spin-slower: spin 120s linear infinite reverse;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-blink: blink 4s ease-in-out infinite;
+
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.25;
+      transform: scale(0.8);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes flame {
+    0%,
+    100% {
+      transform: scaleY(1) scaleX(1);
+    }
+    30% {
+      transform: scaleY(1.08) scaleX(0.94);
+    }
+    60% {
+      transform: scaleY(0.95) scaleX(1.04);
+    }
+  }
+  @keyframes radar {
+    0% {
+      transform: scale(0.2);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-14px) rotate(4deg);
+    }
+  }
+  @keyframes blink {
+    0%,
+    70%,
+    100% {
+      opacity: 0.9;
+    }
+    80% {
+      opacity: 0.2;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    background: var(--color-emas);
+    color: var(--color-malam);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  /* !important is required to override every component animation for users who opt out. */
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion override */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion override */
+    animation-iteration-count: 1 !important;
   }
 }

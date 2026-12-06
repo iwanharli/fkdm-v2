@@ -19,7 +19,14 @@ Monorepo aplikasi FKDM: API, worker, web, dan aplikasi Android/iOS.
 - PostgreSQL **18** dengan PostGIS (mis. [Postgres.app](https://postgresapp.com)); ID memakai `uuidv7()` bawaan PG 18
 - Redis (`brew install redis && brew services start redis`)
 
-## Mulai
+## Mulai cepat
+
+```sh
+./run.sh          # menyiapkan semuanya bila perlu, lalu menjalankan api + worker + web
+./run.sh help     # perintah lain: web, api, mobile, setup, check, migrate-v1
+```
+
+## Mulai (manual)
 
 ```sh
 pnpm install
@@ -30,7 +37,7 @@ pnpm db:seed                      # 318 wilayah DKI + taksonomi kategori
 pnpm dev                          # api :4000, worker, web :3000, Expo
 ```
 
-Login memakai Better Auth di `http://localhost:4000/api/auth/*`. Halaman web dan layar mobile saat ini hanya memanggil `ping` di API.
+Login memakai Better Auth di `http://localhost:4000/api/auth/*`. Web saat ini berisi landing page; layar mobile masih memanggil `ping` di API.
 
 Untuk HP fisik, isi `EXPO_PUBLIC_API_URL` di `apps/mobile/.env` dengan IP LAN komputer (mis. `http://192.168.1.10:4000`).
 

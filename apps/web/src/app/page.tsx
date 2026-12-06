@@ -1,10 +1,35 @@
-import { ApiStatus } from "./api-status";
+import { About } from "@/components/landing/about";
+import { CallToAction } from "@/components/landing/call-to-action";
+import { Categories } from "@/components/landing/categories";
+import { Coverage } from "@/components/landing/coverage";
+import { Flow } from "@/components/landing/flow";
+import { Hero } from "@/components/landing/hero";
+import { HowTo } from "@/components/landing/how-to";
+import { SiteFooter } from "@/components/landing/site-footer";
+import { SiteHeader } from "@/components/landing/site-header";
+import { Vision } from "@/components/landing/vision";
 
 export default function Home() {
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <h1 className="font-heading text-2xl font-semibold">FKDM v2</h1>
-      <ApiStatus />
-    </main>
+    <>
+      <a
+        href="#tentang"
+        className="sr-only z-[60] rounded-full bg-emas px-4 py-2 font-bold text-malam focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+      >
+        Lewati ke konten
+      </a>
+      <SiteHeader />
+      <main>
+        <Hero />
+        <About />
+        <Flow />
+        <HowTo />
+        <Categories />
+        <Coverage />
+        <Vision />
+        <CallToAction />
+      </main>
+      <SiteFooter />
+    </>
   );
 }
