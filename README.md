@@ -54,7 +54,7 @@ Halaman web:
 | -------------- | ---------------------------------------------- |
 | `/`            | Landing page                                   |
 | `/login`       | Login relawan (ID Anggota) dan petugas (email) |
-| `/reports/new` | Form laporan 4 langkah (butuh login)           |
+| `/reports/new` | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor |
 | `/admin`       | Panel admin (sementara)                        |
 
 URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
