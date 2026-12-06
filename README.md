@@ -39,12 +39,12 @@ pnpm dev                          # api :4000, worker, web :3000, Expo
 
 Halaman web:
 
-| Route | Isi |
-|---|---|
-| `/` | Landing page |
-| `/login` | Login relawan (ID Anggota) dan petugas (email) |
-| `/reports/new` | Form laporan 4 langkah (butuh login) |
-| `/admin` | Panel admin (sementara) |
+| Route          | Isi                                            |
+| -------------- | ---------------------------------------------- |
+| `/`            | Landing page                                   |
+| `/login`       | Login relawan (ID Anggota) dan petugas (email) |
+| `/reports/new` | Form laporan 4 langkah (butuh login)           |
+| `/admin`       | Panel admin (sementara)                        |
 
 URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
 (menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di

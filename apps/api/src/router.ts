@@ -3,6 +3,7 @@ import { contract, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Session } from "./auth.ts";
+import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
 import { putReportFile, removeFiles, sniffType } from "./storage.ts";
 
@@ -16,6 +17,16 @@ const authed = os.$context<Context>().middleware(({ context, next }) => {
   const session = context.session;
   if (session?.user.status !== "active") throw new ORPCError("UNAUTHORIZED");
   return next({ context: { session } });
+});
+
+const STAFF_ROLES = ["admin", "superadmin", "viewer"];
+
+/** Staff only. Superadmins see all regions; others only their own region (all if none is set). */
+const staff = os.$context<{ session: Session }>().middleware(({ context, next }) => {
+  const user = context.session.user;
+  if (!STAFF_ROLES.includes(user.role)) throw new ORPCError("FORBIDDEN");
+  const scopeCode = user.role === "superadmin" ? null : (user.regionCode ?? null);
+  return next({ context: { scopeCode } });
 });
 
 const regionColumns = {
@@ -170,5 +181,12 @@ export const router = os.router({
         throw error;
       }
     }),
+  },
+
+  admin: {
+    dashboard: os.admin.dashboard
+      .use(authed)
+      .use(staff)
+      .handler(({ input, context }) => getDashboard(context.scopeCode, input.days)),
   },
 });

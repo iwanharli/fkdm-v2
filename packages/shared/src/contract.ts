@@ -2,7 +2,7 @@
 // web and mobile call it without importing any server code.
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { reportUrgencies, userRoles } from "./enums.ts";
+import { reportStatuses, reportUrgencies, userRoles } from "./enums.ts";
 
 export const currentUser = z.object({
   id: z.uuid(),
@@ -24,6 +24,7 @@ export const category = z.object({
 
 export const region = z.object({ code: z.string(), name: z.string(), level: z.number().int() });
 
+export type CurrentUser = z.infer<typeof currentUser>;
 export type Category = z.infer<typeof category>;
 export type Region = z.infer<typeof region>;
 
@@ -85,6 +86,51 @@ export const createReportInput = z.object({
 
 export type CreateReportInput = z.infer<typeof createReportInput>;
 
+export const reportSummary = z.object({
+  code: z.string(),
+  title: z.string(),
+  status: z.enum(reportStatuses),
+  urgency: z.enum(reportUrgencies),
+  occurredAt: z.date(),
+  createdAt: z.date(),
+  categoryName: z.string().nullable(),
+  regionName: z.string(),
+  reporterName: z.string(),
+});
+
+/** Dashboard period in days; null = all time. */
+export const dashboardInput = z.object({ days: z.number().int().min(1).max(3660).nullable() });
+
+export const dashboard = z.object({
+  /** Region the signed-in staff member may see; null code = all of Jakarta. */
+  scope: z.object({ code: z.string().nullable(), name: z.string() }),
+  totals: z.object({
+    total: z.number(),
+    submitted: z.number(),
+    accepted: z.number(),
+    rejected: z.number(),
+    urgentPending: z.number(),
+  }),
+  /** Report counts per bucket, zero-filled, oldest first. */
+  trend: z.object({
+    bucket: z.enum(["day", "week", "month"]),
+    points: z.array(z.object({ start: z.string(), count: z.number() })),
+  }),
+  byField: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      color: z.string().nullable(),
+      count: z.number(),
+    }),
+  ),
+  byCity: z.array(z.object({ code: z.string(), name: z.string(), count: z.number() })),
+  latest: z.array(reportSummary),
+});
+
+export type ReportSummary = z.infer<typeof reportSummary>;
+export type Dashboard = z.infer<typeof dashboard>;
+
 export const contract = {
   ping: oc
     .input(z.object({ name: z.string().optional() }))
@@ -114,6 +160,10 @@ export const contract = {
 
   reports: {
     create: oc.input(createReportInput).output(z.object({ code: z.string() })),
+  },
+
+  admin: {
+    dashboard: oc.input(dashboardInput).output(dashboard),
   },
 };
 
