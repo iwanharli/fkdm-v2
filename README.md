@@ -55,7 +55,9 @@ Halaman web:
 | `/`            | Landing page                                                                                                         |
 | `/login`       | Login relawan (ID Anggota) dan petugas (email)                                                                       |
 | `/reports/new` | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor |
-| `/admin`       | Panel admin (sementara)                                                                                              |
+| `/admin` | Panel petugas: dashboard ringkasan (admin, superadmin, pemantau; dibatasi wilayah) |
+| `/admin/reports` | Daftar laporan: cari, filter (status, kategori, wilayah, periode, mendesak), urutan; filter tersimpan di URL |
+| `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat) |
 
 URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
 (menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di
