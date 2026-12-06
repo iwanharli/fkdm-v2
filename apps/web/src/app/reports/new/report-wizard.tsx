@@ -36,7 +36,7 @@ function emptyForm(): ReportForm {
     occurredAt: nowLocal(),
     locationText: "",
     location: null,
-    regionCode: "",
+    reporterLocation: null,
     suggestedAction: "",
     stakeholder: "",
     urgency: "normal",

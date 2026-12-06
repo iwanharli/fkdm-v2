@@ -1,7 +1,7 @@
 import { schema } from "@fkdm/db";
 import { contract, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Session } from "./auth.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
@@ -111,11 +111,28 @@ export const router = os.router({
       if (child)
         throw new ORPCError("BAD_REQUEST", { message: "Pilih sub-kategori yang paling spesifik" });
 
+      // The schema already enforced GPS accuracy, freshness and the 50 m rule.
+      const { location, reporterLocation } = input;
+      if (!location || !reporterLocation)
+        throw new ORPCError("BAD_REQUEST", { message: "Lokasi wajib diisi" });
+
+      // Region comes from the incident point, never from the client: the deepest region containing it.
+      const point = sql`ST_SetSRID(ST_MakePoint(${location.lng}, ${location.lat}), 4326)`;
       const [region] = await db
         .select({ code: schema.regions.code })
         .from(schema.regions)
-        .where(eq(schema.regions.code, input.regionCode));
-      if (!region) throw new ORPCError("BAD_REQUEST", { message: "Wilayah tidak ditemukan" });
+        .where(
+          and(
+            sql`${schema.regions.level} >= 2`,
+            sql`ST_Contains(${schema.regions.boundary}, ${point})`,
+          ),
+        )
+        .orderBy(desc(schema.regions.level))
+        .limit(1);
+      if (!region)
+        throw new ORPCError("BAD_REQUEST", {
+          message: "Titik kejadian berada di luar wilayah Jakarta",
+        });
 
       // Check every file's real content before writing anything.
       const files = await Promise.all(
@@ -145,7 +162,10 @@ export const router = os.router({
               description: input.description,
               occurredAt: input.occurredAt,
               locationText: input.locationText,
-              location: input.location ? { x: input.location.lng, y: input.location.lat } : null,
+              location: { x: location.lng, y: location.lat },
+              reporterLocation: { x: reporterLocation.lng, y: reporterLocation.lat },
+              reporterLocationAccuracy: reporterLocation.accuracy,
+              reporterLocatedAt: reporterLocation.capturedAt,
               regionCode: region.code,
               suggestedAction: input.suggestedAction || null,
               stakeholder: input.stakeholder || null,

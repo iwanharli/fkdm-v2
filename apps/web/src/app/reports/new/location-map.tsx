@@ -1,9 +1,16 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import { circleRing, type LatLng } from "@fkdm/shared";
 import { type StyleSpecification, setWorkerUrl } from "maplibre-gl";
-import { useEffect, useRef } from "react";
-import MapView, { type MapRef, Marker, NavigationControl } from "react-map-gl/maplibre";
+import { useEffect, useMemo, useRef } from "react";
+import MapView, {
+  Layer,
+  type MapRef,
+  Marker,
+  NavigationControl,
+  Source,
+} from "react-map-gl/maplibre";
 
 // shortcut: public OpenStreetMap tiles are for light use only; switch to a tile provider
 // (or self-hosted tiles) before launch, per the OSM tile usage policy.
@@ -24,39 +31,66 @@ const STYLE: StyleSpecification = {
 // Worker copied to public/ by scripts/copy-maplibre-worker.mjs.
 setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 
-const JAKARTA = { latitude: -6.2, longitude: 106.83, zoom: 10.5 };
-
-export type LatLng = { lat: number; lng: number };
-
 export default function LocationMap({
+  me,
+  radius,
   value,
   onChange,
 }: {
+  /** Volunteer's GPS position: centre of the allowed circle. */
+  me: LatLng;
+  radius: number;
+  /** Incident point. */
   value: LatLng | null;
-  onChange: (v: LatLng) => void;
+  onChange: (point: LatLng) => void;
 }) {
   const map = useRef<MapRef>(null);
 
-  // Follow the value when it changes from outside (e.g. the GPS button).
+  // Re-centre whenever the GPS position is refreshed.
   useEffect(() => {
-    if (value)
-      map.current?.flyTo({
-        center: [value.lng, value.lat],
-        zoom: Math.max(map.current.getZoom(), 15),
-        duration: 900,
-      });
-  }, [value]);
+    map.current?.flyTo({ center: [me.lng, me.lat], zoom: 18, duration: 900 });
+  }, [me]);
+
+  const circle = useMemo(
+    () => ({
+      type: "Feature" as const,
+      properties: {},
+      geometry: { type: "Polygon" as const, coordinates: [circleRing(me, radius)] },
+    }),
+    [me, radius],
+  );
 
   return (
     <MapView
       ref={map}
-      initialViewState={value ? { latitude: value.lat, longitude: value.lng, zoom: 15 } : JAKARTA}
+      initialViewState={{ latitude: me.lat, longitude: me.lng, zoom: 18 }}
       mapStyle={STYLE}
       style={{ width: "100%", height: "100%" }}
       cursor="crosshair"
       onClick={(e) => onChange({ lat: e.lngLat.lat, lng: e.lngLat.lng })}
     >
       <NavigationControl position="top-right" showCompass={false} />
+      <Source id="allowed" type="geojson" data={circle}>
+        <Layer
+          id="allowed-fill"
+          type="fill"
+          paint={{ "fill-color": "#f5b82e", "fill-opacity": 0.14 }}
+        />
+        <Layer
+          id="allowed-line"
+          type="line"
+          paint={{ "line-color": "#c98f0a", "line-width": 2, "line-dasharray": [2, 1.5] }}
+        />
+      </Source>
+
+      {/* Volunteer position */}
+      <Marker latitude={me.lat} longitude={me.lng} anchor="center">
+        <span className="relative flex size-5" role="img" aria-label="Posisi Anda">
+          <span className="absolute inset-0 animate-ping rounded-full bg-[#2b7de9]/50" />
+          <span className="relative size-5 rounded-full border-[3px] border-white bg-[#2b7de9] shadow-md" />
+        </span>
+      </Marker>
+
       {value && (
         <Marker
           latitude={value.lat}
@@ -68,7 +102,7 @@ export default function LocationMap({
           <svg
             viewBox="0 0 40 52"
             className="h-12 w-10 drop-shadow-[0_6px_8px_rgba(11,23,54,0.45)]"
-            aria-label="Titik lokasi"
+            aria-label="Titik kejadian"
           >
             <path
               d="M20 51C20 51 38 31 38 19A18 18 0 0 0 2 19C2 31 20 51 20 51Z"

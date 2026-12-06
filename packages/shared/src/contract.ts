@@ -3,6 +3,7 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { reportStatuses, reportUrgencies, userRoles } from "./enums.ts";
+import { distanceMeters } from "./geo.ts";
 
 export const currentUser = z.object({
   id: z.uuid(),
@@ -42,7 +43,17 @@ export const ATTACHMENT_TYPES = [
   "application/pdf",
 ] as const;
 
-export const createReportInput = z.object({
+/** The incident point must be within this distance of the volunteer's own GPS position. */
+export const MAX_INCIDENT_DISTANCE_M = 50;
+/** GPS fixes less precise than this cannot vouch for a 50 m rule (Wi-Fi/IP location on laptops). */
+export const MAX_GPS_ACCURACY_M = 100;
+/** The volunteer's position must be this recent when the report is sent. */
+export const MAX_GPS_AGE_MS = 30 * 60_000;
+
+const latLng = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+
+/** Report fields without cross-field rules, so forms can omit or extend them. */
+export const reportFields = z.object({
   categoryId: z.uuid("Pilih kategori laporan"),
   customCategory: z.string().trim().max(120).optional(),
   title: z
@@ -67,10 +78,13 @@ export const createReportInput = z.object({
     .trim()
     .min(3, "Tuliskan lokasi kejadian")
     .max(300, "Lokasi maksimal 300 karakter"),
-  location: z
-    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
-    .nullable(),
-  regionCode: regionCode.refine((c) => c.split(".").length >= 2, "Pilih minimal kota administrasi"),
+  /** Incident point; the server derives the region (kelurahan) from it. */
+  location: latLng.nullable().refine((v) => v !== null, "Tentukan titik kejadian di peta"),
+  /** The volunteer's device GPS position when reporting. */
+  reporterLocation: latLng
+    .extend({ accuracy: z.number().min(0), capturedAt: z.date() })
+    .nullable()
+    .refine((v) => v !== null, "Aktifkan lokasi perangkat Anda"),
   suggestedAction: z.string().trim().max(1000).optional(),
   stakeholder: z.string().trim().max(200).optional(),
   urgency: z.enum(reportUrgencies),
@@ -83,6 +97,38 @@ export const createReportInput = z.object({
     )
     .max(ATTACHMENT_MAX_FILES, `Maksimal ${ATTACHMENT_MAX_FILES} lampiran`),
 });
+
+type LocationFields = Pick<z.infer<typeof reportFields>, "location" | "reporterLocation">;
+
+/** GPS rules shared by the form and the API. */
+export function checkReportLocation(value: LocationFields, ctx: z.RefinementCtx) {
+  const { location, reporterLocation: me } = value;
+  if (!location || !me) return;
+  if (me.accuracy > MAX_GPS_ACCURACY_M) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reporterLocation"],
+      message: `Akurasi GPS ${Math.round(me.accuracy)} m terlalu rendah (maks. ${MAX_GPS_ACCURACY_M} m). Aktifkan GPS atau pindah ke tempat terbuka, lalu perbarui lokasi.`,
+    });
+  }
+  if (Date.now() - me.capturedAt.getTime() > MAX_GPS_AGE_MS) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reporterLocation"],
+      message: "Posisi Anda sudah lebih dari 30 menit. Perbarui lokasi Anda.",
+    });
+  }
+  // Small allowance for rounding between the browser and the server.
+  if (distanceMeters(me, location) > MAX_INCIDENT_DISTANCE_M + 0.5) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["location"],
+      message: `Titik kejadian maksimal ${MAX_INCIDENT_DISTANCE_M} m dari posisi Anda.`,
+    });
+  }
+}
+
+export const createReportInput = reportFields.superRefine(checkReportLocation);
 
 export type CreateReportInput = z.infer<typeof createReportInput>;
 

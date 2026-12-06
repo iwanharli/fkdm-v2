@@ -1,7 +1,7 @@
-import { createReportInput, z } from "@fkdm/shared";
+import { checkReportLocation, reportFields, z } from "@fkdm/shared";
 
 /** Same rules as the API; the date stays a datetime-local string until submit. */
-export const reportFormSchema = createReportInput
+export const reportFormSchema = reportFields
   .omit({ attachments: true, occurredAt: true })
   .extend({
     occurredAt: z
@@ -11,14 +11,15 @@ export const reportFormSchema = createReportInput
         (v) => new Date(v).getTime() <= Date.now() + 5 * 60_000,
         "Waktu kejadian tidak boleh di masa depan",
       ),
-  });
+  })
+  .superRefine(checkReportLocation);
 
 export type ReportForm = z.input<typeof reportFormSchema>;
 
 export const STEPS = [
   { title: "Kategori", fields: ["categoryId"] },
   { title: "Kejadian", fields: ["title", "description", "occurredAt", "urgency"] },
-  { title: "Lokasi", fields: ["regionCode", "locationText", "location"] },
+  { title: "Lokasi", fields: ["reporterLocation", "location", "locationText"] },
   { title: "Lampiran & kirim", fields: ["suggestedAction", "stakeholder"] },
 ] as const satisfies { title: string; fields: (keyof ReportForm)[] }[];
 

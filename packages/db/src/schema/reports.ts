@@ -5,6 +5,7 @@ import {
   integer,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   uuid,
@@ -33,6 +34,10 @@ export const reports = pgTable(
     occurredAt: timestamp({ withTimezone: true }).notNull(),
     locationText: text().notNull(),
     location: point(),
+    // Volunteer's device GPS when reporting; the incident must be within 50 m of it.
+    reporterLocation: point(),
+    reporterLocationAccuracy: real(),
+    reporterLocatedAt: timestamp({ withTimezone: true }),
     regionCode: text()
       .notNull()
       .references(() => regions.code),

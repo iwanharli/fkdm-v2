@@ -22,6 +22,13 @@
       "when": 1796579954724,
       "tag": "0002_plain_nik",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796583465091,
+      "tag": "0003_reporter_location",
+      "breakpoints": true
     }
   ]
 }
