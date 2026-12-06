@@ -26,6 +26,17 @@ Monorepo aplikasi FKDM: API, worker, web, dan aplikasi Android/iOS.
 ./run.sh help     # perintah lain: web, api, mobile, setup, check, migrate-v1
 ```
 
+### Akun demo (lokal)
+
+`./run.sh demo` membuat atau mereset dua akun di DB lokal:
+
+| Peran                             | ID Anggota | Email               | Kata sandi |
+| --------------------------------- | ---------- | ------------------- | ---------- |
+| Admin (superadmin, semua wilayah) | `admin`    | `admin@fkdm.test`   | `demo1234` |
+| Relawan (Kel. Pasar Manggis)      | `relawan`  | `relawan@fkdm.test` | `demo1234` |
+
+Hanya untuk pengembangan; skrip menolak berjalan bila `NODE_ENV=production`.
+
 ## Mulai (manual)
 
 ```sh

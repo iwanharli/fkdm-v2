@@ -8,6 +8,7 @@
 #   ./run.sh setup         install packages, create the database, migrate and seed
 #   ./run.sh check         lint, typecheck and tests
 #   ./run.sh migrate-v1    copy v1 data into v2 (add --dry-run to test without saving)
+#   ./run.sh demo          create/reset demo accounts (admin / relawan, password demo1234)
 #   ./run.sh help          show this help
 set -euo pipefail
 
@@ -127,6 +128,12 @@ case "${1:-dev}" in
     needs_setup && setup
     cd tools/migrate-v1 && node --env-file=../../.env src/index.ts "$@"
     ;;
-  help | -h | --help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+  demo)
+    check_node
+    needs_setup && setup
+    ensure_postgres
+    cd apps/api && node --env-file=../../.env --import tsx src/seed-demo.ts
+    ;;
+  help | -h | --help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) fail "Perintah tidak dikenal: $1 (lihat ./run.sh help)" ;;
 esac
