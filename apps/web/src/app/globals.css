@@ -218,6 +218,25 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* Thin gold scrollbar on a night-blue track (Firefox, Chrome 121+, Safari 18.2+). */
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-emas) var(--color-malam);
+  }
+  /* Older WebKit/Blink browsers */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-malam);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(var(--color-emas), var(--color-ondel));
+    border: 2px solid var(--color-malam);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-emas-2);
   }
   ::selection {
     background: var(--color-emas);

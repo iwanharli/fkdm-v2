@@ -5,6 +5,7 @@ import { Coverage } from "@/components/landing/coverage";
 import { Flow } from "@/components/landing/flow";
 import { Hero } from "@/components/landing/hero";
 import { HowTo } from "@/components/landing/how-to";
+import { ScrollToTop } from "@/components/landing/scroll-to-top";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Vision } from "@/components/landing/vision";
@@ -30,6 +31,7 @@ export default function Home() {
         <CallToAction />
       </main>
       <SiteFooter />
+      <ScrollToTop />
     </>
   );
 }
