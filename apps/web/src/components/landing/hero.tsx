@@ -19,7 +19,7 @@ const STARS = Array.from({ length: 80 }, (_, i) => ({
 
 export function Hero() {
   return (
-    <section className="relative isolate flex min-h-svh flex-col overflow-hidden bg-malam text-white">
+    <section className="relative isolate flex flex-col overflow-hidden bg-malam text-white">
       {/* Night sky */}
       <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_50%_115%,#3a2a6b_0%,#1c2f63_32%,#0b1736_70%)]" />
       <div className="absolute inset-0 -z-10">
@@ -49,10 +49,11 @@ export function Hero() {
       <Sparkle className="absolute top-56 right-[18%] -z-10 size-3 animate-float text-emas-2 [animation-delay:2s]" />
 
       {/*
-        First screen: text, skyline and the trim all fit. Below lg the text sits above the skyline,
+        First screen: text and skyline fill it, leaving just the gigi balang trim at the bottom edge;
+        the category marquee below it shows once the page is scrolled. Below lg the text sits above the skyline,
         Monas in its centre. From lg the text is a left column and a large Monas stands on the right.
       */}
-      <div className="relative flex flex-1 flex-col">
+      <div className="relative flex min-h-[calc(100svh-2rem)] flex-col">
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pt-24 pb-6 text-center sm:px-8 lg:pb-[13svh] lg:text-left">
           <div className="lg:max-w-[38rem] xl:max-w-[42rem]">
             <Reveal>
