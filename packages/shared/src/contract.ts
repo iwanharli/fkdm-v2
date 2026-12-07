@@ -157,7 +157,11 @@ export const reportSummary = z.object({
 });
 
 /** Dashboard period in days; null = all time. */
-export const dashboardInput = z.object({ days: z.number().int().min(1).max(3660).nullable() });
+export const dashboardInput = z.object({
+  days: z.number().int().min(1).max(3660).nullable(),
+  /** Narrows the dashboard to a region inside the staff member's own scope. */
+  regionCode: regionCode.optional(),
+});
 
 export const dashboard = z.object({
   /** Region the signed-in staff member may see; null code = all of Jakarta. */
@@ -182,11 +186,17 @@ export const dashboard = z.object({
       count: z.number(),
     }),
   ),
-  byCity: z.array(z.object({ code: z.string(), name: z.string(), count: z.number() })),
+  /** Counts one level below the shown region: cities for Jakarta, districts for a city, ... */
+  byRegion: z.object({
+    level: z.enum(["city", "district", "village"]),
+    rows: z.array(z.object({ code: z.string(), name: z.string(), count: z.number() })),
+  }),
   latest: z.array(reportSummary),
 });
 
 export const reportSorts = ["newest", "oldest", "urgent"] as const;
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD");
 
 export const reportsListInput = z.object({
   q: z.string().trim().max(100).optional(),
@@ -197,6 +207,9 @@ export const reportsListInput = z.object({
   /** A region and everything inside it. */
   regionCode: regionCode.optional(),
   days: z.number().int().min(1).max(3660).nullable().default(null),
+  /** Custom range of report dates (WIB), inclusive; used instead of `days`. */
+  from: isoDate.optional(),
+  to: isoDate.optional(),
   sort: z.enum(reportSorts).default("newest"),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(5).max(50).default(20),

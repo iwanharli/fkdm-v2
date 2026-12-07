@@ -51,8 +51,9 @@ export default function LoginPage() {
 
         {/* Monas stands on the skyline and fills the rest of the panel; its rings are not clipped. */}
         <div className="relative -z-[5] flex min-h-52 flex-1 flex-col justify-end">
-          <Skyline className="h-44 w-full xl:h-52" monasClassName="hidden" />
+          <Skyline id="login-city" className="h-44 w-full xl:h-52" monasClassName="hidden" />
           <Monas
+            id="login-monas"
             rings={115}
             className="pointer-events-none absolute bottom-0 left-[68%] h-[calc(100%-2.5rem)] max-h-[620px] -translate-x-1/2"
           />

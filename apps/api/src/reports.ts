@@ -12,7 +12,7 @@ import { isStaff } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
-import { rows } from "./sql.ts";
+import { rows, TZ } from "./sql.ts";
 import { putReportFile, removeFiles, sniffType } from "./storage.ts";
 
 type ListInput = z.output<typeof reportsListInput>;
@@ -33,7 +33,10 @@ export const staffScope = (user: { role: string; regionCode?: string | null }): 
 const accessCondition = (access: Access) =>
   "reporterId" in access ? sql`r.reporter_id = ${access.reporterId}` : inScope(access.scopeCode);
 
-type FilterInput = Pick<ListInput, "q" | "urgency" | "regionCode" | "days" | "categoryId">;
+type FilterInput = Pick<ListInput, "q" | "urgency" | "regionCode" | "days" | "categoryId"> & {
+  from?: string;
+  to?: string;
+};
 
 /**
  * Report filters shared by the list and the map: every filter except status
@@ -51,7 +54,15 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
   }
   if (input.urgency) filters.push(sql`r.urgency = ${input.urgency}`);
   if (input.regionCode) filters.push(sql`g.path <@ ${input.regionCode}::ltree`);
-  if (input.days) filters.push(sql`r.created_at >= now() - make_interval(days => ${input.days})`);
+  if (input.from || input.to) {
+    // Whole days in Jakarta time; `to` is inclusive.
+    if (input.from)
+      filters.push(sql`r.created_at >= (${input.from}::date)::timestamp at time zone ${TZ}`);
+    if (input.to)
+      filters.push(sql`r.created_at < (${input.to}::date + 1)::timestamp at time zone ${TZ}`);
+  } else if (input.days) {
+    filters.push(sql`r.created_at >= now() - make_interval(days => ${input.days})`);
+  }
   if (input.categoryId) {
     filters.push(sql`r.category_id in (
       with recursive d as (

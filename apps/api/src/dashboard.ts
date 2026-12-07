@@ -13,15 +13,26 @@ export function bucketFor(days: number | null): Dashboard["trend"]["bucket"] {
   return "month";
 }
 
+// Region code length per level: 31.74 (city), 31.74.02 (district), 31.74.02.1006 (village).
+const CHILD_LEVEL = [
+  { parentMax: 2, length: 5, level: "city" },
+  { parentMax: 5, length: 8, level: "district" },
+  { parentMax: 8, length: 13, level: "village" },
+] as const;
+
 export async function getDashboard(
   scopeCode: string | null,
   days: number | null,
+  regionCode?: string,
 ): Promise<Dashboard> {
-  const where = reportFilters({ scopeCode }, { days });
+  // The access check keeps a chosen region inside the staff member's own scope.
+  const where = reportFilters({ scopeCode }, { days, regionCode });
+  const shown = regionCode ?? scopeCode;
+  const child = CHILD_LEVEL.find((l) => (shown?.length ?? 0) <= l.parentMax) ?? CHILD_LEVEL[2];
   const base = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code where ${where}`;
   const bucket = bucketFor(days);
 
-  const [[totals], points, byField, byCity, latest, scope] = await Promise.all([
+  const [[totals], points, byField, byRegion, latest, scope] = await Promise.all([
     rows<Dashboard["totals"]>(sql`
       with base as (${base})
       select
@@ -56,12 +67,13 @@ export async function getDashboard(
       from grouped g left join ${schema.categories} c on c.id = g.group_id
       order by g.count desc, name
     `),
-    rows<Dashboard["byCity"][number]>(sql`
+    rows<Dashboard["byRegion"]["rows"][number]>(sql`
       with base as (${base})
-      select city.code, city.name, count(*)::int as count
-      from base b join ${schema.regions} city on city.code = left(b.region_code, 5)
-      group by city.code, city.name
-      order by count desc, city.name
+      select g.code, g.name, count(*)::int as count
+      from base b join ${schema.regions} g on g.code = left(b.region_code, ${child.length})
+      group by g.code, g.name
+      order by count desc, g.name
+      limit 12
     `),
     rows<ReportSummary>(sql`
       with base as (${base})
@@ -75,7 +87,7 @@ export async function getDashboard(
       order by b.created_at desc
       limit 8
     `),
-    scopeLabel(scopeCode),
+    scopeLabel(shown),
   ]);
 
   return {
@@ -83,7 +95,7 @@ export async function getDashboard(
     totals: totals ?? { total: 0, submitted: 0, accepted: 0, rejected: 0, urgentPending: 0 },
     trend: { bucket, points },
     byField,
-    byCity,
+    byRegion: { level: child.level, rows: byRegion },
     latest: latest.map((r) => ({
       ...r,
       occurredAt: new Date(r.occurredAt),

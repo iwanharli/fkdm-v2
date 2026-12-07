@@ -2,7 +2,7 @@
 
 import type { Dashboard } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Clock, FileText, Siren } from "lucide-react";
+import { CircleCheck, CircleX, Clock, FileText, RefreshCw, Siren } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import { PeriodPicker } from "@/components/admin/period-picker";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { ago, BUCKET_TEXT, nf, shortRegion } from "@/lib/format";
 import type { PeriodDays } from "@/lib/periods";
@@ -32,8 +33,17 @@ function greeting() {
 export function DashboardView() {
   const me = useStaff();
   const [days, setDays] = useState<PeriodDays>(30);
+  const [regionCode, setRegionCode] = useState("");
+  // Staff tied to a region choose among its children; others among Jakarta's cities.
+  const parent = me.role !== "superadmin" && me.regionCode ? me.regionCode : "31";
+  const regions = useQuery({
+    ...orpc.regions.children.queryOptions({ input: { parentCode: parent } }),
+    staleTime: Infinity,
+  });
   const query = useQuery({
-    ...orpc.admin.dashboard.queryOptions({ input: { days } }),
+    ...orpc.admin.dashboard.queryOptions({
+      input: { days, regionCode: regionCode || undefined },
+    }),
     placeholderData: keepPreviousData,
   });
   const data = query.data;
@@ -44,8 +54,50 @@ export function DashboardView() {
         eyebrow={`${greeting()}, ${me.name.split(" ")[0]}`}
         title="Ringkasan laporan"
         scope={data?.scope.name}
-        actions={<PeriodPicker value={days} onChange={setDays} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {!!regions.data?.length && (
+              <Select
+                aria-label="Wilayah"
+                value={regionCode}
+                onChange={(e) => setRegionCode(e.target.value)}
+                className="w-auto py-2"
+              >
+                <option value="">
+                  {parent === "31" ? "Seluruh Jakarta" : "Seluruh wilayah saya"}
+                </option>
+                {regions.data.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {shortRegion(r.name)}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <PeriodPicker value={days} onChange={setDays} />
+          </div>
+        }
       />
+      {data && (
+        <p className="-mt-5 mb-6 flex items-center gap-2 text-xs text-tinta/55">
+          Data dimuat pukul{" "}
+          {new Date(query.dataUpdatedAt).toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          <button
+            type="button"
+            onClick={() => query.refetch()}
+            disabled={query.isFetching}
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-malam hover:bg-malam/5 disabled:opacity-60"
+          >
+            <RefreshCw
+              className={cn("size-3.5", query.isFetching && "animate-spin")}
+              aria-hidden="true"
+            />
+            Muat ulang
+          </button>
+        </p>
+      )}
 
       {!data ? (
         <div className="flex h-80 items-center justify-center text-malam/60">
@@ -60,7 +112,7 @@ export function DashboardView() {
         <div
           className={cn("space-y-6 transition-opacity", query.isPlaceholderData && "opacity-60")}
         >
-          <KpiTiles totals={data.totals} days={days} />
+          <KpiTiles totals={data.totals} days={days} regionCode={regionCode} />
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
               title="Laporan masuk"
@@ -69,9 +121,9 @@ export function DashboardView() {
             >
               <TrendChart trend={data.trend} variant="bar" />
             </Card>
-            <Card title="Per wilayah" subtitle="Kota/kabupaten administrasi">
+            <Card title="Per wilayah" subtitle={REGION_LEVEL_TEXT[data.byRegion.level]}>
               <RankedBars
-                rows={data.byCity.map((c) => ({ ...c, name: shortRegion(c.name) }))}
+                rows={data.byRegion.rows.map((c) => ({ ...c, name: shortRegion(c.name) }))}
                 empty={data.totals.total === 0}
               />
             </Card>
@@ -88,6 +140,19 @@ export function DashboardView() {
       )}
     </>
   );
+}
+
+const REGION_LEVEL_TEXT = {
+  city: "Kota/kabupaten administrasi",
+  district: "Kecamatan teratas",
+  village: "Kelurahan teratas",
+} as const;
+
+/** Report-list URL parameters for a region code (the list filters by city and district). */
+function regionParams(code: string) {
+  if (!code) return "";
+  if (code.length <= 5) return `city=${code}`;
+  return `city=${code.slice(0, 5)}&district=${code.slice(0, 8)}`;
 }
 
 const TILES = [
@@ -123,12 +188,22 @@ const TILES = [
 ] as const;
 
 /** Each tile opens the report list filtered the same way, for the same period. */
-function KpiTiles({ totals, days }: { totals: Dashboard["totals"]; days: PeriodDays }) {
+function KpiTiles({
+  totals,
+  days,
+  regionCode,
+}: {
+  totals: Dashboard["totals"];
+  days: PeriodDays;
+  regionCode: string;
+}) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
       {TILES.map((t, i) => {
         const Icon = t.icon;
-        const query = [t.filter, days ? `days=${days}` : ""].filter(Boolean).join("&");
+        const query = [t.filter, days ? `days=${days}` : "", regionParams(regionCode)]
+          .filter(Boolean)
+          .join("&");
         return (
           <MotionLink
             key={t.key}

@@ -13,6 +13,7 @@ import { inputClass, Spinner } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
+import { PERIODS } from "@/lib/periods";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +44,11 @@ export function ReportsView() {
     status: (get("status") || undefined) as ReportsListInput["status"],
     urgency: get("urgency") === "high" ? "high" : undefined,
     categoryId: get("category") || undefined,
-    regionCode: get("district") || get("city") || undefined,
-    days: get("days") ? Number(get("days")) : null,
+    regionCode: get("village") || get("district") || get("city") || undefined,
+    // A custom date range replaces the preset period.
+    days: get("days") && !get("from") && !get("to") ? Number(get("days")) : null,
+    from: get("from") || undefined,
+    to: get("to") || undefined,
     sort: (get("sort") || "newest") as ReportsListInput["sort"],
     page: Math.max(1, Number(get("page")) || 1),
     pageSize: PAGE_SIZE,
@@ -64,6 +68,14 @@ export function ReportsView() {
     enabled: !!get("city"),
     staleTime: Infinity,
   });
+  // Only to name a village chip (a village filter comes from dashboard links).
+  const villages = useQuery({
+    ...orpc.regions.children.queryOptions({ input: { parentCode: get("district") || "31" } }),
+    enabled: !!get("village") && !!get("district"),
+    staleTime: Infinity,
+  });
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const rangeMode = rangeOpen || !!get("from") || !!get("to");
 
   // Field-level categories (children of the IA/LK roots), grouped under their root.
   const categoryGroups = useMemo(() => {
@@ -74,13 +86,20 @@ export function ReportsView() {
   }, [categories.data]);
 
   const data = list.data;
-  const active =
-    !!get("q") ||
-    !!get("urgency") ||
-    !!get("category") ||
-    !!get("city") ||
-    !!get("days") ||
-    !!get("status");
+  const chips = activeChips({
+    get,
+    categoryName: (id) => categories.data?.find((c) => c.id === id)?.name,
+    regionName: (code, list) => list?.find((r) => r.code === code)?.name,
+    cities: cities.data,
+    districts: districts.data,
+    villages: villages.data,
+  });
+  const active = chips.length > 0;
+  const clearAll = () => {
+    setQ("");
+    setRangeOpen(false);
+    set(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])));
+  };
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const counts = data?.statusCounts;
   const countFor = (v: string) =>
@@ -167,7 +186,7 @@ export function ReportsView() {
           <Select
             aria-label="Kota"
             value={get("city")}
-            onChange={(e) => set({ city: e.target.value, district: "" })}
+            onChange={(e) => set({ city: e.target.value, district: "", village: "" })}
           >
             <option value="">Semua wilayah</option>
             {cities.data?.map((c) => (
@@ -182,7 +201,7 @@ export function ReportsView() {
             aria-label="Kecamatan"
             value={get("district")}
             disabled={!get("city")}
-            onChange={(e) => set({ district: e.target.value })}
+            onChange={(e) => set({ district: e.target.value, village: "" })}
           >
             <option value="">Semua kecamatan</option>
             {districts.data?.map((d) => (
@@ -195,12 +214,38 @@ export function ReportsView() {
         <div className="flex-[1_1_11rem]">
           <Select
             aria-label="Periode"
-            value={get("days")}
-            onChange={(e) => set({ days: e.target.value })}
+            value={rangeMode ? "range" : get("days")}
+            onChange={(e) => {
+              if (e.target.value === "range") return setRangeOpen(true);
+              setRangeOpen(false);
+              set({ days: e.target.value, from: "", to: "" });
+            }}
           >
             <PeriodOptions />
+            <option value="range">Rentang tanggal…</option>
           </Select>
         </div>
+        {rangeMode && (
+          <div className="flex flex-[1_1_20rem] items-center gap-2 sm:max-w-md">
+            <input
+              type="date"
+              aria-label="Dari tanggal"
+              value={get("from")}
+              max={get("to") || undefined}
+              onChange={(e) => set({ from: e.target.value, days: "" })}
+              className={cn(inputClass, "py-2.5 text-sm")}
+            />
+            <span className="text-sm text-tinta/50">s.d.</span>
+            <input
+              type="date"
+              aria-label="Sampai tanggal"
+              value={get("to")}
+              min={get("from") || undefined}
+              onChange={(e) => set({ to: e.target.value, days: "" })}
+              className={cn(inputClass, "py-2.5 text-sm")}
+            />
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <label className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-malam ring-1 ring-malam/15 select-none has-[:checked]:bg-ondel has-[:checked]:text-white has-[:checked]:ring-ondel">
             <input
@@ -213,6 +258,35 @@ export function ReportsView() {
           </label>
         </div>
       </div>
+
+      {active && (
+        <div className="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-tinta/55">Filter aktif:</span>
+          {chips.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => {
+                if (c.key === "q") setQ("");
+                if (c.key === "range") setRangeOpen(false);
+                set(c.clear);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-malam/[0.06] py-1 pr-2 pl-3 font-semibold text-malam transition hover:bg-ondel/10 hover:text-ondel"
+              aria-label={`Hapus filter ${c.label}`}
+            >
+              {c.label}
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={clearAll}
+            className="ml-1 font-semibold text-ondel hover:underline"
+          >
+            Hapus semua
+          </button>
+        </div>
+      )}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
         <p className="text-tinta/60">
@@ -231,26 +305,6 @@ export function ReportsView() {
             )
           ) : (
             "Memuat…"
-          )}
-          {active && (
-            <button
-              type="button"
-              onClick={() => {
-                setQ("");
-                set({
-                  q: "",
-                  status: "",
-                  urgency: "",
-                  category: "",
-                  city: "",
-                  district: "",
-                  days: "",
-                });
-              }}
-              className="ml-3 inline-flex items-center gap-1 font-semibold text-ondel hover:underline"
-            >
-              <X className="size-3.5" aria-hidden="true" /> Hapus filter
-            </button>
           )}
         </p>
         <label htmlFor="sort" className="flex items-center gap-2 text-tinta/60">
@@ -406,4 +460,76 @@ function PageButton({
       {children}
     </button>
   );
+}
+
+const FILTER_KEYS = [
+  "q",
+  "status",
+  "urgency",
+  "category",
+  "city",
+  "district",
+  "village",
+  "days",
+  "from",
+  "to",
+] as const;
+
+type Region = { code: string; name: string };
+
+const shortDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+/** One removable chip per active filter, each knowing which URL keys to clear. */
+function activeChips({
+  get,
+  categoryName,
+  regionName,
+  cities,
+  districts,
+  villages,
+}: {
+  get: (k: string) => string;
+  categoryName: (id: string) => string | undefined;
+  regionName: (code: string, list?: Region[]) => string | undefined;
+  cities?: Region[];
+  districts?: Region[];
+  villages?: Region[];
+}) {
+  const chips: { key: string; label: string; clear: Record<string, string> }[] = [];
+  const add = (key: string, label: string, clear: Record<string, string>) =>
+    chips.push({ key, label, clear });
+
+  if (get("q")) add("q", `Kata kunci: “${get("q")}”`, { q: "" });
+  const status = STATUS_FILTERS.find((t) => t.value && t.value === get("status"));
+  if (status) add("status", `Status: ${status.label}`, { status: "" });
+  if (get("urgency") === "high") add("urgency", "Mendesak", { urgency: "" });
+  if (get("category"))
+    add("category", `Kategori: ${categoryName(get("category")) ?? "…"}`, { category: "" });
+  if (get("city")) {
+    const name = regionName(get("city"), cities);
+    add("city", name ? shortRegion(name) : get("city"), { city: "", district: "", village: "" });
+  }
+  if (get("district"))
+    add("district", `Kec. ${regionName(get("district"), districts) ?? get("district")}`, {
+      district: "",
+      village: "",
+    });
+  if (get("village"))
+    add("village", `Kel. ${regionName(get("village"), villages) ?? get("village")}`, {
+      village: "",
+    });
+  if (get("from") || get("to")) {
+    const from = get("from") ? shortDate(get("from")) : "awal";
+    const to = get("to") ? shortDate(get("to")) : "hari ini";
+    add("range", `${from} – ${to}`, { from: "", to: "" });
+  } else if (get("days")) {
+    const period = PERIODS.find((p) => String(p.days) === get("days"));
+    add("days", `${period?.label ?? `${get("days")} hari`} terakhir`, { days: "" });
+  }
+  return chips;
 }

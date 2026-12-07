@@ -6,9 +6,9 @@ import { LogOut, Menu, PenLine, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useId, useState } from "react";
 import { FkdmLogo } from "@/components/landing/logo";
-import { KembangKelapa } from "@/components/landing/ornaments";
+import { Monas, Skyline } from "@/components/landing/skyline";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
@@ -48,9 +48,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <MeContext.Provider value={me.data}>
-      <div className="min-h-dvh bg-[#f6f1e6] lg:pl-72">
+      <div className="min-h-dvh bg-[#f6f1e6] lg:pl-64">
         {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 lg:block">
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
           <Sidebar user={me.data} pathname={pathname} />
         </aside>
 
@@ -66,7 +66,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 onClick={() => setOpen(false)}
               />
               <motion.aside
-                className="fixed inset-y-0 left-0 z-50 w-72 lg:hidden"
+                className="fixed inset-y-0 left-0 z-50 w-64 lg:hidden"
                 initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
                 exit={{ x: "-100%" }}
@@ -111,6 +111,8 @@ function Sidebar({
   onClose?: () => void;
 }) {
   const { signOut, pending: leaving } = useSignOut();
+  // Desktop sidebar and mobile drawer can both be in the page: keep their SVG ids apart.
+  const svgId = `sb${useId().replace(/:/g, "")}`;
 
   return (
     <div className="relative isolate flex h-full flex-col overflow-hidden bg-malam text-white">
@@ -118,7 +120,23 @@ function Sidebar({
         className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-emas via-ondel to-emas"
         aria-hidden="true"
       />
-      <KembangKelapa className="absolute -bottom-24 -left-24 -z-10 size-72 animate-spin-slower opacity-10" />
+      {/* Monas over the night city at the foot of the sidebar; shrinks away on short screens. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-[4.75rem] -z-10 h-[clamp(0px,calc(100dvh-620px),230px)]"
+        aria-hidden="true"
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_40%_100%,#3a2a6b_0%,transparent_70%)]" />
+        <Skyline
+          id={`${svgId}-city`}
+          className="absolute bottom-0 h-1/2 w-full"
+          monasClassName="hidden"
+        />
+        <Monas
+          id={`${svgId}-monas`}
+          rings={0}
+          className="absolute bottom-0 left-[38%] h-[92%] -translate-x-1/2"
+        />
+      </div>
 
       <div className="flex items-center justify-between px-6 pt-6 pb-8">
         <Link href="/admin" className="flex items-center gap-3">
@@ -214,14 +232,16 @@ function Sidebar({
         </Link>
       </nav>
 
-      <div className="m-4 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-3">
+      <div className="m-4 flex items-center gap-3 rounded-2xl bg-malam/70 p-3 ring-1 ring-white/10 backdrop-blur">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emas font-extrabold text-malam">
           {user.name.trim().charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-sm font-bold">{user.name}</span>
+          <span className="block truncate text-sm font-bold" title={user.code}>
+            {user.name}
+          </span>
           <span className="block truncate text-xs text-white/55">
-            {ROLE_LABEL[user.role] ?? user.role} · {user.code}
+            {ROLE_LABEL[user.role] ?? user.role}
           </span>
         </span>
         <button

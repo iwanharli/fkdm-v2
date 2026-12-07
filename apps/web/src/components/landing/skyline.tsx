@@ -86,7 +86,8 @@ function MonasShape({ id, cx, rings = 240 }: { id: string; cx: number; rings?: n
   return (
     <>
       <g transform={`translate(${cx} 104)`}>
-        {[0, 1.2, 2.4].map((d) => (
+        {/* rings = 0 draws the monument without radar rings. */}
+        {(rings > 0 ? [0, 1.2, 2.4] : []).map((d) => (
           <circle
             key={d}
             r={rings}
@@ -124,9 +125,12 @@ function MonasShape({ id, cx, rings = 240 }: { id: string; cx: number; rings?: n
 export function Skyline({
   className,
   monasClassName,
+  id = "skyline",
 }: {
   className?: string;
   monasClassName?: string;
+  /** Prefix for gradient ids; give each skyline on a page its own. */
+  id?: string;
 }) {
   return (
     <svg
@@ -137,21 +141,21 @@ export function Skyline({
       aria-label="Siluet kota Jakarta dengan Monumen Nasional"
     >
       <defs>
-        <linearGradient id="sky-back" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}-back`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#23396f" />
           <stop offset="1" stopColor="#172a57" />
         </linearGradient>
-        <MonasDefs id="skyline-monas" />
+        <MonasDefs id={`${id}-monas`} />
       </defs>
 
-      <g fill="url(#sky-back)">
+      <g fill={`url(#${id}-back)`}>
         {BACK.map((b) => (
           <path key={`b${b.x}`} d={buildingPath(b)} />
         ))}
       </g>
 
       <g className={monasClassName}>
-        <MonasShape id="skyline-monas" cx={W / 2} />
+        <MonasShape id={`${id}-monas`} cx={W / 2} />
       </g>
 
       <g fill="#0d1a3d">
@@ -180,7 +184,16 @@ export function Skyline({
 }
 
 /** The monument on its own, sized by height; its rings may spill outside the box. */
-export function Monas({ className, rings = 150 }: { className?: string; rings?: number }) {
+export function Monas({
+  className,
+  rings = 150,
+  id = "monas",
+}: {
+  className?: string;
+  rings?: number;
+  /** Prefix for gradient ids; give each monument on a page its own. */
+  id?: string;
+}) {
   return (
     <svg
       viewBox={`-130 70 260 ${GROUND - 70}`}
@@ -190,9 +203,9 @@ export function Monas({ className, rings = 150 }: { className?: string; rings?: 
       aria-hidden="true"
     >
       <defs>
-        <MonasDefs id="hero-monas" />
+        <MonasDefs id={id} />
       </defs>
-      <MonasShape id="hero-monas" cx={0} rings={rings} />
+      <MonasShape id={id} cx={0} rings={rings} />
     </svg>
   );
 }

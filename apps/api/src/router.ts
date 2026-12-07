@@ -199,7 +199,9 @@ export const router = os.router({
     dashboard: os.admin.dashboard
       .use(authed)
       .use(staff)
-      .handler(({ input, context }) => getDashboard(context.scopeCode, input.days)),
+      .handler(({ input, context }) =>
+        getDashboard(context.scopeCode, input.days, input.regionCode),
+      ),
     analysis: os.admin.analysis
       .use(authed)
       .use(staff)
