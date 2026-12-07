@@ -30,10 +30,10 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
     `api.ts` (`orpc`, `apiErrorMessage`), `use-url-filters.ts` (filter di URL), `use-sign-out.ts`,
     `user-import-excel.ts`.
   - `components/ui`: `Card` (`tone="navy"`, `busy`), `DataTable` (TanStack Table v9), `Pagination`,
-    `Dialog`/`ConfirmDialog`, `Toast`, `IconButton`, `AnimatedNumber`, `Select`, form.
+    `Dialog`/`ConfirmDialog`, `Toast`, `IconButton`, `Popover`, `PagerBar`, `AnimatedNumber`, `Select`, form.
   - `components/admin`: `AdminShell` (sidebar + topbar tetap; hanya `<main>` yang bergulir),
     `PageHeader` (dirender ke topbar lewat portal; berisi `HeaderControls`: notifikasi & akun),
-    `header-controls.tsx` (`PeriodMenu`), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
+    `header-controls.tsx` (`PeriodMenu`, bisa dengan rentang tanggal), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
   - `components/report` (badge status + `STATUS_LABEL`, bagian detail laporan), `components/map`,
     `components/landing` (termasuk `Skyline`/`Monas`, beri `id` unik bila dipakai lebih dari sekali).
 - Halaman admin: komponen khusus satu halaman di folder rute (`users/`, `categories/`); dashboard di

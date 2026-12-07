@@ -1,7 +1,10 @@
 "use client";
 
-import type { ReportListItem } from "@fkdm/shared";
+import type { ReportListItem, reportSortFields } from "@fkdm/shared";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   CalendarDays,
   Copy,
   Eye,
@@ -23,7 +26,7 @@ import { shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const action =
-  "flex size-9 items-center justify-center rounded-xl text-malam ring-1 ring-malam/10 transition hover:bg-malam hover:text-white";
+  "flex size-8 items-center justify-center rounded-lg text-malam ring-1 ring-malam/10 transition hover:bg-malam hover:text-white";
 
 /** Region as "Kec. X" over its city; falls back to the region's own name. */
 function Region({ r }: { r: ReportListItem }) {
@@ -31,7 +34,10 @@ function Region({ r }: { r: ReportListItem }) {
   const below = r.cityName && r.districtName ? shortRegion(r.cityName) : null;
   return (
     <div className="flex items-start gap-2" title={r.regionName}>
-      <MapPin className="mt-0.5 size-4 shrink-0 text-tinta/45" aria-hidden="true" />
+      <MapPin
+        className="mt-0.5 hidden size-4 shrink-0 text-tinta/45 2xl:block"
+        aria-hidden="true"
+      />
       <div className="min-w-0 leading-tight">
         <p className="truncate font-semibold text-malam">{top}</p>
         {below && <p className="truncate text-xs text-tinta/55">{below}</p>}
@@ -84,31 +90,92 @@ function RowMenu({ code, onCopied }: { code: string; onCopied: (m: string) => vo
   );
 }
 
+type SortField = (typeof reportSortFields)[number];
+
+// Dates, urgency and status start with the newest / most pressing; text columns start A→Z.
+const FIRST_DESC: Record<SortField, boolean> = {
+  createdAt: true,
+  urgency: true,
+  status: true,
+  title: false,
+  region: false,
+  reporter: false,
+};
+
+/** Header cell that sorts by its column on click (again to reverse). */
+function SortHeader({
+  field,
+  label,
+  sort,
+  desc,
+  onSort,
+  className,
+}: {
+  field: SortField;
+  label: string;
+  sort: SortField;
+  desc: boolean;
+  onSort: (field: SortField, desc: boolean) => void;
+  className?: string;
+}) {
+  const active = sort === field;
+  const Icon = !active ? ArrowUpDown : desc ? ArrowDown : ArrowUp;
+  return (
+    <th
+      scope="col"
+      aria-sort={active ? (desc ? "descending" : "ascending") : undefined}
+      className={cn("py-3.5", className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field, active ? !desc : FIRST_DESC[field])}
+        className={cn(
+          "group inline-flex items-center gap-1.5 uppercase transition hover:text-emas",
+          active && "text-emas",
+        )}
+      >
+        {label}
+        <Icon
+          className={cn("size-3.5", active ? "" : "opacity-50 group-hover:opacity-100")}
+          aria-hidden="true"
+        />
+      </button>
+    </th>
+  );
+}
+
 /** The report list as the mockup's table: navy header, icon per category, row actions. */
 export function ReportTable({
   items,
   canReview,
   onCopied,
+  sort,
+  desc,
+  onSort,
 }: {
   items: ReportListItem[];
   /** Admins and superadmins see the review shortcut; viewers only open reports. */
   canReview: boolean;
   onCopied: (message: string) => void;
+  sort: SortField;
+  desc: boolean;
+  onSort: (field: SortField, desc: boolean) => void;
 }) {
+  const head = { sort, desc, onSort };
   const router = useRouter();
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1040px] text-left text-sm">
+        <table className="w-full min-w-[980px] table-fixed text-left text-sm">
           <thead className="bg-malam text-xs font-bold tracking-wide text-white uppercase">
             <tr>
-              <th className="py-3.5 pl-5">Laporan</th>
-              <th className="px-3 py-3.5">Wilayah</th>
-              <th className="px-3 py-3.5">Pelapor</th>
-              <th className="px-3 py-3.5">Status</th>
-              <th className="px-3 py-3.5">Prioritas</th>
-              <th className="px-3 py-3.5">Masuk</th>
-              <th className="py-3.5 pr-5 text-center">Aksi</th>
+              <SortHeader field="title" label="Laporan" className="pl-5" {...head} />
+              <SortHeader field="region" label="Wilayah" className="w-[16%] px-3" {...head} />
+              <SortHeader field="reporter" label="Pelapor" className="w-[14%] px-3" {...head} />
+              <SortHeader field="status" label="Status" className="w-32 px-3" {...head} />
+              <SortHeader field="urgency" label="Prioritas" className="w-28 px-3" {...head} />
+              <SortHeader field="createdAt" label="Masuk" className="w-36 px-3" {...head} />
+              <th className="w-32 py-3.5 pr-5 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-malam/[0.06]">
@@ -129,11 +196,12 @@ export function ReportTable({
                         href={`/admin/reports/${r.code}`}
                         onClick={(e) => e.stopPropagation()}
                         className="line-clamp-1 font-bold text-malam group-hover:text-ondel"
+                        title={r.title}
                       >
                         {r.title}
                       </Link>
                       <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-tinta/55">
-                        <span className="font-mono">{r.code}</span>
+                        <span className="shrink-0 font-mono whitespace-nowrap">{r.code}</span>
                         {r.categoryName && <span className="truncate">· {r.categoryName}</span>}
                         {r.attachments > 0 && (
                           <span className="inline-flex shrink-0 items-center gap-0.5">
@@ -145,13 +213,18 @@ export function ReportTable({
                     </div>
                   </div>
                 </td>
-                <td className="max-w-48 px-3 py-3">
+                <td className="px-3 py-3">
                   <Region r={r} />
                 </td>
-                <td className="max-w-44 px-3 py-3">
+                <td className="px-3 py-3">
                   <span className="flex items-center gap-2 text-tinta/85">
-                    <UserRound className="size-4 shrink-0 text-tinta/45" aria-hidden="true" />
-                    <span className="truncate">{r.reporterName}</span>
+                    <UserRound
+                      className="hidden size-4 shrink-0 text-tinta/45 2xl:block"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate" title={r.reporterName}>
+                      {r.reporterName}
+                    </span>
                   </span>
                 </td>
                 <td className="px-3 py-3">
@@ -192,7 +265,7 @@ export function ReportTable({
                 <td className="py-3 pr-5">
                   {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row click from firing */}
                   {/* biome-ignore lint/a11y/useKeyWithClickEvents: the buttons inside handle keys */}
-                  <div className="flex justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex justify-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <Link
                       href={`/admin/reports/${r.code}`}
                       className={action}

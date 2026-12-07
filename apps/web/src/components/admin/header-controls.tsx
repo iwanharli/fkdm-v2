@@ -4,7 +4,7 @@ import type { Notification } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarDays, Check, CheckCheck, ChevronDown, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Spinner } from "@/components/ui/form";
+import { inputClass, Spinner } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
 import { orpc } from "@/lib/api";
 import { ago, initials, ROLE_LABEL } from "@/lib/format";
@@ -21,6 +21,8 @@ const fmt = (d: Date, withYear: boolean) =>
   });
 
 /** The dates a rolling period covers, e.g. "8 Nov – 7 Des 2026". */
+const fmtIso = (iso: string) => fmt(new Date(`${iso}T00:00:00`), true);
+
 function periodRangeText(days: PeriodDays) {
   if (days === null) return "Semua waktu";
   const end = new Date();
@@ -33,13 +35,20 @@ function periodRangeText(days: PeriodDays) {
 export function PeriodMenu({
   value,
   onChange,
-  label,
+  range,
+  onRangeChange,
 }: {
   value: PeriodDays;
   onChange: (days: PeriodDays) => void;
-  /** Shown instead of the preset's range, e.g. for a custom date range chosen elsewhere. */
-  label?: string;
+  /** A custom date range (YYYY-MM-DD, WIB, inclusive); when set it replaces the preset. */
+  range?: { from: string; to: string };
+  /** Enables the "Rentang tanggal" section in the menu. */
+  onRangeChange?: (from: string, to: string) => void;
 }) {
+  const custom = !!range && (!!range.from || !!range.to);
+  const label = custom
+    ? `${range.from ? fmtIso(range.from) : "Awal"} – ${range.to ? fmtIso(range.to) : "hari ini"}`
+    : periodRangeText(value);
   return (
     <Popover
       label="Pilih periode"
@@ -53,36 +62,69 @@ export function PeriodMenu({
           )}
         >
           <CalendarDays className="size-4 shrink-0 text-malam/70" aria-hidden="true" />
-          <span className="flex-1 text-left">{label ?? periodRangeText(value)}</span>
+          <span className="flex-1 truncate text-left">{label}</span>
           <ChevronDown className="size-4 shrink-0 text-malam/50" aria-hidden="true" />
         </span>
       )}
     >
-      {(close) =>
-        PERIODS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => {
-              onChange(p.days);
-              close();
-            }}
-            className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-krem/60"
-          >
-            <span>
-              <span className="font-semibold text-malam">
-                {p.days === null ? "Semua waktu" : `${p.label} terakhir`}
+      {(close) => (
+        <>
+          {PERIODS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => {
+                onChange(p.days);
+                close();
+              }}
+              className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-krem/60"
+            >
+              <span>
+                <span className="font-semibold text-malam">
+                  {p.days === null ? "Semua waktu" : `${p.label} terakhir`}
+                </span>
+                {p.days !== null && (
+                  <span className="block text-xs text-tinta/50">{periodRangeText(p.days)}</span>
+                )}
               </span>
-              {p.days !== null && (
-                <span className="block text-xs text-tinta/50">{periodRangeText(p.days)}</span>
+              {!custom && value === p.days && (
+                <Check className="size-4 text-ondel" aria-hidden="true" />
               )}
-            </span>
-            {!label && value === p.days && (
-              <Check className="size-4 text-ondel" aria-hidden="true" />
-            )}
-          </button>
-        ))
-      }
+            </button>
+          ))}
+          {onRangeChange && (
+            <fieldset className="mt-1 border-t border-malam/[0.07] px-4 pt-3 pb-2">
+              <legend className="sr-only">Rentang tanggal</legend>
+              <p className="flex items-center justify-between text-sm font-semibold text-malam">
+                Rentang tanggal
+                {custom && <Check className="size-4 text-ondel" aria-hidden="true" />}
+              </p>
+              <div className="mt-2 space-y-2">
+                <label className="flex items-center gap-2 text-xs text-tinta/60">
+                  <span className="w-12">Dari</span>
+                  <input
+                    type="date"
+                    value={range?.from ?? ""}
+                    max={range?.to || undefined}
+                    onChange={(e) => onRangeChange(e.target.value, range?.to ?? "")}
+                    className={cn(inputClass, "flex-1 py-1.5 text-sm")}
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-xs text-tinta/60">
+                  <span className="w-12">Sampai</span>
+                  <input
+                    type="date"
+                    value={range?.to ?? ""}
+                    min={range?.from || undefined}
+                    onChange={(e) => onRangeChange(range?.from ?? "", e.target.value)}
+                    className={cn(inputClass, "flex-1 py-1.5 text-sm")}
+                  />
+                </label>
+              </div>
+            </fieldset>
+          )}
+        </>
+      )}
     </Popover>
   );
 }

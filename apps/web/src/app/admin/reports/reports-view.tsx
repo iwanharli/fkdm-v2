@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReportsListInput, reportSorts } from "@fkdm/shared";
+import { type ReportsListInput, reportSortFields } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Inbox, Search, X, Zap } from "lucide-react";
 import Link from "next/link";
@@ -8,7 +8,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { PeriodMenu } from "@/components/admin/header-controls";
 import { PageHeader } from "@/components/admin/page-header";
-import { PeriodOptions } from "@/components/admin/period-picker";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { PagerBar } from "@/components/ui/pagination";
@@ -19,14 +18,8 @@ import { ago, nf, shortRegion } from "@/lib/format";
 import type { PeriodDays } from "@/lib/periods";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
-import { activeChips, FILTER_KEYS, shortDate } from "./filter-chips";
+import { activeChips, FILTER_KEYS } from "./filter-chips";
 import { ReportTable } from "./report-table";
-
-const SORTS: { label: string; value: (typeof reportSorts)[number] }[] = [
-  { label: "Terbaru", value: "newest" },
-  { label: "Terlama", value: "oldest" },
-  { label: "Mendesak dulu", value: "urgent" },
-];
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -46,6 +39,11 @@ export function ReportsView() {
   }, [q]);
 
   const rangeSet = !!get("from") || !!get("to");
+  // Column sort from the URL; unknown values (e.g. old links) fall back to newest first.
+  const sort = (reportSortFields as readonly string[]).includes(get("sort"))
+    ? (get("sort") as (typeof reportSortFields)[number])
+    : "createdAt";
+  const desc = get("dir") !== "asc";
   const input: ReportsListInput = {
     q: get("q") || undefined,
     status: (get("status") || undefined) as ReportsListInput["status"],
@@ -56,7 +54,8 @@ export function ReportsView() {
     days: get("days") && !rangeSet ? Number(get("days")) : null,
     from: get("from") || undefined,
     to: get("to") || undefined,
-    sort: (get("sort") || "newest") as ReportsListInput["sort"],
+    sort,
+    desc,
     page: Math.max(1, Number(get("page")) || 1),
     pageSize: Number(get("size")) || DEFAULT_PAGE_SIZE,
   };
@@ -81,8 +80,6 @@ export function ReportsView() {
     enabled: !!get("village") && !!get("district"),
     staleTime: Infinity,
   });
-  const [rangeOpen, setRangeOpen] = useState(false);
-  const rangeMode = rangeOpen || rangeSet;
 
   // Field-level categories (children of the IA/LK roots), grouped under their root.
   const categoryGroups = useMemo(() => {
@@ -103,11 +100,9 @@ export function ReportsView() {
   });
   const clearAll = () => {
     setQ("");
-    setRangeOpen(false);
     set(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])));
   };
   const setPeriod = (days: PeriodDays) => {
-    setRangeOpen(false);
     set({ days: days ? String(days) : "", from: "", to: "" });
   };
   const counts = data?.statusCounts;
@@ -126,56 +121,83 @@ export function ReportsView() {
         title="Semua laporan"
         subtitle="Kelola dan pantau seluruh laporan masyarakat"
         actions={
-          <PeriodMenu
-            value={get("days") && !rangeSet ? (Number(get("days")) as PeriodDays) : null}
-            onChange={setPeriod}
-            label={
-              rangeSet
-                ? `${get("from") ? shortDate(get("from")) : "Awal"} – ${get("to") ? shortDate(get("to")) : "hari ini"}`
-                : undefined
-            }
-          />
+          <>
+            <Select
+              aria-label="Kota"
+              value={get("city")}
+              onChange={(e) => set({ city: e.target.value, district: "", village: "" })}
+              className="w-52 rounded-xl py-2.5 shadow-sm"
+            >
+              <option value="">Semua wilayah</option>
+              {cities.data?.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {shortRegion(c.name)}
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label="Kecamatan"
+              value={get("district")}
+              disabled={!get("city")}
+              onChange={(e) => set({ district: e.target.value, village: "" })}
+              className="w-60 rounded-xl py-2.5 shadow-sm"
+            >
+              <option value="">Semua kecamatan</option>
+              {districts.data?.map((d) => (
+                <option key={d.code} value={d.code}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+            <PeriodMenu
+              value={get("days") && !rangeSet ? (Number(get("days")) as PeriodDays) : null}
+              onChange={setPeriod}
+              range={{ from: get("from"), to: get("to") }}
+              onRangeChange={(from, to) => set({ from, to, days: "" })}
+            />
+          </>
         }
       />
 
-      {/* Status tabs, then the urgency toggle that combines with any status */}
-      <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
-        {STATUS_FILTERS.map((t) => {
-          const selected = get("status") === t.value;
-          const n = countFor(t.value);
-          return (
-            <button
-              key={t.label}
-              type="button"
-              onClick={() => set({ status: t.value })}
-              aria-pressed={selected}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold whitespace-nowrap shadow-sm transition",
-                selected
-                  ? "bg-malam text-white"
-                  : "bg-white text-malam ring-1 ring-malam/10 hover:ring-malam/30",
-              )}
-            >
-              {t.label}
-              {n !== null && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                    selected ? "bg-white/15" : "bg-malam/[0.06]",
-                  )}
-                >
-                  {nf.format(n)}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* One filter bar: status (segmented), urgency toggle, search and category. */}
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
+        <fieldset className="flex shrink-0 gap-1 rounded-xl bg-krem/70 p-1">
+          <legend className="sr-only">Status</legend>
+          {STATUS_FILTERS.map((t) => {
+            const selected = get("status") === t.value;
+            const n = countFor(t.value);
+            return (
+              <button
+                key={t.label}
+                type="button"
+                onClick={() => set({ status: t.value })}
+                aria-pressed={selected}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-bold whitespace-nowrap transition",
+                  selected ? "bg-malam text-white shadow-sm" : "text-malam/75 hover:text-malam",
+                )}
+              >
+                {t.label}
+                {n !== null && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums",
+                      selected ? "bg-white/15" : "bg-malam/[0.07]",
+                    )}
+                  >
+                    {nf.format(n)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </fieldset>
         <button
           type="button"
           onClick={() => set({ urgency: urgentOn ? "" : "high" })}
           aria-pressed={urgentOn}
           className={cn(
-            "inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold whitespace-nowrap shadow-sm transition",
+            "inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold whitespace-nowrap transition",
             urgentOn
               ? "bg-ondel text-white"
               : "bg-ondel/[0.06] text-ondel ring-1 ring-ondel/30 hover:bg-ondel/10",
@@ -186,7 +208,7 @@ export function ReportsView() {
           {counts && (
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-xs tabular-nums",
+                "rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums",
                 urgentOn ? "bg-white/20" : "bg-ondel/10",
               )}
             >
@@ -194,11 +216,7 @@ export function ReportsView() {
             </span>
           )}
         </button>
-      </div>
-
-      {/* Filters: one row above the results */}
-      <div className="mb-4 flex flex-wrap gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07] *:min-w-0">
-        <label className="relative block flex-[2_1_16rem]">
+        <label className="relative block min-w-44 flex-1">
           <span className="sr-only">Cari laporan</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
@@ -212,7 +230,7 @@ export function ReportsView() {
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>
-        <div className="flex-[1_1_10rem]">
+        <div className="w-52">
           <Select
             aria-label="Kategori"
             value={get("category")}
@@ -231,69 +249,6 @@ export function ReportsView() {
             ))}
           </Select>
         </div>
-        <div className="flex-[1_1_10rem]">
-          <Select
-            aria-label="Kota"
-            value={get("city")}
-            onChange={(e) => set({ city: e.target.value, district: "", village: "" })}
-          >
-            <option value="">Semua wilayah</option>
-            {cities.data?.map((c) => (
-              <option key={c.code} value={c.code}>
-                {shortRegion(c.name)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex-[1_1_10rem]">
-          <Select
-            aria-label="Kecamatan"
-            value={get("district")}
-            disabled={!get("city")}
-            onChange={(e) => set({ district: e.target.value, village: "" })}
-          >
-            <option value="">Semua kecamatan</option>
-            {districts.data?.map((d) => (
-              <option key={d.code} value={d.code}>
-                {d.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex-[1_1_10rem]">
-          <Select
-            aria-label="Periode"
-            value={rangeMode ? "range" : get("days")}
-            onChange={(e) => {
-              if (e.target.value === "range") return setRangeOpen(true);
-              setPeriod(e.target.value ? (Number(e.target.value) as PeriodDays) : null);
-            }}
-          >
-            <PeriodOptions />
-            <option value="range">Rentang tanggal…</option>
-          </Select>
-        </div>
-        {rangeMode && (
-          <div className="flex flex-[1_1_20rem] items-center gap-2 sm:max-w-md">
-            <input
-              type="date"
-              aria-label="Dari tanggal"
-              value={get("from")}
-              max={get("to") || undefined}
-              onChange={(e) => set({ from: e.target.value, days: "" })}
-              className={cn(inputClass, "py-2.5 text-sm")}
-            />
-            <span className="text-sm text-tinta/50">s.d.</span>
-            <input
-              type="date"
-              aria-label="Sampai tanggal"
-              value={get("to")}
-              min={get("from") || undefined}
-              onChange={(e) => set({ to: e.target.value, days: "" })}
-              className={cn(inputClass, "py-2.5 text-sm")}
-            />
-          </div>
-        )}
       </div>
 
       {chips.length > 0 && (
@@ -305,7 +260,6 @@ export function ReportsView() {
               type="button"
               onClick={() => {
                 if (c.key === "q") setQ("");
-                if (c.key === "range") setRangeOpen(false);
                 set(c.clear);
               }}
               className="inline-flex items-center gap-1.5 rounded-full bg-malam/[0.06] py-1 pr-2 pl-3 font-semibold text-malam transition hover:bg-ondel/10 hover:text-ondel"
@@ -325,43 +279,6 @@ export function ReportsView() {
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p className="flex items-center gap-2 text-tinta/65">
-          {data ? (
-            data.total ? (
-              <span>
-                Menampilkan{" "}
-                <b className="text-malam tabular-nums">
-                  {nf.format((data.page - 1) * data.pageSize + 1)}–
-                  {nf.format(Math.min(data.total, data.page * data.pageSize))}
-                </b>{" "}
-                dari <b className="text-malam tabular-nums">{nf.format(data.total)}</b> laporan
-              </span>
-            ) : (
-              "Tidak ada laporan"
-            )
-          ) : (
-            "Memuat…"
-          )}
-          {list.isPlaceholderData && <Spinner className="size-3.5 text-malam/60" />}
-        </p>
-        <label htmlFor="sort" className="flex items-center gap-2 text-tinta/65">
-          Urutkan
-          <Select
-            id="sort"
-            className="w-44 py-2"
-            value={get("sort") || "newest"}
-            onChange={(e) => set({ sort: e.target.value === "newest" ? "" : e.target.value })}
-          >
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </Select>
-        </label>
-      </div>
-
       {!data ? (
         <div className="flex h-64 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
           {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
@@ -378,6 +295,11 @@ export function ReportsView() {
               items={data.items}
               canReview={me.role === "admin" || me.role === "superadmin"}
               onCopied={toast.show}
+              sort={sort}
+              desc={desc}
+              onSort={(field, nextDesc) =>
+                set({ sort: field === "createdAt" ? "" : field, dir: nextDesc ? "" : "asc" })
+              }
             />
           </div>
 
@@ -410,6 +332,8 @@ export function ReportsView() {
             total={data.total}
             onPageChange={(p) => set({ page: String(p) })}
             onPageSizeChange={(s) => set({ size: s === DEFAULT_PAGE_SIZE ? "" : String(s) })}
+            noun="laporan"
+            loading={list.isPlaceholderData}
           />
         </>
       )}

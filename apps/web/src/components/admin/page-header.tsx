@@ -29,19 +29,19 @@ export function PageHeader({
   const slot = useTopbarSlot();
   if (!slot) return null;
   return createPortal(
-    <div className="relative isolate flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className="relative isolate flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:flex-nowrap">
       <Skyline
         id="page-header-city"
         className="pointer-events-none absolute -inset-y-4 right-0 -z-10 h-auto w-full max-w-3xl opacity-[0.05] [mask-image:linear-gradient(to_right,transparent,black_35%,black_85%,transparent)]"
       />
-      <div className="min-w-0">
+      <div className="min-w-0 lg:flex-1">
         {eyebrow && (
           <p className="text-[11px] font-bold tracking-[0.18em] text-ondel uppercase">{eyebrow}</p>
         )}
         <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-malam sm:text-[1.75rem]">
           {title}
         </h1>
-        {subtitle && <p className="text-sm text-malam/70">{subtitle}</p>}
+        {subtitle && <p className="truncate text-sm text-malam/70">{subtitle}</p>}
         {scope && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-tinta/70 ring-1 ring-malam/10">
             <MapPin className="size-3.5 text-ondel" aria-hidden="true" />
@@ -49,7 +49,7 @@ export function PageHeader({
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0 lg:flex-nowrap">
         {actions}
         <HeaderControls />
       </div>

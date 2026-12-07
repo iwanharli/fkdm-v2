@@ -205,7 +205,15 @@ export const dashboard = z.object({
   ),
 });
 
-export const reportSorts = ["newest", "oldest", "urgent"] as const;
+/** Columns the staff report list can be sorted by. */
+export const reportSortFields = [
+  "createdAt",
+  "title",
+  "region",
+  "reporter",
+  "status",
+  "urgency",
+] as const;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD");
 
@@ -221,7 +229,8 @@ export const reportsListInput = z.object({
   /** Custom range of report dates (WIB), inclusive; used instead of `days`. */
   from: isoDate.optional(),
   to: isoDate.optional(),
-  sort: z.enum(reportSorts).default("newest"),
+  sort: z.enum(reportSortFields).default("createdAt"),
+  desc: z.boolean().default(true),
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(5).max(50).default(20),
 });

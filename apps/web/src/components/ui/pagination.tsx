@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { nf } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Spinner } from "./form";
 import { Select } from "./select";
 
 /** Page numbers to show: always first and last, the current page with neighbours, "…" for gaps. */
@@ -113,8 +114,8 @@ export function Pagination({
 }
 
 /**
- * Pagination as a white bar: rows per page on the left, labelled previous/next with page numbers
- * on the right. The "x–y of N" summary is shown above the table instead.
+ * Pagination as a white bar: "x–y of N" and rows per page on the left, labelled previous/next
+ * with page numbers on the right.
  */
 export function PagerBar({
   page,
@@ -123,6 +124,8 @@ export function PagerBar({
   onPageChange,
   onPageSizeChange,
   sizes = [10, 20, 50],
+  noun = "data",
+  loading = false,
 }: {
   page: number;
   pageSize: number;
@@ -130,27 +133,44 @@ export function PagerBar({
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   sizes?: number[];
+  noun?: string;
+  /** New rows are loading: a small spinner beside the summary. */
+  loading?: boolean;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
+  const from = total ? (page - 1) * pageSize + 1 : 0;
+  const to = Math.min(total, page * pageSize);
   const step =
     "inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-malam ring-1 ring-malam/10 transition hover:bg-malam/5 disabled:pointer-events-none disabled:text-tinta/35";
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3.5 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
-      <label className="flex items-center gap-3 text-sm text-tinta/70">
-        Tampilkan
-        <Select
-          value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className="w-20 py-2"
-        >
-          {sizes.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
-        per halaman
-      </label>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-tinta/70">
+        <p className="flex items-center gap-2">
+          <span>
+            Menampilkan{" "}
+            <b className="text-malam tabular-nums">
+              {nf.format(from)}–{nf.format(to)}
+            </b>{" "}
+            dari <b className="text-malam tabular-nums">{nf.format(total)}</b> {noun}
+          </span>
+          {loading && <Spinner className="size-3.5 text-malam/60" />}
+        </p>
+        <label className="flex items-center gap-2">
+          <Select
+            aria-label="Baris per halaman"
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            className="w-20 py-2"
+          >
+            {sizes.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+          per halaman
+        </label>
+      </div>
       <nav className="flex items-center gap-2" aria-label="Halaman">
         <button
           type="button"

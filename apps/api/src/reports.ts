@@ -74,6 +74,18 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
   return sql.join(filters, sql` and `);
 }
 
+const REPORT_SORT: Record<ListInput["sort"], SQL> = {
+  createdAt: sql`r.created_at`,
+  title: sql`lower(r.title)`,
+  // Sorted by what the table shows: "Kec. <district>", else the shortened region name.
+  region: sql`lower(coalesce('Kec. ' || d.name,
+    replace(replace(g.name, 'Kota Administrasi ', ''), 'Kabupaten Administrasi ', 'Kab. ')))`,
+  reporter: sql`lower(u.name)`,
+  // Workflow order: waiting, accepted, rejected.
+  status: sql`case r.status when 'submitted' then 2 when 'accepted' then 1 else 0 end`,
+  urgency: sql`(r.urgency = 'high')`,
+};
+
 export async function listReports(access: Access, input: ListInput) {
   const where = reportFilters(access, input);
   const byStatus = input.status ? sql` and r.status = ${input.status}` : sql``;
@@ -81,12 +93,9 @@ export async function listReports(access: Access, input: ListInput) {
   // The urgent count ignores the urgency filter itself, so the toggle always shows how many there are.
   const anyUrgency = sql`${reportFilters(access, { ...input, urgency: undefined })}${byStatus}`;
 
-  const order =
-    input.sort === "oldest"
-      ? sql`r.created_at asc`
-      : input.sort === "urgent"
-        ? sql`(r.urgency = 'high' and r.status = 'submitted') desc, r.created_at desc`
-        : sql`r.created_at desc`;
+  // Newest first breaks ties, so equal values keep a stable, useful order.
+  const dir = sql.raw(input.desc ? "desc" : "asc");
+  const order = sql`${REPORT_SORT[input.sort]} ${dir} nulls last, r.created_at desc, r.id`;
 
   const from = sql`from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code`;
   const offset = (input.page - 1) * input.pageSize;
