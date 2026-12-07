@@ -110,7 +110,7 @@ export function DashboardView() {
       ) : (
         // Refetch keeps the previous numbers on screen, dimmed, instead of flashing a loader.
         <div className="space-y-6">
-          <KpiTiles totals={data.totals} previous={data.previous} params={listParams} busy={busy} />
+          <KpiTiles totals={data.totals} previous={data.previous} params={listParams} />
 
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
@@ -247,6 +247,10 @@ const TILES: Tile[] = [
   },
 ];
 
+/**
+ * Change against the previous equal period, always one line of the same height so the tile
+ * never resizes; a new value fades in.
+ */
 function Change({
   now,
   before,
@@ -256,31 +260,39 @@ function Change({
   before: number | null;
   upIsGood: boolean;
 }) {
-  if (before === null) return <p className="text-xs text-tinta/50">sepanjang waktu</p>;
+  let value = "";
+  let tone = "text-tinta/60";
+  let Icon: LucideIcon | null = null;
   if (before === 0) {
-    return (
-      <p className="text-xs text-tinta/50">
-        {now ? <b className="text-malam">+{nf.format(now)}</b> : "Tidak berubah"} dari periode
-        sebelumnya
-      </p>
-    );
+    value = now ? `+${nf.format(now)}` : "0%";
+  } else if (before !== null) {
+    const pct = Math.round(((now - before) / before) * 100);
+    value = `${Math.abs(pct)}%`;
+    if (pct !== 0) {
+      Icon = pct > 0 ? ArrowUp : ArrowDown;
+      tone = pct > 0 === upIsGood ? "text-[#0e8a5f]" : "text-ondel";
+    }
   }
-  const pct = Math.round(((now - before) / before) * 100);
-  const Icon = pct > 0 ? ArrowUp : ArrowDown;
-  const good = pct === 0 ? null : pct > 0 === upIsGood;
   return (
-    <p className="text-xs text-tinta/50">
-      <span
-        className={cn(
-          "mr-1 inline-flex items-center gap-0.5 text-sm font-bold",
-          good === null ? "text-tinta/60" : good ? "text-[#0e8a5f]" : "text-ondel",
-        )}
-      >
-        {pct !== 0 && <Icon className="size-3.5" aria-hidden="true" />}
-        {Math.abs(pct)}%
-      </span>
-      dari periode sebelumnya
-    </p>
+    <motion.p
+      key={`${value}-${before === null}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.35 }}
+      className="flex h-5 items-center gap-1 truncate text-xs whitespace-nowrap text-tinta/50"
+    >
+      {before === null ? (
+        "Sepanjang waktu"
+      ) : (
+        <>
+          <span className={cn("inline-flex items-center gap-0.5 text-sm font-bold", tone)}>
+            {Icon && <Icon className="size-3.5" aria-hidden="true" />}
+            {value}
+          </span>
+          vs periode sebelumnya
+        </>
+      )}
+    </motion.p>
   );
 }
 
@@ -289,12 +301,10 @@ function KpiTiles({
   totals,
   previous,
   params,
-  busy,
 }: {
   totals: Dashboard["totals"];
   previous: Dashboard["previous"];
   params: string[];
-  busy: boolean;
 }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
@@ -328,14 +338,6 @@ function KpiTiles({
               <span className="hidden size-7 shrink-0 items-center justify-center rounded-full bg-white/20 transition group-hover:translate-x-0.5 sm:flex">
                 <ArrowRight className="size-4" aria-hidden="true" />
               </span>
-              {busy && (
-                <span
-                  className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"
-                  aria-hidden="true"
-                >
-                  <span className="block h-full w-1/4 animate-card-busy rounded-full bg-white/80" />
-                </span>
-              )}
             </div>
             <div className="relative px-4 pt-3 pb-4">
               <Icon
