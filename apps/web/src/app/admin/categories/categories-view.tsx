@@ -261,7 +261,6 @@ export function CategoriesView() {
   return (
     <>
       <PageHeader
-        eyebrow="Kelola"
         title="Kategori laporan"
         actions={
           <button

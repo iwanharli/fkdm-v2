@@ -310,7 +310,6 @@ export function UsersView() {
   return (
     <>
       <PageHeader
-        eyebrow="Kelola"
         title="Pengguna"
         actions={
           <div className="flex flex-wrap gap-2">

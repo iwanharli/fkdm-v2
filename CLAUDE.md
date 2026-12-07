@@ -33,13 +33,16 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
     `Dialog`/`ConfirmDialog`, `Toast`, `IconButton`, `Popover`, `PagerBar`, `AnimatedNumber`, `Select`, form.
   - `components/admin`: `AdminShell` (sidebar + topbar tetap; hanya `<main>` yang bergulir),
     `PageHeader` (dirender ke topbar lewat portal; berisi `HeaderControls`: notifikasi & akun),
-    `header-controls.tsx` (`PeriodMenu`, bisa dengan rentang tanggal), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
+    `header-controls.tsx` (`PeriodMenu`, bisa dengan rentang tanggal), `RegionSelects` (kota → kecamatan →
+    kelurahan untuk topbar; mengunci wilayah petugas), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
   - `components/report` (badge status + `STATUS_LABEL`, bagian detail laporan), `components/map`,
     `components/landing` (termasuk `Skyline`/`Monas`, beri `id` unik bila dipakai lebih dari sekali).
 - Halaman admin: komponen khusus satu halaman di folder rute (`users/`, `categories/`); dashboard di
   folder privat `app/admin/_dashboard/`.
 - Halaman di balik login (admin & relawan) mengekspor `instant = false`: shell baru merender isi setelah
   akun dimuat, jadi validasi instant navigation Next tidak bisa berjalan.
+- Topbar halaman admin seragam: `PageHeader` (judul + subjudul, tanpa eyebrow) dengan `RegionSelects` dan
+  `PeriodMenu`. Filter wilayah/periode hanya di topbar, jangan diduplikasi di halaman.
 - Nama wilayah dari API selalu nama lengkap; pendekkan di web dengan `shortRegion`.
 
 ## Git

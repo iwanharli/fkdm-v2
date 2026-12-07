@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { PeriodMenu } from "@/components/admin/header-controls";
 import { PageHeader } from "@/components/admin/page-header";
+import { RegionSelects } from "@/components/admin/region-selects";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { PagerBar } from "@/components/ui/pagination";
@@ -129,52 +130,20 @@ export function ReportsView() {
   return (
     <>
       <PageHeader
-        eyebrow="Laporan"
         title="Semua laporan"
         subtitle="Kelola dan pantau seluruh laporan masyarakat"
         actions={
           <>
-            <Select
-              aria-label="Kota"
-              value={get("city")}
-              onChange={(e) => set({ city: e.target.value, district: "", village: "" })}
-              className="w-52 rounded-xl py-2.5 shadow-sm"
-            >
-              <option value="">Semua wilayah</option>
-              {cities.data?.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {shortRegion(c.name)}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label="Kecamatan"
-              value={get("district")}
-              disabled={!get("city")}
-              onChange={(e) => set({ district: e.target.value, village: "" })}
-              className="w-60 rounded-xl py-2.5 shadow-sm"
-            >
-              <option value="">Semua kecamatan</option>
-              {districts.data?.map((d) => (
-                <option key={d.code} value={d.code}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label="Kelurahan"
-              value={get("village")}
-              disabled={!get("district")}
-              onChange={(e) => set({ village: e.target.value })}
-              className="w-60 rounded-xl py-2.5 shadow-sm"
-            >
-              <option value="">Semua kelurahan</option>
-              {villages.data?.map((v) => (
-                <option key={v.code} value={v.code}>
-                  {v.name}
-                </option>
-              ))}
-            </Select>
+            <RegionSelects
+              value={get("village") || get("district") || get("city")}
+              onChange={(code) =>
+                set({
+                  city: code.slice(0, 5),
+                  district: code.length >= 8 ? code.slice(0, 8) : "",
+                  village: code.length >= 13 ? code : "",
+                })
+              }
+            />
             <PeriodMenu
               value={get("days") && !rangeSet ? (Number(get("days")) as PeriodDays) : null}
               onChange={setPeriod}

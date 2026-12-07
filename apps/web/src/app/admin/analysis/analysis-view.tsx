@@ -53,7 +53,7 @@ export function AnalysisView() {
 
   return (
     <>
-      <PageHeader eyebrow="Analisis" title="Analisis laporan" scope={data?.scope.name} />
+      <PageHeader title="Analisis laporan" scope={data?.scope.name} />
 
       {/* Filters scope everything below them. */}
       <div className="mb-6 flex flex-wrap items-center gap-3">

@@ -4,14 +4,13 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRight, History, LineChart, Megaphone, PieChart } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { useStaff } from "@/components/admin/admin-shell";
 import { Donut, TrendLines } from "@/components/admin/charts";
 import { PeriodMenu } from "@/components/admin/header-controls";
 import { PageHeader } from "@/components/admin/page-header";
 import { PeriodPicker } from "@/components/admin/period-picker";
+import { RegionSelects } from "@/components/admin/region-selects";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
-import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { shortRegion } from "@/lib/format";
 import type { PeriodDays } from "@/lib/periods";
@@ -28,15 +27,8 @@ function regionParams(code: string) {
 }
 
 export function DashboardView() {
-  const me = useStaff();
   const [days, setDays] = useState<PeriodDays>(30);
   const [regionCode, setRegionCode] = useState("");
-  // Staff tied to a region choose among its children; others among Jakarta's cities.
-  const parent = me.role !== "superadmin" && me.regionCode ? me.regionCode : "31";
-  const regions = useQuery({
-    ...orpc.regions.children.queryOptions({ input: { parentCode: parent } }),
-    staleTime: Infinity,
-  });
   const query = useQuery({
     ...orpc.admin.dashboard.queryOptions({
       input: { days, regionCode: regionCode || undefined },
@@ -58,23 +50,7 @@ export function DashboardView() {
         subtitle={`Ringkasan aktivitas laporan FKDM ${data ? shortRegion(data.scope.name) : "Jakarta"}`}
         actions={
           <>
-            {!!regions.data?.length && (
-              <Select
-                aria-label="Wilayah"
-                value={regionCode}
-                onChange={(e) => setRegionCode(e.target.value)}
-                className="w-56 rounded-xl py-2.5 shadow-sm"
-              >
-                <option value="">
-                  {parent === "31" ? "Seluruh Jakarta" : "Seluruh wilayah saya"}
-                </option>
-                {regions.data.map((r) => (
-                  <option key={r.code} value={r.code}>
-                    {shortRegion(r.name)}
-                  </option>
-                ))}
-              </Select>
-            )}
+            <RegionSelects value={regionCode} onChange={setRegionCode} />
             <PeriodMenu value={days} onChange={setDays} />
           </>
         }
