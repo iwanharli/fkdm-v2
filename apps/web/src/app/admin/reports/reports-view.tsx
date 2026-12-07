@@ -4,7 +4,7 @@ import type { ReportsListInput, reportSorts } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Inbox, Paperclip, Search, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { PeriodOptions } from "@/components/admin/period-picker";
@@ -13,6 +13,7 @@ import { inputClass, Spinner } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
 
 const SORTS: { label: string; value: (typeof reportSorts)[number] }[] = [
@@ -23,28 +24,9 @@ const SORTS: { label: string; value: (typeof reportSorts)[number] }[] = [
 
 const PAGE_SIZE = 20;
 
-/** Filters live in the URL so a filtered list can be shared or bookmarked. */
-function useFilters() {
-  const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const get = (k: string) => params.get(k) ?? "";
-  const set = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v);
-      else next.delete(k);
-    }
-    if (!("page" in patch)) next.delete("page");
-    const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  };
-  return { get, set };
-}
-
 export function ReportsView() {
   const router = useRouter();
-  const { get, set } = useFilters();
+  const { get, set } = useUrlFilters();
   const [q, setQ] = useState(get("q"));
 
   // Debounce typing into the URL.

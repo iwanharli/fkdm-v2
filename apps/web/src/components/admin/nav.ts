@@ -31,12 +31,11 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Kelola",
     items: [
-      { href: "/admin/users", label: "Pengguna", icon: Users, soon: true, roles: ["superadmin"] },
+      { href: "/admin/users", label: "Pengguna", icon: Users, roles: ["superadmin"] },
       {
         href: "/admin/categories",
         label: "Kategori",
         icon: Tags,
-        soon: true,
         roles: ["superadmin"],
       },
     ],

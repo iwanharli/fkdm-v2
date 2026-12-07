@@ -4,6 +4,18 @@ import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { reportEventTypes, reportStatuses, reportUrgencies, userRoles } from "./enums.ts";
 import { distanceMeters } from "./geo.ts";
+import {
+  categoryRow,
+  createCategoryInput,
+  createUserInput,
+  importUsersInput,
+  importUsersResult,
+  resetPasswordInput,
+  updateCategoryInput,
+  updateUserInput,
+  usersList,
+  usersListInput,
+} from "./management.ts";
 
 export const currentUser = z.object({
   id: z.uuid(),
@@ -401,6 +413,27 @@ export const contract = {
   },
 
   admin: {
+    /** Superadmin only. */
+    users: {
+      list: oc.input(usersListInput).output(usersList),
+      create: oc.input(createUserInput).output(z.object({ id: z.uuid(), code: z.string() })),
+      update: oc.input(updateUserInput).output(z.object({ ok: z.literal(true) })),
+      resetPassword: oc.input(resetPasswordInput).output(z.object({ ok: z.literal(true) })),
+      /** Soft delete: the user can no longer sign in; their reports stay. */
+      remove: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
+      /** Bulk create from the Excel template; with dryRun only checks the rows. */
+      import: oc.input(importUsersInput).output(importUsersResult),
+      /** Every DKI Jakarta region with a readable label, for the template's region list. */
+      regionOptions: oc.output(z.array(z.object({ code: z.string(), label: z.string() }))),
+    },
+    /** Superadmin only. */
+    categories: {
+      list: oc.output(z.array(categoryRow)),
+      create: oc.input(createCategoryInput).output(z.object({ id: z.uuid() })),
+      update: oc.input(updateCategoryInput).output(z.object({ ok: z.literal(true) })),
+      /** Only categories without reports or sub-categories; deactivate the others. */
+      remove: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
+    },
     dashboard: oc.input(dashboardInput).output(dashboard),
     analysis: oc.input(analysisInput).output(analysis),
     /** Reports with a GPS point for the distribution map. */

@@ -1,0 +1,113 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { nf } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { Select } from "./select";
+
+/** Page numbers to show: always first and last, the current page with neighbours, "…" for gaps. */
+export function pageItems(page: number, pages: number): (number | "gap")[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  // Near either end show five pages in a row, so a "…" never hides a single page.
+  let start = page - 1;
+  let end = page + 1;
+  if (page <= 4) [start, end] = [2, 5];
+  if (page >= pages - 3) [start, end] = [pages - 4, pages - 1];
+  const items: (number | "gap")[] = [1];
+  if (start > 2) items.push("gap");
+  for (let i = start; i <= end; i++) items.push(i);
+  if (end < pages - 1) items.push("gap");
+  items.push(pages);
+  return items;
+}
+
+export function Pagination({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+  onPageSizeChange,
+  sizes = [10, 20, 50, 100],
+  noun = "data",
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
+  sizes?: number[];
+  noun?: string;
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const from = total ? (page - 1) * pageSize + 1 : 0;
+  const to = Math.min(total, page * pageSize);
+  const btn =
+    "flex size-9 items-center justify-center rounded-xl text-sm font-semibold text-malam transition hover:bg-malam/5 disabled:pointer-events-none disabled:opacity-35";
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div className="flex items-center gap-3 text-tinta/60">
+        <span>
+          {total ? (
+            <>
+              <b className="text-malam tabular-nums">
+                {nf.format(from)}–{nf.format(to)}
+              </b>{" "}
+              dari <b className="text-malam tabular-nums">{nf.format(total)}</b> {noun}
+            </>
+          ) : (
+            `0 ${noun}`
+          )}
+        </span>
+        {onPageSizeChange && (
+          <Select
+            aria-label="Baris per halaman"
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            className="w-auto py-1.5 pl-3 text-xs"
+          >
+            {sizes.map((s) => (
+              <option key={s} value={s}>
+                {s} / halaman
+              </option>
+            ))}
+          </Select>
+        )}
+      </div>
+
+      <nav className="flex items-center gap-1 rounded-2xl bg-white p-1 ring-1 ring-malam/10" aria-label="Halaman">
+        <button type="button" className={btn} disabled={page <= 1} onClick={() => onPageChange(1)} aria-label="Halaman pertama">
+          <ChevronsLeft className="size-4" />
+        </button>
+        <button type="button" className={btn} disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label="Sebelumnya">
+          <ChevronLeft className="size-4" />
+        </button>
+        {pageItems(page, pages).map((item, i) =>
+          item === "gap" ? (
+            // biome-ignore lint/suspicious/noArrayIndexKey: gaps have no identity of their own
+            <span key={`gap-${i}`} className="px-1 text-tinta/40" aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onPageChange(item)}
+              aria-current={item === page ? "page" : undefined}
+              aria-label={`Halaman ${item}`}
+              className={cn(btn, "min-w-9 px-2 tabular-nums", item === page && "bg-malam text-white hover:bg-malam")}
+            >
+              {item}
+            </button>
+          ),
+        )}
+        <button type="button" className={btn} disabled={page >= pages} onClick={() => onPageChange(page + 1)} aria-label="Berikutnya">
+          <ChevronRight className="size-4" />
+        </button>
+        <button type="button" className={btn} disabled={page >= pages} onClick={() => onPageChange(pages)} aria-label="Halaman terakhir">
+          <ChevronsRight className="size-4" />
+        </button>
+      </nav>
+    </div>
+  );
+}

@@ -6,9 +6,21 @@ import { getAnalysis } from "./analysis.ts";
 import type { Session } from "./auth.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
+import {
+  createCategory,
+  createUser,
+  listCategories,
+  listUsers,
+  removeCategory,
+  removeUser,
+  resetPassword,
+  updateCategory,
+  updateUser,
+} from "./management.ts";
 import { getMapPoints, getRegionShapes } from "./map.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
 import { createReport, getReport, listReports, reviewReport, staffScope } from "./reports.ts";
+import { importUsers, regionOptions } from "./user-import.ts";
 
 export type Context = { session: Session | null };
 
@@ -27,6 +39,12 @@ const staff = os.$context<{ session: Session }>().middleware(({ context, next })
   const user = context.session.user;
   if (!isStaff(user.role)) throw new ORPCError("FORBIDDEN");
   return next({ context: { scopeCode: staffScope(user) } });
+});
+
+/** Superadmins only (user and category management). */
+const superadmin = os.$context<{ session: Session }>().middleware(({ context, next }) => {
+  if (context.session.user.role !== "superadmin") throw new ORPCError("FORBIDDEN");
+  return next({ context: { actor: { id: context.session.user.id } } });
 });
 
 const regionColumns = {
@@ -130,6 +148,54 @@ export const router = os.router({
   },
 
   admin: {
+    users: {
+      list: os.admin.users.list
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input }) => listUsers(input)),
+      create: os.admin.users.create
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => createUser(input, context.actor)),
+      update: os.admin.users.update
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => updateUser(input, context.actor)),
+      resetPassword: os.admin.users.resetPassword
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => resetPassword(input, context.actor)),
+      remove: os.admin.users.remove
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => removeUser(input.id, context.actor)),
+      import: os.admin.users.import
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => importUsers(input, context.actor)),
+      regionOptions: os.admin.users.regionOptions
+        .use(authed)
+        .use(superadmin)
+        .handler(() => regionOptions()),
+    },
+    categories: {
+      list: os.admin.categories.list
+        .use(authed)
+        .use(superadmin)
+        .handler(() => listCategories()),
+      create: os.admin.categories.create
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => createCategory(input, context.actor)),
+      update: os.admin.categories.update
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => updateCategory(input, context.actor)),
+      remove: os.admin.categories.remove
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => removeCategory(input.id, context.actor)),
+    },
     dashboard: os.admin.dashboard
       .use(authed)
       .use(staff)

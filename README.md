@@ -64,6 +64,8 @@ Halaman web:
 | `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat)                           |
 | `/admin/map`            | Peta Sebaran: wilayah bertingkat (kota → kecamatan → kelurahan), klaster laporan, panel ringkasan                                      |
 | `/admin/analysis`       | Analisis: tren (harian–tahunan), komposisi status/urgensi/jenis/jenis kelamin, sub-kategori & kecamatan teratas, ringkasan AI mingguan |
+| `/admin/users`          | Pengguna (superadmin): tabel sort/filter/paginasi, tambah/ubah, reset sandi, nonaktifkan/hapus, impor Excel massal                     |
+| `/admin/categories`     | Kategori (superadmin): pohon kategori, filter jenis/tingkat/status, tambah sub, ubah, nonaktifkan, hapus bila belum dipakai            |
 
 URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
 (menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di
