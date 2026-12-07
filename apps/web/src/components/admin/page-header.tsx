@@ -44,7 +44,7 @@ export function PageHeader({
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2.5 min-[1600px]:shrink-0 min-[1600px]:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-2.5 min-[1600px]:shrink-0 min-[1600px]:flex-nowrap print:hidden">
         {actions}
         <HeaderControls />
       </div>

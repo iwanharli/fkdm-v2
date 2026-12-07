@@ -81,9 +81,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <MeContext.Provider value={me.data}>
-      <div className="min-h-dvh bg-[#f6f1e6] lg:flex lg:h-dvh lg:flex-col lg:pl-64">
+      <div className="min-h-dvh bg-[#f6f1e6] lg:flex lg:h-dvh lg:flex-col lg:pl-64 print:block print:h-auto print:bg-white print:pl-0">
         {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block print:hidden">
           <Sidebar user={me.data} pathname={pathname} />
         </aside>
 
@@ -111,7 +111,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           )}
         </AnimatePresence>
 
-        <div className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-malam/10 bg-[#f6f1e6]/85 px-4 backdrop-blur-xl sm:px-8 lg:hidden">
+        <div className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-malam/10 bg-[#f6f1e6]/85 px-4 backdrop-blur-xl sm:px-8 lg:hidden print:hidden">
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -135,13 +135,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
           scroll with it instead of stretching the document.
         */}
         <div
-          className="lg:relative lg:min-h-0 lg:flex-1"
+          className="lg:relative lg:min-h-0 lg:flex-1 print:static"
           style={{ "--topbar-h": `${topbarHeight}px` } as CSSProperties}
         >
           <header
             ref={setTopbar}
             className={cn(
-              "z-20 border-b px-4 py-4 transition-[background-color,box-shadow,border-color] duration-300 empty:hidden sm:px-8 lg:absolute lg:inset-x-0 lg:top-0 lg:px-10",
+              "z-20 border-b px-4 py-4 transition-[background-color,box-shadow,border-color] duration-300 empty:hidden sm:px-8 lg:absolute lg:inset-x-0 lg:top-0 lg:px-10 print:static print:shadow-none",
               scrolled
                 ? "border-malam/[0.08] bg-white/70 shadow-[0_12px_32px_-20px_rgba(11,23,54,0.45)] backdrop-blur-xl backdrop-saturate-150"
                 : "border-malam/[0.06] bg-white",
@@ -153,7 +153,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               const next = e.currentTarget.scrollTop > 4;
               if (next !== scrolled) setScrolled(next);
             }}
-            className="scroll-quiet scroll-under-topbar relative px-4 py-6 sm:px-8 lg:h-full lg:overflow-y-auto lg:px-10 lg:pt-[calc(var(--topbar-h)+1.5rem)]"
+            className="scroll-quiet scroll-under-topbar relative px-4 py-6 sm:px-8 lg:h-full lg:overflow-y-auto lg:px-10 lg:pt-[calc(var(--topbar-h)+1.5rem)] print:h-auto print:overflow-visible print:pt-6"
           >
             <TopbarSlot.Provider value={topbar}>
               <GlobalFiltersProvider>{children}</GlobalFiltersProvider>
