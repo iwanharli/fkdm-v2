@@ -21,11 +21,25 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
 
 - API (`apps/api/src`): `router.ts` hanya menyambungkan kontrak ke fungsi. Logika per domain di
   `reports.ts` (buat/daftar/detail/tinjau, akses petugas vs pelapor, `reportFilters`), `dashboard.ts`,
-  `analysis.ts`, `map.ts`, `notifications.ts`. Helper SQL (`rows`, `trendPoints`, `scopeLabel`) di `sql.ts`.
+  `analysis.ts`, `map.ts`, `notifications.ts`, `management.ts` (pengguna & kategori, superadmin),
+  `user-import.ts` (impor Excel). Helper SQL (`rows`, `trendPoints`, `scopeLabel`, `TZ`) di `sql.ts`.
 - Peran: `staffRoles`/`isStaff` di `@fkdm/shared`; cakupan wilayah petugas lewat `staffScope` (`reports.ts`).
-- Web bersama: `lib/format.ts` (tanggal, angka, `shortRegion`, label tren, `ROLE_LABEL`), `lib/periods.ts`,
-  `lib/use-sign-out.ts`; `components/ui` (`Card`, `Select`, form), `components/report` (badge status +
-  `STATUS_LABEL`, bagian detail laporan), `components/admin` (shell, grafik, `PeriodPicker`), `components/map`.
+  `randomPassword` juga di `@fkdm/shared` (dipakai web dan API).
+- Web bersama:
+  - `lib/`: `format.ts` (tanggal, angka, `shortRegion`, `initials`, `ROLE_LABEL`), `periods.ts`,
+    `api.ts` (`orpc`, `apiErrorMessage`), `use-url-filters.ts` (filter di URL), `use-sign-out.ts`,
+    `user-import-excel.ts`.
+  - `components/ui`: `Card` (`tone="navy"`, `busy`), `DataTable` (TanStack Table v9), `Pagination`,
+    `Dialog`/`ConfirmDialog`, `Toast`, `IconButton`, `AnimatedNumber`, `Select`, form.
+  - `components/admin`: `AdminShell` (sidebar + topbar tetap; hanya `<main>` yang bergulir),
+    `PageHeader` (dirender ke topbar lewat portal; berisi `HeaderControls`: notifikasi & akun),
+    `header-controls.tsx` (`PeriodMenu`), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
+  - `components/report` (badge status + `STATUS_LABEL`, bagian detail laporan), `components/map`,
+    `components/landing` (termasuk `Skyline`/`Monas`, beri `id` unik bila dipakai lebih dari sekali).
+- Halaman admin: komponen khusus satu halaman di folder rute (`users/`, `categories/`); dashboard di
+  folder privat `app/admin/_dashboard/`.
+- Halaman di balik login (admin & relawan) mengekspor `instant = false`: shell baru merender isi setelah
+  akun dimuat, jadi validasi instant navigation Next tidak bisa berjalan.
 - Nama wilayah dari API selalu nama lengkap; pendekkan di web dengan `shortRegion`.
 
 ## Git

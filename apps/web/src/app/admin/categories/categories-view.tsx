@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { DataTable } from "@/components/ui/data-table";
 import { buttonClass, ConfirmDialog } from "@/components/ui/dialog";
 import { inputClass, Spinner } from "@/components/ui/form";
+import { IconButton } from "@/components/ui/icon-button";
 import { Select } from "@/components/ui/select";
 import { Toast, useToast } from "@/components/ui/toast";
 import { orpc } from "@/lib/api";
@@ -43,36 +44,6 @@ type Actions = {
   toggle: (c: CategoryRow) => void;
   remove: (c: CategoryRow) => void;
 };
-
-function IconButton({
-  label,
-  onClick,
-  disabled,
-  danger,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      className={cn(
-        "flex size-8 items-center justify-center rounded-lg text-tinta/55 transition disabled:pointer-events-none disabled:opacity-30",
-        danger ? "hover:bg-ondel/10 hover:text-ondel" : "hover:bg-malam/5 hover:text-malam",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 function buildColumns(a: Actions) {
   return helper.columns([

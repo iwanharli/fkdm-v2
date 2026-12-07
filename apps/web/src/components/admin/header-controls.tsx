@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
-import { ago, ROLE_LABEL } from "@/lib/format";
+import { ago, initials, ROLE_LABEL } from "@/lib/format";
 import { PERIODS, type PeriodDays } from "@/lib/periods";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
@@ -78,7 +78,7 @@ const fmt = (d: Date, withYear: boolean) =>
   });
 
 /** The dates a rolling period covers, e.g. "8 Nov – 7 Des 2026". */
-export function periodRangeText(days: PeriodDays) {
+function periodRangeText(days: PeriodDays) {
   if (days === null) return "Semua waktu";
   const end = new Date();
   const start = new Date(end);
@@ -233,13 +233,6 @@ function NotificationsMenu() {
     </Popover>
   );
 }
-
-export const initials = (name: string) => {
-  const parts = name.trim().split(/\s+/);
-  return (
-    (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
-  ).toUpperCase();
-};
 
 function AccountMenu() {
   const me = useStaff();

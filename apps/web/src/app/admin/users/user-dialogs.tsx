@@ -8,14 +8,8 @@ import { RegionPicker } from "@/components/admin/region-picker";
 import { buttonClass, Dialog } from "@/components/ui/dialog";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
-import { orpc } from "@/lib/api";
+import { apiErrorMessage, orpc } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
-
-type ApiError = { message?: string; data?: { issues?: { message: string; path?: string[] }[] } };
-const errorText = (e: unknown) => {
-  const err = e as ApiError;
-  return err.data?.issues?.[0]?.message ?? err.message ?? "Gagal menyimpan. Coba lagi.";
-};
 
 function PasswordField({
   id,
@@ -107,7 +101,7 @@ export function UserFormDialog({
         onSaved(`Pengguna ${form.name} dibuat dengan ID ${created.code}.`);
       }
     } catch (err) {
-      setError(errorText(err));
+      setError(apiErrorMessage(err));
     }
   }
 
@@ -255,7 +249,7 @@ export function ResetPasswordDialog({
       await reset.mutateAsync({ id: user.id, password });
       onSaved(`Kata sandi ${user.name} direset.`);
     } catch (err) {
-      setError(errorText(err));
+      setError(apiErrorMessage(err));
     }
   }
 

@@ -33,16 +33,16 @@ export function bucketLabel(start: string, bucket: Bucket, long = false): string
   return long ? `${d} ${month} ${y}` : `${d} ${month}`;
 }
 
-export const BUCKET_TEXT: Record<Bucket, string> = {
-  day: "Per hari",
-  week: "Per minggu",
-  month: "Per bulan",
-  year: "Per tahun",
-};
-
 export const ROLE_LABEL: Record<string, string> = {
   member: "Relawan",
   admin: "Admin",
   superadmin: "Superadmin",
   viewer: "Pemantau",
 };
+
+/** One or two initials for an avatar: first and last word of the name. */
+export function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "";
+  return ((parts[0]?.[0] ?? "") + last).toUpperCase();
+}

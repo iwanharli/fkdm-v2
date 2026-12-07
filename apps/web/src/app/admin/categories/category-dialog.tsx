@@ -7,7 +7,7 @@ import { type FormEvent, useState } from "react";
 import { buttonClass, Dialog } from "@/components/ui/dialog";
 import { Field, Input, Spinner, Textarea } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
-import { orpc } from "@/lib/api";
+import { apiErrorMessage, orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const PRESETS = [
@@ -20,11 +20,6 @@ const PRESETS = [
   "#16a085",
   "#2d3436",
 ];
-
-const errorText = (e: unknown) => {
-  const err = e as { message?: string; data?: { issues?: { message: string }[] } };
-  return err.data?.issues?.[0]?.message ?? err.message ?? "Gagal menyimpan. Coba lagi.";
-};
 
 /** Create a category (optionally under `parent`), or edit `category`. */
 export function CategoryDialog({
@@ -77,7 +72,7 @@ export function CategoryDialog({
         onSaved(`Kategori ${form.name} dibuat.`);
       }
     } catch (err) {
-      setError(errorText(err));
+      setError(apiErrorMessage(err));
     }
   }
 
