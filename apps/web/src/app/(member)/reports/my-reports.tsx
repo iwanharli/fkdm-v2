@@ -1,0 +1,191 @@
+"use client";
+
+import type { ReportsListInput } from "@fkdm/shared";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, FilePlus2, Paperclip } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ago, nf, shortRegion } from "@/components/admin/format";
+import { StatusBadge, UrgentBadge } from "@/components/admin/status-badge";
+import { useMe } from "@/components/member-shell";
+import { Spinner } from "@/components/ui/form";
+import { orpc } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { label: "Semua", value: "" },
+  { label: "Menunggu", value: "submitted" },
+  { label: "Diterima", value: "accepted" },
+  { label: "Ditolak", value: "rejected" },
+] as const;
+
+export function MyReports() {
+  const me = useMe();
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const status = params.get("status") ?? "";
+  const page = Math.max(1, Number(params.get("page")) || 1);
+
+  const go = (patch: { status?: string; page?: number }) => {
+    const next = new URLSearchParams();
+    const s = patch.status ?? status;
+    if (s) next.set("status", s);
+    if (patch.page && patch.page > 1) next.set("page", String(patch.page));
+    router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
+  };
+
+  const input: ReportsListInput = {
+    status: (status || undefined) as ReportsListInput["status"],
+    page,
+    pageSize: 15,
+  };
+  const list = useQuery({
+    ...orpc.reports.mine.queryOptions({ input }),
+    placeholderData: keepPreviousData,
+  });
+  const data = list.data;
+  const counts = data?.statusCounts;
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
+  return (
+    <>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold tracking-[0.25em] text-ondel uppercase">
+            Halo, {me.name.split(" ")[0]}
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-malam sm:text-3xl">
+            Laporan saya
+          </h1>
+        </div>
+        <Link
+          href="/reports/new"
+          className="hidden items-center gap-2 rounded-full bg-malam px-5 py-3 text-sm font-bold text-white transition hover:bg-malam-2 sm:inline-flex"
+        >
+          <FilePlus2 className="size-4" aria-hidden="true" /> Buat laporan
+        </Link>
+      </div>
+
+      <div className="-mx-1 mb-5 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+        {TABS.map((t) => {
+          const selected = status === t.value;
+          const n = !counts
+            ? null
+            : t.value
+              ? counts[t.value]
+              : counts.submitted + counts.accepted + counts.rejected;
+          return (
+            <button
+              key={t.label}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => go({ status: t.value, page: 1 })}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition",
+                selected
+                  ? "bg-malam text-white"
+                  : "bg-white text-tinta/70 ring-1 ring-malam/10 hover:text-malam",
+              )}
+            >
+              {t.label}
+              {n !== null && (
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-xs tabular-nums",
+                    selected ? "bg-white/15" : "bg-malam/5",
+                  )}
+                >
+                  {nf.format(n)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {!data ? (
+        <div className="flex h-56 items-center justify-center text-malam/60">
+          {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
+        </div>
+      ) : !data.items.length ? (
+        <div className="flex flex-col items-center gap-4 rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-malam/[0.07]">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-malam text-emas">
+            <FilePlus2 className="size-7" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-lg font-extrabold text-malam">
+              {status ? "Tidak ada laporan dengan status ini" : "Belum ada laporan"}
+            </p>
+            <p className="mt-1 text-sm text-tinta/60">
+              Laporan yang Anda kirim akan muncul di sini beserta tindak lanjutnya.
+            </p>
+          </div>
+          <Link
+            href="/reports/new"
+            className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
+          >
+            Buat laporan
+          </Link>
+        </div>
+      ) : (
+        <div className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")}>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {data.items.map((r) => (
+              <li key={r.code}>
+                <Link
+                  href={`/reports/${r.code}`}
+                  className="group block h-full rounded-3xl bg-white p-5 ring-1 ring-malam/[0.07] transition hover:-translate-y-0.5 hover:ring-malam/25"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge status={r.status} />
+                    {r.urgency === "high" && <UrgentBadge />}
+                    <span className="ml-auto text-xs text-tinta/45">{ago(r.createdAt)}</span>
+                  </div>
+                  <p className="mt-3 line-clamp-2 font-extrabold text-malam group-hover:text-ondel">
+                    {r.title}
+                  </p>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-tinta/55">
+                    <span className="font-mono">{r.code}</span>
+                    <span>· {shortRegion(r.regionName)}</span>
+                    {r.categoryName && <span>· {r.categoryName}</span>}
+                    {r.attachments > 0 && (
+                      <span className="inline-flex items-center gap-0.5">
+                        · <Paperclip className="size-3" aria-label="lampiran" /> {r.attachments}
+                      </span>
+                    )}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {pages > 1 && (
+            <nav className="mt-6 flex items-center justify-center gap-2" aria-label="Halaman">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => go({ page: page - 1 })}
+                aria-label="Sebelumnya"
+                className="flex size-10 items-center justify-center rounded-full bg-white text-malam ring-1 ring-malam/10 disabled:opacity-40"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <span className="px-3 text-sm text-tinta/60">
+                Halaman <b className="text-malam">{page}</b> dari {pages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= pages}
+                onClick={() => go({ page: page + 1 })}
+                aria-label="Berikutnya"
+                className="flex size-10 items-center justify-center rounded-full bg-white text-malam ring-1 ring-malam/10 disabled:opacity-40"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </nav>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

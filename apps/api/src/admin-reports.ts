@@ -22,10 +22,16 @@ async function rows<T>(query: SQL): Promise<T[]> {
 const inScope = (scopeCode: string | null) =>
   scopeCode ? sql`g.path <@ ${scopeCode}::ltree` : sql`true`;
 
-export async function listReports(scopeCode: string | null, input: ListInput) {
+/** Who is looking: staff limited to a region, or a reporter limited to their own reports. */
+export type Access = { scopeCode: string | null } | { reporterId: string };
+
+const accessCondition = (access: Access) =>
+  "reporterId" in access ? sql`r.reporter_id = ${access.reporterId}` : inScope(access.scopeCode);
+
+export async function listReports(access: Access, input: ListInput) {
   const q = input.q?.trim();
   // Every filter except status: the status chips show counts for each status under these filters.
-  const filters: SQL[] = [sql`r.deleted_at is null`, inScope(scopeCode)];
+  const filters: SQL[] = [sql`r.deleted_at is null`, accessCondition(access)];
   if (q) {
     filters.push(sql`(
       r.code ilike ${`${q}%`} or r.legacy_code ilike ${`${q}%`} or r.title ilike ${`%${q}%`}
@@ -103,7 +109,7 @@ async function countOnly(from: SQL, where: SQL) {
 }
 
 /** The report's id and region path if the staff member may see it; otherwise not found. */
-async function findInScope(code: string, scopeCode: string | null) {
+async function findInScope(code: string, access: Access) {
   const [found] = await rows<{
     id: string;
     status: ReportDetail["status"];
@@ -112,7 +118,7 @@ async function findInScope(code: string, scopeCode: string | null) {
   }>(sql`
     select r.id, r.status, r.code, r.reporter_id as "reporterId"
     from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
-    where r.deleted_at is null and (r.code = ${code} or r.legacy_code = ${code}) and ${inScope(scopeCode)}
+    where r.deleted_at is null and (r.code = ${code} or r.legacy_code = ${code}) and ${accessCondition(access)}
   `);
   // Out-of-scope reports look exactly like missing ones.
   if (!found) throw new ORPCError("NOT_FOUND", { message: "Laporan tidak ditemukan" });
@@ -121,10 +127,10 @@ async function findInScope(code: string, scopeCode: string | null) {
 
 export async function getReport(
   code: string,
-  scopeCode: string | null,
+  access: Access,
   canReview: boolean,
 ): Promise<ReportDetail> {
-  const { id } = await findInScope(code, scopeCode);
+  const { id } = await findInScope(code, access);
 
   const [r] = await rows<Record<string, unknown>>(sql`
     select r.code, r.legacy_code as "legacyCode", r.title, r.description, r.status, r.urgency,
@@ -230,7 +236,7 @@ export async function reviewReport(
   scopeCode: string | null,
   reviewerId: string,
 ) {
-  const report = await findInScope(input.code, scopeCode);
+  const report = await findInScope(input.code, { scopeCode });
   if (report.status === input.decision) {
     throw new ORPCError("CONFLICT", { message: `Laporan sudah ${DECISION_LABEL[input.decision]}` });
   }

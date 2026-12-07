@@ -268,6 +268,17 @@ export const reviewReportInput = z
     message: "Tuliskan alasan penolakan (minimal 5 karakter)",
   });
 
+export const notification = z.object({
+  id: z.uuid(),
+  type: z.string(),
+  title: z.string(),
+  body: z.string().nullable(),
+  url: z.string().nullable(),
+  readAt: z.date().nullable(),
+  createdAt: z.date(),
+});
+
+export type Notification = z.infer<typeof notification>;
 export type ReportSummary = z.infer<typeof reportSummary>;
 export type ReportsListInput = z.input<typeof reportsListInput>;
 export type ReportListItem = z.infer<typeof reportListItem>;
@@ -303,6 +314,26 @@ export const contract = {
 
   reports: {
     create: oc.input(createReportInput).output(z.object({ code: z.string() })),
+    /** The signed-in user's own reports. */
+    mine: oc.input(reportsListInput).output(reportsList),
+    /** One of the signed-in user's own reports. Staff names are replaced with "Petugas FKDM". */
+    get: oc.input(z.object({ code: z.string() })).output(reportDetail),
+  },
+
+  notifications: {
+    list: oc
+      .input(
+        z.object({
+          page: z.number().int().min(1).default(1),
+          pageSize: z.number().int().min(5).max(50).default(20),
+        }),
+      )
+      .output(z.object({ items: z.array(notification), total: z.number(), unread: z.number() })),
+    unread: oc.output(z.object({ count: z.number() })),
+    /** Marks the given notifications as read; no ids marks all of them. */
+    markRead: oc
+      .input(z.object({ ids: z.array(z.uuid()).max(100).optional() }))
+      .output(z.object({ updated: z.number() })),
   },
 
   admin: {

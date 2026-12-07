@@ -6,6 +6,7 @@ import { getReport, listReports, reviewReport } from "./admin-reports.ts";
 import type { Session } from "./auth.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
+import { listNotifications, markRead, unreadCount } from "./notifications.ts";
 import { putReportFile, removeFiles, sniffType } from "./storage.ts";
 
 export type Context = { session: Session | null };
@@ -202,6 +203,35 @@ export const router = os.router({
         throw error;
       }
     }),
+    mine: os.reports.mine
+      .use(authed)
+      .handler(({ input, context }) => listReports({ reporterId: context.session.user.id }, input)),
+
+    get: os.reports.get.use(authed).handler(async ({ input, context }) => {
+      const userId = context.session.user.id;
+      const report = await getReport(input.code, { reporterId: userId }, false);
+      // Reporters see "Petugas FKDM", not the names of individual staff members.
+      const staff = "Petugas FKDM";
+      return {
+        ...report,
+        reviewer: report.reviewer ? { ...report.reviewer, name: staff } : null,
+        events: report.events.map((e) => (e.type === "created" ? e : { ...e, actorName: staff })),
+      };
+    }),
+  },
+
+  notifications: {
+    list: os.notifications.list
+      .use(authed)
+      .handler(({ input, context }) =>
+        listNotifications(context.session.user.id, input.page, input.pageSize),
+      ),
+    unread: os.notifications.unread
+      .use(authed)
+      .handler(({ context }) => unreadCount(context.session.user.id)),
+    markRead: os.notifications.markRead
+      .use(authed)
+      .handler(({ input, context }) => markRead(context.session.user.id, input.ids)),
   },
 
   admin: {
@@ -213,12 +243,16 @@ export const router = os.router({
       list: os.admin.reports.list
         .use(authed)
         .use(staff)
-        .handler(({ input, context }) => listReports(context.scopeCode, input)),
+        .handler(({ input, context }) => listReports({ scopeCode: context.scopeCode }, input)),
       get: os.admin.reports.get
         .use(authed)
         .use(staff)
         .handler(({ input, context }) =>
-          getReport(input.code, context.scopeCode, context.session.user.role !== "viewer"),
+          getReport(
+            input.code,
+            { scopeCode: context.scopeCode },
+            context.session.user.role !== "viewer",
+          ),
         ),
       review: os.admin.reports.review
         .use(authed)

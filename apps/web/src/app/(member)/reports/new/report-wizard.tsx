@@ -365,19 +365,19 @@ function Success({ code, onAnother }: { code: string; onAnother: () => void }) {
         )}
       </button>
       <div className="relative mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+        <Link
+          href={`/reports/${code}`}
+          className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
+        >
+          Lihat laporan
+        </Link>
         <button
           type="button"
           onClick={onAnother}
-          className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
+          className="rounded-full border border-white/25 px-6 py-3 font-semibold transition hover:border-white/50"
         >
           Buat laporan lain
         </button>
-        <Link
-          href="/"
-          className="rounded-full border border-white/25 px-6 py-3 font-semibold transition hover:border-white/50"
-        >
-          Ke beranda
-        </Link>
       </div>
     </motion.section>
   );

@@ -1,0 +1,237 @@
+"use client";
+
+import type { CurrentUser } from "@fkdm/shared";
+import { useQuery } from "@tanstack/react-query";
+import { Bell, FileText, LayoutDashboard, LogOut, Plus, UserRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { FkdmLogo } from "@/components/landing/logo";
+import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
+import { Spinner } from "@/components/ui/form";
+import { orpc } from "@/lib/api";
+import { authClient } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+
+const MeContext = createContext<CurrentUser | null>(null);
+
+/** The signed-in user, available inside MemberShell. */
+export function useMe(): CurrentUser {
+  const me = useContext(MeContext);
+  if (!me) throw new Error("useMe must be used inside MemberShell");
+  return me;
+}
+
+const STAFF = ["admin", "superadmin", "viewer"];
+
+const LINKS = [
+  { href: "/reports", label: "Laporan saya", icon: FileText },
+  { href: "/notifications", label: "Notifikasi", icon: Bell },
+  { href: "/profile", label: "Profil", icon: UserRound },
+] as const;
+
+const isActive = (pathname: string, href: string) =>
+  href === "/reports"
+    ? pathname === "/reports" || (pathname.startsWith("/reports/") && pathname !== "/reports/new")
+    : pathname.startsWith(href);
+
+/** Layout for volunteers: header on wide screens, bottom tabs on phones. Staff may use it too. */
+export function MemberShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const me = useQuery({ ...orpc.me.queryOptions(), retry: false });
+  const unread = useQuery({
+    ...orpc.notifications.unread.queryOptions(),
+    enabled: !!me.data,
+    refetchInterval: 60_000,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    if (me.isError) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [me.isError, pathname, router]);
+
+  if (!me.data) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-krem text-malam">
+        <Spinner className="size-8" />
+      </div>
+    );
+  }
+
+  const user = me.data;
+  const badge = unread.data?.count ?? 0;
+  // The report form has its own sticky actions at the bottom; hide the tabs there.
+  const showTabs = pathname !== "/reports/new";
+
+  async function signOut() {
+    setLeaving(true);
+    await authClient.signOut().catch(() => {});
+    router.replace("/login");
+  }
+
+  return (
+    <MeContext.Provider value={user}>
+      <div className="relative isolate min-h-dvh bg-krem">
+        <KawungPattern id="kawung-member" className="-z-10 text-malam/[0.035]" />
+        <header className="relative bg-malam text-white">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
+            <Link href="/reports" className="flex items-center gap-3">
+              <FkdmLogo preload className="h-10" />
+              <span className="hidden text-lg font-extrabold sm:inline">
+                FKDM <span className="text-emas">Jakarta</span>
+              </span>
+            </Link>
+
+            <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Menu relawan">
+              {LINKS.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={isActive(pathname, l.href) ? "page" : undefined}
+                  className={cn(
+                    "relative rounded-full px-4 py-2 text-sm font-semibold transition",
+                    isActive(pathname, l.href)
+                      ? "bg-white/10 text-white"
+                      : "text-white/70 hover:text-white",
+                  )}
+                >
+                  {l.label}
+                  {l.href === "/notifications" && badge > 0 && (
+                    <Badge n={badge} className="ml-1.5" />
+                  )}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="ml-auto flex items-center gap-2">
+              {STAFF.includes(user.role) && (
+                <Link
+                  href="/admin"
+                  className="hidden items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/80 hover:text-white sm:inline-flex"
+                >
+                  <LayoutDashboard className="size-3.5" aria-hidden="true" /> Panel Petugas
+                </Link>
+              )}
+              <Link
+                href="/reports/new"
+                className="hidden items-center gap-1.5 rounded-full bg-emas px-4 py-2 text-sm font-bold text-malam transition hover:bg-emas-2 md:inline-flex"
+              >
+                <Plus className="size-4" aria-hidden="true" /> Lapor
+              </Link>
+              <div className="text-right leading-tight">
+                <p className="max-w-36 truncate text-sm font-bold sm:max-w-none">{user.name}</p>
+                <p className="text-xs text-white/60">{user.code}</p>
+              </div>
+              <button
+                type="button"
+                onClick={signOut}
+                disabled={leaving}
+                className="rounded-full border border-white/20 p-2.5 text-white/80 transition hover:border-white/50 hover:text-white"
+                aria-label="Keluar"
+                title="Keluar"
+              >
+                {leaving ? <Spinner className="size-4" /> : <LogOut className="size-4" />}
+              </button>
+            </div>
+          </div>
+          <GigiBalang id="gb-member" className="absolute -bottom-5 left-0 h-5 text-malam" />
+        </header>
+
+        <main
+          className={cn(
+            "mx-auto max-w-6xl px-5 pt-12 sm:px-8",
+            showTabs ? "pb-32 md:pb-20" : "pb-20",
+          )}
+        >
+          {children}
+        </main>
+
+        {showTabs && (
+          <nav
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-malam/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+            aria-label="Menu relawan"
+          >
+            <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center">
+              <Tab
+                href="/reports"
+                label="Laporan"
+                icon={FileText}
+                active={isActive(pathname, "/reports")}
+              />
+              <li className="flex justify-center">
+                <Link
+                  href="/reports/new"
+                  className="-mt-7 flex size-14 items-center justify-center rounded-full bg-emas text-malam shadow-[0_10px_24px_-8px_rgba(245,184,46,0.9)] ring-4 ring-white"
+                  aria-label="Buat laporan"
+                >
+                  <Plus className="size-7" />
+                </Link>
+              </li>
+              <Tab
+                href="/notifications"
+                label="Notifikasi"
+                icon={Bell}
+                active={isActive(pathname, "/notifications")}
+                badge={badge}
+              />
+              <Tab
+                href="/profile"
+                label="Profil"
+                icon={UserRound}
+                active={isActive(pathname, "/profile")}
+              />
+            </ul>
+          </nav>
+        )}
+      </div>
+    </MeContext.Provider>
+  );
+}
+
+function Tab({
+  href,
+  label,
+  icon: Icon,
+  active,
+  badge = 0,
+}: {
+  href: string;
+  label: string;
+  icon: typeof Bell;
+  active: boolean;
+  badge?: number;
+}) {
+  return (
+    <li>
+      <Link
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "relative flex flex-col items-center gap-1 py-1 text-[11px] font-semibold",
+          active ? "text-malam" : "text-tinta/50",
+        )}
+      >
+        <span className="relative">
+          <Icon className={cn("size-5", active && "text-ondel")} aria-hidden="true" />
+          {badge > 0 && <Badge n={badge} className="absolute -top-1.5 -right-2.5" />}
+        </span>
+        {label}
+      </Link>
+    </li>
+  );
+}
+
+function Badge({ n, className }: { n: number; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-4.5 items-center justify-center rounded-full bg-ondel px-1 text-[10px] leading-4.5 font-bold text-white",
+        className,
+      )}
+    >
+      <span aria-hidden="true">{n > 99 ? "99+" : n}</span>
+      <span className="sr-only">{n} notifikasi belum dibaca</span>
+    </span>
+  );
+}
