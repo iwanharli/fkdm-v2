@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   useContext,
@@ -45,7 +46,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [topbar, setTopbar] = useState<HTMLElement | null>(null);
   const scroller = useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [topbarHeight, setTopbarHeight] = useState(0);
   const forbidden = me.data && !isStaff(me.data.role);
+
+  // The top bar floats over the content; its height (one or two rows) offsets the content and
+  // the scrollbar track so both start right below it.
+  useEffect(() => {
+    if (!topbar) return;
+    const observer = new ResizeObserver(() => setTopbarHeight(topbar.offsetHeight));
+    observer.observe(topbar);
+    return () => observer.disconnect();
+  }, [topbar]);
 
   // From lg the page scrolls inside <main>, which the browser does not reset on navigation.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on every route change
@@ -116,20 +128,35 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
 
         {/*
-          Fixed top bar (page title, period, notifications, account); from lg only <main> scrolls.
-          <main> is positioned so absolutely placed children (e.g. sr-only text) scroll with it
-          instead of stretching the document and adding a second scrollbar.
+          From lg the white top bar (page title, filters, notifications, account) floats over
+          <main>, which alone scrolls: content passes under the bar, which turns frosted once the
+          page is scrolled. <main> is positioned so absolutely placed children (e.g. sr-only text)
+          scroll with it instead of stretching the document.
         */}
-        <header
-          ref={setTopbar}
-          className="relative z-20 shrink-0 border-b border-malam/[0.07] bg-[#f6f1e6] px-4 py-4 empty:hidden sm:px-8 lg:px-10"
-        />
-        <main
-          ref={scroller}
-          className="scroll-quiet relative px-4 py-6 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-10"
+        <div
+          className="lg:relative lg:min-h-0 lg:flex-1"
+          style={{ "--topbar-h": `${topbarHeight}px` } as CSSProperties}
         >
-          <TopbarSlot.Provider value={topbar}>{children}</TopbarSlot.Provider>
-        </main>
+          <header
+            ref={setTopbar}
+            className={cn(
+              "z-20 border-b px-4 py-4 transition-[background-color,box-shadow,border-color] duration-300 empty:hidden sm:px-8 lg:absolute lg:inset-x-0 lg:top-0 lg:px-10",
+              scrolled
+                ? "border-malam/[0.08] bg-white/70 shadow-[0_12px_32px_-20px_rgba(11,23,54,0.45)] backdrop-blur-xl backdrop-saturate-150"
+                : "border-malam/[0.06] bg-white",
+            )}
+          />
+          <main
+            ref={scroller}
+            onScroll={(e) => {
+              const next = e.currentTarget.scrollTop > 4;
+              if (next !== scrolled) setScrolled(next);
+            }}
+            className="scroll-quiet scroll-under-topbar relative px-4 py-6 sm:px-8 lg:h-full lg:overflow-y-auto lg:px-10 lg:pt-[calc(var(--topbar-h)+1.5rem)]"
+          >
+            <TopbarSlot.Provider value={topbar}>{children}</TopbarSlot.Provider>
+          </main>
+        </div>
       </div>
     </MeContext.Provider>
   );
