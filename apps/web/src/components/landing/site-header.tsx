@@ -46,7 +46,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <ul className="hidden items-center gap-1 lg:flex">
+        <ul className="hidden items-center gap-1 xl:flex">
           {NAV_LINKS.map((l) => (
             <li key={l.href}>
               <a
@@ -59,7 +59,7 @@ export function SiteHeader() {
           ))}
         </ul>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-3 xl:flex">
           <Link
             href="/login"
             className="text-sm font-semibold text-white/80 transition hover:text-white"
@@ -76,7 +76,7 @@ export function SiteHeader() {
 
         <button
           type="button"
-          className="rounded-full p-2 text-white lg:hidden"
+          className="rounded-full p-2 text-white xl:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? "Tutup menu" : "Buka menu"}
@@ -87,7 +87,7 @@ export function SiteHeader() {
       </nav>
 
       {open && (
-        <div id="mobile-menu" className="border-t border-white/10 px-5 pb-6 lg:hidden">
+        <div id="mobile-menu" className="border-t border-white/10 px-5 pb-6 xl:hidden">
           <ul className="flex flex-col py-3">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>

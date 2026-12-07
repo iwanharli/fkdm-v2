@@ -1,9 +1,9 @@
 // Jakarta skyline with Monas at the center. Pure SVG + CSS animation (server component).
 // Buildings come from a fixed seed so server and client render the same shapes.
-// The SVG is drawn with "slice": give it at least a 1440:345 box (aspect-[1440/345]) so
-// the Monas flame near the top is never cropped on wide screens.
+// The canvas is twice as wide as a desktop screen and drawn with "slice", so a short, wide box
+// crops the sides rather than the top: the Monas flame stays visible down to a 2880:345 box.
 
-const W = 1440;
+const W = 2880;
 const GROUND = 420;
 
 function seeded(seed: number) {
@@ -58,8 +58,76 @@ function windows(b: Building, seed: number) {
   return cells;
 }
 
-export function Skyline({ className }: { className?: string }) {
-  const cx = W / 2;
+/** Gradients used by the monument; `id` keeps two drawings on one page from sharing ids. */
+function MonasDefs({ id }: { id: string }) {
+  return (
+    <>
+      <linearGradient id={`${id}-flame`} x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stopColor="#f5b82e" />
+        <stop offset="0.6" stopColor="#ffd77a" />
+        <stop offset="1" stopColor="#fff4d1" />
+      </linearGradient>
+      <radialGradient id={`${id}-glow`}>
+        <stop offset="0" stopColor="#f5b82e" stopOpacity="0.7" />
+        <stop offset="1" stopColor="#f5b82e" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id={`${id}-body`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#e9ddc4" />
+        <stop offset="0.5" stopColor="#fbf3e4" />
+        <stop offset="1" stopColor="#cdbd9c" />
+      </linearGradient>
+    </>
+  );
+}
+
+/** Radar rings (early detection radiating out) and the monument, standing on y = GROUND at x = cx. */
+function MonasShape({ id, cx, rings = 240 }: { id: string; cx: number; rings?: number }) {
+  const body = `url(#${id}-body)`;
+  return (
+    <>
+      <g transform={`translate(${cx} 104)`}>
+        {[0, 1.2, 2.4].map((d) => (
+          <circle
+            key={d}
+            r={rings}
+            fill="none"
+            stroke="var(--color-emas)"
+            strokeWidth="1.5"
+            className="origin-center animate-radar [transform-box:fill-box]"
+            style={{ animationDelay: `${d}s` }}
+          />
+        ))}
+        <circle r="70" fill={`url(#${id}-glow)`} />
+      </g>
+      <path
+        d={`M${cx - 92} ${GROUND}L${cx - 70} 378H${cx + 70}L${cx + 92} ${GROUND}Z`}
+        fill="#0f1f47"
+      />
+      <path d={`M${cx - 74} 380L${cx - 58} 360H${cx + 58}L${cx + 74} 380Z`} fill={body} />
+      <rect x={cx - 64} y="354" width="128" height="7" rx="2" fill="#e9ddc4" />
+      <path d={`M${cx - 13} 356L${cx - 7.5} 150H${cx + 7.5}L${cx + 13} 356Z`} fill={body} />
+      <path d={`M${cx - 20} 152H${cx + 20}L${cx + 13} 141H${cx - 13}Z`} fill="#e9ddc4" />
+      <rect x={cx - 6} y="128" width="12" height="13" rx="2" fill="#d9a531" />
+      <path
+        d={`M${cx} 130C${cx - 15} 118 ${cx - 8} 102 ${cx} 84C${cx + 8} 102 ${cx + 15} 118 ${cx} 130Z`}
+        fill={`url(#${id}-flame)`}
+        className="animate-flame [transform-box:fill-box] [transform-origin:50%_100%]"
+      />
+    </>
+  );
+}
+
+/**
+ * City skyline. `monasClassName` styles the Monas drawn in its centre, e.g. to hide it where
+ * the page shows a larger standalone <Monas> instead.
+ */
+export function Skyline({
+  className,
+  monasClassName,
+}: {
+  className?: string;
+  monasClassName?: string;
+}) {
   return (
     <svg
       viewBox={`0 0 ${W} ${GROUND}`}
@@ -73,70 +141,19 @@ export function Skyline({ className }: { className?: string }) {
           <stop offset="0" stopColor="#23396f" />
           <stop offset="1" stopColor="#172a57" />
         </linearGradient>
-        <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#f5b82e" />
-          <stop offset="0.6" stopColor="#ffd77a" />
-          <stop offset="1" stopColor="#fff4d1" />
-        </linearGradient>
-        <radialGradient id="flame-glow">
-          <stop offset="0" stopColor="#f5b82e" stopOpacity="0.7" />
-          <stop offset="1" stopColor="#f5b82e" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="monas-body" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#e9ddc4" />
-          <stop offset="0.5" stopColor="#fbf3e4" />
-          <stop offset="1" stopColor="#cdbd9c" />
-        </linearGradient>
+        <MonasDefs id="skyline-monas" />
       </defs>
 
-      {/* Back row */}
       <g fill="url(#sky-back)">
         {BACK.map((b) => (
           <path key={`b${b.x}`} d={buildingPath(b)} />
         ))}
       </g>
 
-      {/* Radar rings: early detection radiating from Monas */}
-      <g transform={`translate(${cx} 104)`}>
-        {[0, 1.2, 2.4].map((d) => (
-          <circle
-            key={d}
-            r="240"
-            fill="none"
-            stroke="var(--color-emas)"
-            strokeWidth="1.5"
-            className="origin-center animate-radar [transform-box:fill-box]"
-            style={{ animationDelay: `${d}s` }}
-          />
-        ))}
-        <circle r="70" fill="url(#flame-glow)" />
+      <g className={monasClassName}>
+        <MonasShape id="skyline-monas" cx={W / 2} />
       </g>
 
-      {/* Monas */}
-      <g>
-        <path
-          d={`M${cx - 92} ${GROUND}L${cx - 70} 378H${cx + 70}L${cx + 92} ${GROUND}Z`}
-          fill="#0f1f47"
-        />
-        <path
-          d={`M${cx - 74} 380L${cx - 58} 360H${cx + 58}L${cx + 74} 380Z`}
-          fill="url(#monas-body)"
-        />
-        <rect x={cx - 64} y="354" width="128" height="7" rx="2" fill="#e9ddc4" />
-        <path
-          d={`M${cx - 13} 356L${cx - 7.5} 150H${cx + 7.5}L${cx + 13} 356Z`}
-          fill="url(#monas-body)"
-        />
-        <path d={`M${cx - 20} 152H${cx + 20}L${cx + 13} 141H${cx - 13}Z`} fill="#e9ddc4" />
-        <rect x={cx - 6} y="128" width="12" height="13" rx="2" fill="#d9a531" />
-        <path
-          d={`M${cx} 130C${cx - 15} 118 ${cx - 8} 102 ${cx} 84C${cx + 8} 102 ${cx + 15} 118 ${cx} 130Z`}
-          fill="url(#flame)"
-          className="animate-flame [transform-box:fill-box] [transform-origin:50%_100%]"
-        />
-      </g>
-
-      {/* Front row */}
       <g fill="#0d1a3d">
         {FRONT.map((b) => (
           <path key={`f${b.x}`} d={buildingPath(b)} />
@@ -158,6 +175,24 @@ export function Skyline({ className }: { className?: string }) {
           )),
         )}
       </g>
+    </svg>
+  );
+}
+
+/** The monument on its own, sized by height; its rings may spill outside the box. */
+export function Monas({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox={`-130 70 260 ${GROUND - 70}`}
+      preserveAspectRatio="xMidYMax meet"
+      className={className}
+      overflow="visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <MonasDefs id="hero-monas" />
+      </defs>
+      <MonasShape id="hero-monas" cx={0} rings={150} />
     </svg>
   );
 }

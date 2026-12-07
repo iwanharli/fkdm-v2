@@ -3,7 +3,7 @@ import Link from "next/link";
 import { HERO_TEXT, MARQUEE } from "./content";
 import { DaysToFiveHundred, Parallax, Reveal } from "./motion";
 import { GigiBalang, KembangKelapa, Sparkle } from "./ornaments";
-import { Skyline } from "./skyline";
+import { Monas, Skyline } from "./skyline";
 
 // Fixed pseudo-random star field (same on server and client).
 const hash = (n: number) => {
@@ -19,7 +19,7 @@ const STARS = Array.from({ length: 80 }, (_, i) => ({
 
 export function Hero() {
   return (
-    <section className="relative isolate overflow-hidden bg-malam text-white">
+    <section className="relative isolate flex min-h-svh flex-col overflow-hidden bg-malam text-white">
       {/* Night sky */}
       <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_50%_115%,#3a2a6b_0%,#1c2f63_32%,#0b1736_70%)]" />
       <div className="absolute inset-0 -z-10">
@@ -48,89 +48,107 @@ export function Hero() {
       <Sparkle className="absolute top-32 left-[12%] -z-10 size-4 animate-float text-emas" />
       <Sparkle className="absolute top-56 right-[18%] -z-10 size-3 animate-float text-emas-2 [animation-delay:2s]" />
 
-      <div className="mx-auto max-w-7xl px-5 pt-36 pb-4 text-center sm:px-8 sm:pt-44">
-        <Reveal>
-          <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-emas/40 bg-emas/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-emas-2 sm:text-sm">
-            <Sparkles className="size-4" aria-hidden="true" />
-            Menuju 500 Tahun Jakarta · 22 Juni 2027
-            <span className="hidden text-white/70 sm:inline">
-              · <DaysToFiveHundred />
-            </span>
-          </p>
-        </Reveal>
+      {/*
+        First screen: text, skyline and the trim all fit. Below lg the text sits above the skyline,
+        Monas in its centre. From lg the text is a left column and a large Monas stands on the right.
+      */}
+      <div className="relative flex flex-1 flex-col">
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pt-24 pb-6 text-center sm:px-8 lg:pb-[18svh] lg:text-left">
+          <div className="lg:max-w-[38rem] xl:max-w-[42rem]">
+            <Reveal>
+              <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-emas/40 bg-emas/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-emas-2 sm:text-sm">
+                <Sparkles className="size-4" aria-hidden="true" />
+                Menuju 500 Tahun Jakarta · 22 Juni 2027
+                <span className="hidden text-white/70 sm:inline">
+                  · <DaysToFiveHundred />
+                </span>
+              </p>
+            </Reveal>
 
-        <Reveal delay={0.1}>
-          <h1 className="mx-auto mt-7 max-w-4xl text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
-            Jaga Jakarta,
-            <br />
-            mulai dari{" "}
-            <span className="relative inline-block font-serif font-normal text-emas italic">
-              lingkungan kita
-              <svg
-                viewBox="0 0 300 14"
-                aria-hidden="true"
-                className="absolute -bottom-2 left-0 w-full text-ondel"
-                preserveAspectRatio="none"
-              >
-                <path
-                  d="M2 9C70 3 160 2 298 8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-            .
-          </h1>
-        </Reveal>
+            <Reveal delay={0.1}>
+              <h1 className="mx-auto mt-6 max-w-4xl text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-6xl lg:mx-0 short:sm:text-5xl short:lg:text-5xl xl:[@media(min-height:900px)]:text-7xl">
+                Jaga Jakarta,
+                <br />
+                mulai dari{" "}
+                <span className="relative inline-block font-serif font-normal text-emas italic">
+                  lingkungan kita
+                  <svg
+                    viewBox="0 0 300 14"
+                    aria-hidden="true"
+                    className="absolute -bottom-2 left-0 w-full text-ondel"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M2 9C70 3 160 2 298 8"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                .
+              </h1>
+            </Reveal>
 
-        <Reveal delay={0.2}>
-          <p className="mx-auto mt-7 max-w-2xl text-base leading-relaxed text-pretty text-white/75 sm:text-lg">
-            {HERO_TEXT}
-          </p>
-        </Reveal>
+            <Reveal delay={0.2}>
+              <p className="mx-auto mt-6 max-w-3xl text-[0.95rem] lg:mx-0 lg:max-w-xl leading-relaxed text-pretty text-white/75 sm:text-lg short:mt-4 short:sm:text-base">
+                {HERO_TEXT}
+              </p>
+            </Reveal>
 
-        <Reveal delay={0.3}>
-          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/reports/new"
-              className="group inline-flex items-center gap-2 rounded-full bg-emas px-7 py-4 text-base font-bold text-malam shadow-[0_12px_40px_-10px_var(--color-emas)] transition hover:-translate-y-0.5 hover:bg-emas-2"
-            >
-              Lapor Sekarang
-              <ArrowRight
-                className="size-5 transition-transform group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-7 py-4 text-base font-semibold text-white backdrop-blur transition hover:border-white/50 hover:bg-white/10"
-            >
-              Masuk Area Relawan
-            </Link>
+            <Reveal delay={0.3}>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start short:mt-5">
+                <Link
+                  href="/reports/new"
+                  className="group inline-flex items-center gap-2 rounded-full bg-emas px-5 py-3.5 text-[0.95rem] font-bold sm:px-7 sm:py-4 sm:text-base text-malam shadow-[0_12px_40px_-10px_var(--color-emas)] transition hover:-translate-y-0.5 hover:bg-emas-2"
+                >
+                  Lapor Sekarang
+                  <ArrowRight
+                    className="size-5 transition-transform group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 py-3.5 text-[0.95rem] font-semibold sm:px-7 sm:py-4 sm:text-base text-white backdrop-blur transition hover:border-white/50 hover:bg-white/10"
+                >
+                  <span>
+                    <span className="hidden sm:inline">Masuk </span>Area Relawan
+                  </span>
+                </Link>
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.4}>
+              <ul className="mt-7 hidden flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/65 sm:flex lg:justify-start short:hidden">
+                <li className="flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-kelapa" aria-hidden="true" /> Satu pintu
+                  laporan
+                </li>
+                <li className="flex items-center gap-2">
+                  <MapPin className="size-4 text-ondel" aria-hidden="true" /> 267 kelurahan di
+                  seluruh Jakarta
+                </li>
+                <li className="flex items-center gap-2">
+                  <Sparkles className="size-4 text-emas" aria-hidden="true" /> Cepat, tepat, rahasia
+                </li>
+              </ul>
+            </Reveal>
           </div>
-        </Reveal>
+        </div>
 
-        <Reveal delay={0.4}>
-          <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/65">
-            <li className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-kelapa" aria-hidden="true" /> Satu pintu laporan
-            </li>
-            <li className="flex items-center gap-2">
-              <MapPin className="size-4 text-ondel" aria-hidden="true" /> 267 kelurahan di seluruh
-              Jakarta
-            </li>
-            <li className="flex items-center gap-2">
-              <Sparkles className="size-4 text-emas" aria-hidden="true" /> Cepat, tepat, rahasia
-            </li>
-          </ul>
-        </Reveal>
+        <Parallax
+          speed={0.12}
+          className="relative -mb-1 lg:absolute lg:inset-x-0 lg:-bottom-1 lg:mb-0"
+        >
+          <Skyline
+            className="h-[clamp(180px,30svh,420px)] min-h-[12vw] w-full overflow-visible sm:h-[clamp(200px,32svh,420px)] lg:h-[clamp(170px,26svh,320px)]"
+            monasClassName="lg:hidden"
+          />
+          <Monas className="pointer-events-none absolute bottom-0 left-[75%] hidden h-[min(calc(100svh-230px),660px)] -translate-x-1/2 lg:block xl:left-[73%]" />
+        </Parallax>
       </div>
-
-      <Parallax speed={0.12} className="relative -mb-1">
-        <Skyline className="h-[220px] w-full sm:h-[320px] lg:aspect-[1440/345] lg:h-auto lg:min-h-[380px]" />
-      </Parallax>
 
       {/* Gigi balang trim, then the category marquee */}
       <div className="relative bg-ondel">

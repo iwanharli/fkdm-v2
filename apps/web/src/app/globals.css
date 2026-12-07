@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Laptop-height screens: used to fit the landing hero and its skyline on the first screen. */
+@custom-variant short (@media (max-height: 820px));
 
 @theme inline {
   --font-heading: var(--font-sans);
