@@ -129,7 +129,7 @@ export function Hero() {
       </div>
 
       <Parallax speed={0.12} className="relative -mb-1">
-        <Skyline className="h-[220px] w-full sm:h-[320px] lg:h-[380px]" />
+        <Skyline className="h-[220px] w-full sm:h-[320px] lg:aspect-[1440/345] lg:h-auto lg:min-h-[380px]" />
       </Parallax>
 
       {/* Gigi balang trim, then the category marquee */}

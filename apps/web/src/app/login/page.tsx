@@ -49,7 +49,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <Skyline className="h-56 w-full" />
+        <Skyline className="aspect-[1440/345] h-auto min-h-56 w-full" />
         <div className="relative bg-ondel">
           <GigiBalang id="gb-login" className="absolute -top-px left-0 h-5 text-malam" />
           <div className="h-8" />

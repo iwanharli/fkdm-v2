@@ -1,5 +1,7 @@
 // Jakarta skyline with Monas at the center. Pure SVG + CSS animation (server component).
 // Buildings come from a fixed seed so server and client render the same shapes.
+// The SVG is drawn with "slice": give it at least a 1440:345 box (aspect-[1440/345]) so
+// the Monas flame near the top is never cropped on wide screens.
 
 const W = 1440;
 const GROUND = 420;
