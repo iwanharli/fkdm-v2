@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CalendarDays,
-  ChevronRight,
   CircleCheck,
   CircleX,
   ClipboardList,
@@ -16,6 +15,7 @@ import {
   Lock,
   type LucideIcon,
   Mail,
+  MapPin,
   Paperclip,
   Pencil,
   Phone,
@@ -29,7 +29,7 @@ import {
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
@@ -39,7 +39,7 @@ import { buttonClass } from "@/components/ui/dialog";
 import { Spinner, Textarea } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
-import { dateTime, initials } from "@/lib/format";
+import { dateTime, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Scroll to the review panel (the "Ubah status" button and the list's review shortcut). */
@@ -120,7 +120,7 @@ export function ReportDetailView() {
         }
       />
 
-      {/* Identity: what the report is, its state and when it came in. */}
+      {/* Identity: what the report is, its state and when it came in, then the key facts. */}
       <section className="mb-6 overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
         <div className="flex flex-wrap items-start gap-5 p-6">
           <CategoryIcon field={field?.code ?? null} color={color} size="lg" />
@@ -163,6 +163,67 @@ export function ReportDetailView() {
             </button>
           )}
         </div>
+        <dl className="grid grid-cols-2 border-t border-malam/[0.07] bg-krem/30 lg:grid-cols-4">
+          <Fact icon={MapPin} label="Wilayah">
+            {r.regionPath.at(-1) ? shortRegion(r.regionPath.at(-1)?.name ?? "") : "—"}
+            {r.regionPath.length > 1 && (
+              <span className="block truncate text-xs font-normal text-tinta/55">
+                {shortRegion(r.regionPath[0]?.name ?? "")}
+              </span>
+            )}
+          </Fact>
+          <Fact icon={Tags} label="Kategori">
+            {r.categoryPath.at(-1)?.name ?? "Tanpa kategori"}
+            {/* Ancestors (root › field), and a volunteer's own category if they gave one. */}
+            {(r.categoryPath.length > 1 || r.customCategory) && (
+              <span
+                className="block truncate text-xs font-normal text-tinta/55"
+                title={r.categoryPath.map((c) => c.name).join(" › ")}
+              >
+                {r.categoryPath.length > 1
+                  ? r.categoryPath
+                      .slice(0, -1)
+                      .map((c) => c.name)
+                      .join(" › ")
+                  : `Lainnya: ${r.customCategory}`}
+              </span>
+            )}
+          </Fact>
+          <Fact icon={UserRound} label="Pelapor">
+            {r.reporter.name}
+            <span className="flex items-center gap-2 text-xs font-normal text-tinta/55">
+              <span className="truncate font-mono">{r.reporter.code}</span>
+              <a
+                href={`mailto:${r.reporter.email}`}
+                className="shrink-0 rounded p-0.5 hover:text-ondel"
+                title={r.reporter.email}
+                aria-label={`Email ${r.reporter.email}`}
+              >
+                <Mail className="size-3.5" aria-hidden="true" />
+              </a>
+              {r.reporter.phone && (
+                <a
+                  href={`tel:${r.reporter.phone}`}
+                  className="shrink-0 rounded p-0.5 hover:text-ondel"
+                  title={r.reporter.phone}
+                  aria-label={`Telepon ${r.reporter.phone}`}
+                >
+                  <Phone className="size-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </span>
+          </Fact>
+          <Fact icon={Paperclip} label="Bukti">
+            {r.attachments.length} lampiran
+            <span className="block truncate text-xs font-normal text-tinta/55">
+              {r.distanceM !== null
+                ? `Titik ${Math.round(r.distanceM)} m dari pelapor`
+                : r.location
+                  ? "Titik GPS tercatat"
+                  : "Tanpa titik GPS"}
+            </span>
+          </Fact>
+        </dl>
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
@@ -185,12 +246,10 @@ export function ReportDetailView() {
             )}
           </Card>
 
+          <LocationCard report={r} tone="navy" />
+
           <Card tone="navy" icon={Paperclip} title={`Lampiran (${r.attachments.length})`}>
             <Attachments items={r.attachments} />
-          </Card>
-
-          <Card tone="navy" icon={History} title="Riwayat laporan">
-            <Timeline events={r.events} />
           </Card>
         </div>
 
@@ -199,73 +258,8 @@ export function ReportDetailView() {
             <ReviewPanel report={r} />
           </div>
 
-          <LocationCard report={r} tone="navy" />
-
-          <Card tone="navy" icon={Tags} title="Kategori">
-            {r.categoryPath.length ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {r.categoryPath.map((c, i) => (
-                  <span key={c.code} className="flex items-center gap-1.5">
-                    {i > 0 && (
-                      <ChevronRight className="size-3.5 text-tinta/35" aria-hidden="true" />
-                    )}
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-                        i === r.categoryPath.length - 1
-                          ? "bg-[#eaf1ff] text-[#1d4fd7]"
-                          : "bg-malam/[0.05] text-tinta/70",
-                      )}
-                    >
-                      <span
-                        className="size-2 rounded-full"
-                        style={{ background: c.color ?? "#9aa0ad" }}
-                        aria-hidden="true"
-                      />
-                      {c.name}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-tinta/50">Tanpa kategori</p>
-            )}
-            {r.customCategory && (
-              <p className="mt-3 text-sm text-tinta/65">Kategori lain: {r.customCategory}</p>
-            )}
-          </Card>
-
-          <Card tone="navy" icon={UserRound} title="Pelapor">
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-malam font-extrabold text-emas">
-                {initials(r.reporter.name)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-malam">{r.reporter.name}</p>
-                <p className="font-mono text-xs text-tinta/50">{r.reporter.code}</p>
-              </div>
-              <ul className="space-y-1.5 text-sm">
-                <li>
-                  <a
-                    href={`mailto:${r.reporter.email}`}
-                    className="inline-flex items-center gap-2 text-malam hover:text-ondel"
-                  >
-                    <Mail className="size-4 text-tinta/45" aria-hidden="true" /> {r.reporter.email}
-                  </a>
-                </li>
-                {r.reporter.phone && (
-                  <li>
-                    <a
-                      href={`tel:${r.reporter.phone}`}
-                      className="inline-flex items-center gap-2 text-malam hover:text-ondel"
-                    >
-                      <Phone className="size-4 text-tinta/45" aria-hidden="true" />{" "}
-                      {r.reporter.phone}
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </div>
+          <Card tone="navy" icon={History} title="Riwayat laporan">
+            <Timeline events={r.events} />
           </Card>
         </aside>
       </div>
@@ -283,70 +277,98 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
   const lastDecision = r.events
     .filter((e) => e.type === "status_changed")
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  const decidedBy = r.reviewer?.name ?? lastDecision?.actorName;
+  const decidedAt = r.reviewer?.reviewedAt ?? lastDecision?.createdAt;
+  const final = !decided ? "todo" : r.status === "accepted" ? "accepted" : "rejected";
   const steps = [
-    { label: "Laporan masuk", detail: dateTime(r.createdAt), state: "done" },
+    { label: "Masuk", detail: shortDate(r.createdAt), state: "done" },
     {
-      label: "Tinjauan petugas",
-      detail: decided ? "Selesai ditinjau" : "Menunggu keputusan petugas",
+      label: "Ditinjau",
+      detail: decided ? "Selesai" : "Menunggu",
       state: decided ? "done" : "current",
     },
     {
-      label: decided ? `Laporan ${STATUS_LABEL[r.status].toLowerCase()}` : "Keputusan",
-      detail: decided
-        ? [
-            r.reviewer?.name ?? lastDecision?.actorName,
-            r.reviewer?.reviewedAt ?? lastDecision?.createdAt,
-          ]
-            .map((v) => (v instanceof Date ? dateTime(v) : v))
-            .filter(Boolean)
-            .join(" · ")
-        : "Belum ada keputusan",
-      state: !decided ? "todo" : r.status === "accepted" ? "accepted" : "rejected",
+      label: decided ? STATUS_LABEL[r.status] : "Keputusan",
+      detail: decidedAt ? shortDate(decidedAt) : "—",
+      state: final,
     },
   ] as const;
   const dot = {
     done: "bg-malam text-white",
     current: "bg-emas text-malam ring-4 ring-emas/25",
-    todo: "bg-malam/[0.06] text-tinta/40",
+    todo: "bg-malam/[0.08] text-tinta/40",
     accepted: "bg-kelapa text-white",
     rejected: "bg-ondel text-white",
   };
   return (
-    <ol className="mt-4 space-y-3">
-      {steps.map((step, i) => (
-        <li key={step.label} className="relative flex gap-3">
-          {i < steps.length - 1 && (
+    <div className="mt-4">
+      {/* Received → reviewed → decided, left to right. */}
+      <ol className="grid grid-cols-3">
+        {steps.map((step, i) => (
+          <li key={step.label} className="relative flex flex-col items-center text-center">
+            {i > 0 && (
+              <span
+                className={cn(
+                  "absolute top-3.5 right-1/2 h-0.5 w-full",
+                  step.state === "todo" || step.state === "current" ? "bg-malam/10" : "bg-malam/40",
+                )}
+                aria-hidden="true"
+              />
+            )}
             <span
-              className="absolute top-7 bottom-[-0.75rem] left-[13px] w-0.5 bg-malam/10"
-              aria-hidden="true"
-            />
-          )}
-          <span
-            className={cn(
-              "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-              dot[step.state],
-            )}
-          >
-            {step.state === "accepted" ? (
-              <CircleCheck className="size-4" aria-hidden="true" />
-            ) : step.state === "rejected" ? (
-              <CircleX className="size-4" aria-hidden="true" />
-            ) : (
-              i + 1
-            )}
-          </span>
-          <div className="min-w-0 pt-0.5">
-            <p className="text-sm font-bold text-malam">{step.label}</p>
-            <p className="text-xs text-tinta/55">{step.detail}</p>
-            {i === 2 && decided && lastDecision?.body && (
-              <p className="mt-2 rounded-xl rounded-tl-sm bg-krem px-3 py-2 text-sm whitespace-pre-wrap text-tinta/80">
-                {lastDecision.body}
-              </p>
-            )}
-          </div>
-        </li>
-      ))}
-    </ol>
+              className={cn(
+                "relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold",
+                dot[step.state],
+              )}
+            >
+              {step.state === "accepted" ? (
+                <CircleCheck className="size-4" aria-hidden="true" />
+              ) : step.state === "rejected" ? (
+                <CircleX className="size-4" aria-hidden="true" />
+              ) : (
+                i + 1
+              )}
+            </span>
+            <span className="mt-1.5 text-xs font-bold text-malam">{step.label}</span>
+            <span className="text-[11px] text-tinta/50">{step.detail}</span>
+          </li>
+        ))}
+      </ol>
+      {decided && (
+        <div className="mt-4 rounded-xl bg-krem/60 px-3.5 py-2.5 text-sm">
+          <p className="text-xs text-tinta/55">
+            {[decidedBy, decidedAt && dateTime(decidedAt)].filter(Boolean).join(" · ")}
+          </p>
+          <p className="mt-0.5 whitespace-pre-wrap text-tinta/85">
+            {lastDecision?.body ?? <span className="text-tinta/45">Tanpa catatan.</span>}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const shortDate = (d: Date) =>
+  d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+
+/** One key fact in the strip under the report title. */
+function Fact({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-3 border-malam/[0.07] px-6 py-4 not-first:border-l max-lg:[&:nth-child(3)]:border-l-0 max-lg:[&:nth-child(n+3)]:border-t">
+      <Icon className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+      <div className="min-w-0">
+        <dt className="text-xs font-bold text-tinta/55">{label}</dt>
+        <dd className="mt-0.5 truncate font-bold text-malam">{children}</dd>
+      </div>
+    </div>
   );
 }
 
@@ -402,24 +424,25 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
   return (
     <Card tone="navy" icon={ShieldCheck} title="Status & tindak lanjut">
       {/* Status and priority are separate facts: a report can be rejected and still urgent. */}
-      <dl className="grid grid-cols-2 gap-4 border-b border-malam/[0.07] pb-4">
-        <div>
-          <dt className="text-xs font-bold text-tinta/55">Status</dt>
-          <dd className="mt-1.5">
-            <StatusBadge status={report.status} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-bold text-tinta/55">Prioritas</dt>
-          <dd className="mt-1.5">
-            {report.urgency === "high" ? (
-              <UrgentBadge />
-            ) : (
-              <span className="text-sm text-tinta/60">Biasa</span>
-            )}
-          </dd>
-        </div>
-      </dl>
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={report.status} />
+        {report.urgency === "high" ? (
+          <UrgentBadge />
+        ) : (
+          <span className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-tinta/60">
+            Prioritas biasa
+          </span>
+        )}
+        {report.canReview && !editing && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-malam ring-1 ring-malam/15 transition hover:bg-malam/5"
+          >
+            <Pencil className="size-3.5" aria-hidden="true" /> Ubah keputusan
+          </button>
+        )}
+      </div>
       <DecisionSteps report={report} />
 
       {!report.canReview ? (
@@ -427,15 +450,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Peran Pemantau hanya dapat
           melihat laporan.
         </p>
-      ) : !editing ? (
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className={cn(buttonClass.secondary, "mt-4")}
-        >
-          <Pencil className="size-4" aria-hidden="true" /> Ubah keputusan
-        </button>
-      ) : (
+      ) : !editing ? null : (
         <div className="mt-4 space-y-4">
           {report.status === "submitted" && (
             <p className="text-sm text-tinta/65">
