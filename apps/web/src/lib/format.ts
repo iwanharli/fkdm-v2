@@ -46,3 +46,11 @@ export function initials(name: string) {
   const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "";
   return ((parts[0]?.[0] ?? "") + last).toUpperCase();
 }
+
+/** File size for people: "820 B", "1,4 KB", "3,2 MB". */
+export function fileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toLocaleString("id-ID", { maximumFractionDigits: 1 })} KB`;
+  return `${(kb / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
+}

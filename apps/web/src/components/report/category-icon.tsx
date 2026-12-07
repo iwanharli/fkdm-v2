@@ -43,16 +43,28 @@ const ICONS: [prefix: string, icon: LucideIcon][] = [
 const FALLBACK_COLOR = "#1c2f63";
 
 /** Rounded square with the category's icon on a light wash of its colour. */
-export function CategoryIcon({ field, color }: { field: string | null; color: string | null }) {
+export function CategoryIcon({
+  field,
+  color,
+  size = "md",
+}: {
+  field: string | null;
+  color: string | null;
+  size?: "md" | "lg";
+}) {
   const Icon = (field && ICONS.find(([prefix]) => field.startsWith(prefix))?.[1]) || FileText;
   const c = color ?? FALLBACK_COLOR;
   return (
     <span
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl"
+      className={
+        size === "lg"
+          ? "flex size-14 shrink-0 items-center justify-center rounded-2xl"
+          : "flex size-10 shrink-0 items-center justify-center rounded-xl"
+      }
       style={{ background: `${c}1a`, color: c }}
       aria-hidden="true"
     >
-      <Icon className="size-5" />
+      <Icon className={size === "lg" ? "size-7" : "size-5"} />
     </span>
   );
 }

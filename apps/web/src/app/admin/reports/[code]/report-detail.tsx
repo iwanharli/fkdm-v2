@@ -16,6 +16,7 @@ import {
   Lock,
   type LucideIcon,
   Mail,
+  MapPin,
   Paperclip,
   Pencil,
   Phone,
@@ -29,7 +30,7 @@ import {
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
@@ -39,7 +40,7 @@ import { buttonClass } from "@/components/ui/dialog";
 import { Spinner, Textarea } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
-import { dateTime, initials } from "@/lib/format";
+import { dateTime, initials, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Scroll to the review panel (the "Ubah status" button and the list's review shortcut). */
@@ -120,45 +121,81 @@ export function ReportDetailView() {
         }
       />
 
-      {/* Identity: what the report is, its state and when it came in. */}
-      <section className="mb-6 flex flex-wrap items-start gap-4 rounded-2xl bg-white p-5 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
-        <CategoryIcon field={field?.code ?? null} color={color} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-extrabold tracking-tight text-malam sm:text-2xl">
+      {/* Identity: what the report is, its state and when it came in, then the key facts. */}
+      <section className="mb-6 overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
+        <div className="flex flex-wrap items-start gap-5 p-6">
+          <CategoryIcon field={field?.code ?? null} color={color} size="lg" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={r.status} />
+              {r.urgency === "high" && <UrgentBadge />}
+              <button
+                type="button"
+                onClick={() => copy(r.code, `Kode ${r.code} disalin.`)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-malam/[0.05] px-2.5 py-1 font-mono text-xs font-semibold text-malam transition hover:bg-malam/10"
+                title="Salin kode"
+              >
+                {r.code} <Copy className="size-3.5" aria-hidden="true" />
+              </button>
+              {r.legacyCode && (
+                <span className="font-mono text-xs text-tinta/45">v1: {r.legacyCode}</span>
+              )}
+            </div>
+            <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-balance text-malam">
               {r.title}
             </h1>
-            <StatusBadge status={r.status} />
-            {r.urgency === "high" && <UrgentBadge />}
+            <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tinta/60">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="size-4" aria-hidden="true" /> Kejadian{" "}
+                {dateTime(r.occurredAt)}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="size-4" aria-hidden="true" /> Dilaporkan {dateTime(r.createdAt)}
+              </span>
+            </p>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-tinta/60">
+          {r.canReview && (
             <button
               type="button"
-              onClick={() => copy(r.code, `Kode ${r.code} disalin.`)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-malam/[0.05] px-2 py-0.5 font-mono text-xs font-semibold text-malam hover:bg-malam/10"
-              title="Salin kode"
+              onClick={() => scrollToReview()}
+              className={cn(buttonClass.primary, "print:hidden")}
             >
-              {r.code} <Copy className="size-3.5" aria-hidden="true" />
+              <Pencil className="size-4" aria-hidden="true" /> Ubah status
             </button>
-            {r.legacyCode && <span className="font-mono text-xs">v1: {r.legacyCode}</span>}
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="size-4" aria-hidden="true" /> Kejadian{" "}
-              {dateTime(r.occurredAt)}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="size-4" aria-hidden="true" /> Dilaporkan {dateTime(r.createdAt)}
-            </span>
-          </div>
+          )}
         </div>
-        {r.canReview && (
-          <button
-            type="button"
-            onClick={() => scrollToReview()}
-            className={cn(buttonClass.primary, "print:hidden")}
-          >
-            <Pencil className="size-4" aria-hidden="true" /> Ubah status
-          </button>
-        )}
+        <dl className="grid grid-cols-2 border-t border-malam/[0.07] bg-krem/30 lg:grid-cols-4">
+          <Fact icon={MapPin} label="Wilayah">
+            {r.regionPath.at(-1) ? shortRegion(r.regionPath.at(-1)?.name ?? "") : "—"}
+            {r.regionPath.length > 1 && (
+              <span className="block truncate text-xs font-normal text-tinta/55">
+                {shortRegion(r.regionPath[0]?.name ?? "")}
+              </span>
+            )}
+          </Fact>
+          <Fact icon={Tags} label="Kategori">
+            {r.categoryPath.at(-1)?.name ?? r.customCategory ?? "Tanpa kategori"}
+            {field && field !== r.categoryPath.at(-1) && (
+              <span className="block truncate text-xs font-normal text-tinta/55">{field.name}</span>
+            )}
+          </Fact>
+          <Fact icon={UserRound} label="Pelapor">
+            {r.reporter.name}
+            <span className="block truncate font-mono text-xs font-normal text-tinta/55">
+              {r.reporter.code}
+            </span>
+          </Fact>
+          <Fact icon={Paperclip} label="Bukti">
+            {r.attachments.length} lampiran
+            <span className="block truncate text-xs font-normal text-tinta/55">
+              {r.distanceM !== null
+                ? `Titik ${Math.round(r.distanceM)} m dari pelapor`
+                : r.location
+                  ? "Titik GPS tercatat"
+                  : "Tanpa titik GPS"}
+            </span>
+          </Fact>
+        </dl>
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
@@ -270,6 +307,103 @@ export function ReportDetailView() {
   );
 }
 
+/**
+ * Where the report is in its review: received, under review, decided. The last decision's note
+ * (what the volunteer sees) is shown under the decision.
+ */
+function DecisionSteps({ report: r }: { report: ReportDetail }) {
+  const decided = r.status !== "submitted";
+  const lastDecision = r.events
+    .filter((e) => e.type === "status_changed")
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  const steps = [
+    { label: "Laporan masuk", detail: dateTime(r.createdAt), state: "done" },
+    {
+      label: "Tinjauan petugas",
+      detail: decided ? "Selesai ditinjau" : "Menunggu keputusan petugas",
+      state: decided ? "done" : "current",
+    },
+    {
+      label: decided ? `Laporan ${STATUS_LABEL[r.status].toLowerCase()}` : "Keputusan",
+      detail: decided
+        ? [
+            r.reviewer?.name ?? lastDecision?.actorName,
+            r.reviewer?.reviewedAt ?? lastDecision?.createdAt,
+          ]
+            .map((v) => (v instanceof Date ? dateTime(v) : v))
+            .filter(Boolean)
+            .join(" · ")
+        : "Belum ada keputusan",
+      state: !decided ? "todo" : r.status === "accepted" ? "accepted" : "rejected",
+    },
+  ] as const;
+  const dot = {
+    done: "bg-malam text-white",
+    current: "bg-emas text-malam ring-4 ring-emas/25",
+    todo: "bg-malam/[0.06] text-tinta/40",
+    accepted: "bg-kelapa text-white",
+    rejected: "bg-ondel text-white",
+  };
+  return (
+    <ol className="mt-4 space-y-3">
+      {steps.map((step, i) => (
+        <li key={step.label} className="relative flex gap-3">
+          {i < steps.length - 1 && (
+            <span
+              className="absolute top-7 bottom-[-0.75rem] left-[13px] w-0.5 bg-malam/10"
+              aria-hidden="true"
+            />
+          )}
+          <span
+            className={cn(
+              "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+              dot[step.state],
+            )}
+          >
+            {step.state === "accepted" ? (
+              <CircleCheck className="size-4" aria-hidden="true" />
+            ) : step.state === "rejected" ? (
+              <CircleX className="size-4" aria-hidden="true" />
+            ) : (
+              i + 1
+            )}
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <p className="text-sm font-bold text-malam">{step.label}</p>
+            <p className="text-xs text-tinta/55">{step.detail}</p>
+            {i === 2 && decided && lastDecision?.body && (
+              <p className="mt-2 rounded-xl rounded-tl-sm bg-krem px-3 py-2 text-sm whitespace-pre-wrap text-tinta/80">
+                {lastDecision.body}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** One key fact in the strip under the report title. */
+function Fact({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-3 border-malam/[0.07] px-6 py-4 not-first:border-l max-lg:[&:nth-child(3)]:border-l-0 max-lg:[&:nth-child(n+3)]:border-t">
+      <Icon className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+      <div className="min-w-0">
+        <dt className="text-xs font-bold text-tinta/55">{label}</dt>
+        <dd className="mt-0.5 truncate font-bold text-malam">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
 function IconInfo({
   icon: Icon,
   label,
@@ -340,13 +474,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
           </dd>
         </div>
       </dl>
-      {report.reviewer && (
-        <p className="mt-4 text-sm text-tinta/65">
-          {report.status === "submitted" ? "Ditinjau" : STATUS_LABEL[report.status]} oleh{" "}
-          <b className="text-malam">{report.reviewer.name}</b>
-          {report.reviewer.reviewedAt && <> · {dateTime(report.reviewer.reviewedAt)}</>}
-        </p>
-      )}
+      <DecisionSteps report={report} />
 
       {!report.canReview ? (
         <p className="mt-4 flex items-start gap-2 text-sm text-tinta/65">

@@ -22,7 +22,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { API_URL } from "@/lib/auth";
-import { dateTime, shortRegion } from "@/lib/format";
+import { dateTime, fileSize, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { STATUS_LABEL } from "./status-badge";
 
@@ -159,7 +159,7 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
         {items.map((a) => {
           const url = API_URL + a.url;
           const imageIndex = images.indexOf(a);
@@ -186,9 +186,15 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
                   className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl bg-krem px-3 text-center ring-1 ring-malam/10 transition hover:bg-krem-2"
                 >
                   <FileText className="size-9 text-malam/60" aria-hidden="true" />
-                  <span className="line-clamp-2 text-xs font-semibold text-malam">{a.name}</span>
+                  <span className="text-[11px] font-bold text-tinta/50 uppercase">
+                    {a.name.split(".").pop()}
+                  </span>
                 </a>
               )}
+              <p className="mt-1.5 truncate text-xs font-semibold text-malam" title={a.name}>
+                {a.name}
+              </p>
+              <p className="text-[11px] text-tinta/50">{fileSize(a.sizeBytes)}</p>
             </li>
           );
         })}
