@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   Flag,
+  ImageOff,
   MapPin,
   MessageSquare,
   UserRound,
@@ -31,6 +32,39 @@ const ReportMap = dynamic(() => import("@/components/map/report-map"), {
     </div>
   ),
 });
+
+/**
+ * Thumbnail of an attachment served by the API. Files of reports migrated from v1
+ * may not be copied yet; show a placeholder instead of a broken image.
+ */
+export function AttachmentImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  const [broken, setBroken] = useState(false);
+  if (broken) {
+    return (
+      <span
+        className={cn(
+          "flex flex-col items-center justify-center gap-1 bg-krem px-2 text-center text-tinta/45",
+          className,
+        )}
+      >
+        <ImageOff className="size-6" aria-hidden="true" />
+        <span className="text-[10px] leading-tight font-semibold">File belum tersedia</span>
+      </span>
+    );
+  }
+  return (
+    // biome-ignore lint/performance/noImgElement: authenticated API file, not a static asset
+    <img src={src} alt={alt} loading="lazy" className={className} onError={() => setBroken(true)} />
+  );
+}
 
 /** Map, address, region path and distance to the reporter. */
 export function LocationCard({ report: r }: { report: ReportDetail }) {
@@ -141,11 +175,9 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
                   className="group block w-full overflow-hidden rounded-2xl ring-1 ring-malam/10"
                   aria-label={`Lihat ${a.name}`}
                 >
-                  {/* biome-ignore lint/performance/noImgElement: authenticated API file, not a static asset */}
-                  <img
+                  <AttachmentImage
                     src={url}
                     alt={a.name}
-                    loading="lazy"
                     className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                 </button>

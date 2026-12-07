@@ -268,6 +268,68 @@ export const reviewReportInput = z
     message: "Tuliskan alasan penolakan (minimal 5 karakter)",
   });
 
+/** GeoJSON geometry as produced by PostGIS ST_AsGeoJSON. */
+export const geometry = z.object({ type: z.string(), coordinates: z.array(z.any()) });
+
+export const regionShape = region.extend({ geometry });
+
+export const mapPointsInput = reportsListInput.pick({
+  status: true,
+  urgency: true,
+  categoryId: true,
+  regionCode: true,
+  days: true,
+});
+
+export const mapPoint = z.object({
+  code: z.string(),
+  title: z.string(),
+  status: z.enum(reportStatuses),
+  urgency: z.enum(reportUrgencies),
+  lat: z.number(),
+  lng: z.number(),
+  /** Colour of the report's category field (bidang/seksi). */
+  color: z.string().nullable(),
+});
+
+export const analysisInput = z.object({
+  days: z.number().int().min(1).max(3660).nullable(),
+  regionCode: regionCode.optional(),
+  granularity: z.enum(["day", "week", "month", "year"]).default("day"),
+});
+
+const named = z.object({ code: z.string(), name: z.string(), count: z.number() });
+
+export const analysis = z.object({
+  scope: z.object({ code: z.string().nullable(), name: z.string() }),
+  total: z.number(),
+  trend: z.object({
+    bucket: z.enum(["day", "week", "month", "year"]),
+    points: z.array(z.object({ start: z.string(), count: z.number() })),
+  }),
+  status: z.object({ submitted: z.number(), accepted: z.number(), rejected: z.number() }),
+  urgency: z.object({ normal: z.number(), high: z.number() }),
+  /** Top-level category (Informasi Awal, Laporan Kejadian, retired v1 roots). */
+  reportType: z.array(named),
+  /** Reporter gender from member profiles; unknown when not filled in. */
+  gender: z.object({ male: z.number(), female: z.number(), unknown: z.number() }),
+  subCategories: z.array(named.extend({ color: z.string().nullable() })),
+  districts: z.array(named),
+  /** Latest weekly AI summary for this scope, if the worker has produced one. */
+  aiSummary: z
+    .object({
+      weekStart: z.string(),
+      weekEnd: z.string(),
+      summary: z.string(),
+      generatedAt: z.date().nullable(),
+    })
+    .nullable(),
+});
+
+export type Analysis = z.infer<typeof analysis>;
+export type RegionShape = z.infer<typeof regionShape>;
+export type MapPoint = z.infer<typeof mapPoint>;
+
 export const notification = z.object({
   id: z.uuid(),
   type: z.string(),
@@ -300,6 +362,8 @@ export const contract = {
   regions: {
     /** Direct children of a region; parentCode null returns provinces. */
     children: oc.input(z.object({ parentCode: regionCode.nullable() })).output(z.array(region)),
+    /** Simplified outlines of a region's children (DKI Jakarta's cities when parentCode is "31"). */
+    shapes: oc.input(z.object({ parentCode: regionCode })).output(z.array(regionShape)),
     /** Administrative regions containing a point, from city down to village. */
     locate: oc
       .input(z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }))
@@ -338,6 +402,9 @@ export const contract = {
 
   admin: {
     dashboard: oc.input(dashboardInput).output(dashboard),
+    analysis: oc.input(analysisInput).output(analysis),
+    /** Reports with a GPS point for the distribution map. */
+    mapPoints: oc.input(mapPointsInput).output(z.array(mapPoint)),
     reports: {
       list: oc.input(reportsListInput).output(reportsList),
       get: oc.input(z.object({ code: z.string() })).output(reportDetail),

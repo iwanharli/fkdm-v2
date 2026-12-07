@@ -1,8 +1,9 @@
 import {
+  ChartColumn,
   FileText,
   LayoutDashboard,
   type LucideIcon,
-  Map as MapIcon,
+  MapPinned,
   Tags,
   Users,
 } from "lucide-react";
@@ -23,7 +24,8 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/reports", label: "Laporan", icon: FileText },
-      { href: "/admin/analysis", label: "Peta & Analisis", icon: MapIcon, soon: true },
+      { href: "/admin/map", label: "Peta Sebaran", icon: MapPinned },
+      { href: "/admin/analysis", label: "Analisis", icon: ChartColumn },
     ],
   },
   {

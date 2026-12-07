@@ -244,6 +244,106 @@
   }
 }
 
+/* ---------- Distribution map markers (same look as the v1 map) ---------- */
+@layer components {
+  .map-cluster {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 3px solid #fff;
+    background: #2563eb;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 6px 16px -4px rgb(37 99 235 / 0.6);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .map-cluster::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 3px solid currentColor;
+    color: #2563eb;
+    animation: map-pulse 2.2s ease-out infinite;
+  }
+  .map-cluster.urgent {
+    background: #dc2626;
+    box-shadow: 0 6px 16px -4px rgb(220 38 38 / 0.65);
+  }
+  .map-cluster.urgent::before {
+    color: #dc2626;
+  }
+  .map-cluster:hover {
+    transform: scale(1.08);
+  }
+  .map-cluster-warn {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: flex;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 2px solid #fff;
+    background: #fbbf24;
+    color: #7c2d12;
+    font-size: 11px;
+  }
+  .map-point {
+    position: relative;
+    display: flex;
+    width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 3px solid #fff;
+    background: var(--marker-color, #64748b);
+    color: #fff;
+    font-size: 11px;
+    box-shadow: 0 4px 10px -2px rgb(11 23 54 / 0.45);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .map-point::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 3px solid var(--marker-color, #64748b);
+    animation: map-pulse 2.2s ease-out infinite;
+  }
+  .map-point.urgent {
+    width: 28px;
+    height: 28px;
+  }
+  .map-point:hover,
+  .map-point.active {
+    transform: scale(1.3);
+    z-index: 1;
+  }
+  .map-point.active {
+    outline: 3px solid #0b1736;
+    outline-offset: 2px;
+  }
+  @keyframes map-pulse {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

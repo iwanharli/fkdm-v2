@@ -3,9 +3,11 @@ import { contract, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { getReport, listReports, reviewReport } from "./admin-reports.ts";
+import { getAnalysis } from "./analysis.ts";
 import type { Session } from "./auth.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
+import { getMapPoints, getRegionShapes } from "./map.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
 import { putReportFile, removeFiles, sniffType } from "./storage.ts";
 
@@ -77,6 +79,8 @@ export const router = os.router({
         )
         .orderBy(asc(schema.regions.name)),
     ),
+
+    shapes: os.regions.shapes.use(authed).handler(({ input }) => getRegionShapes(input.parentCode)),
 
     locate: os.regions.locate.use(authed).handler(async ({ input }) => {
       const point = sql`ST_SetSRID(ST_MakePoint(${input.lng}, ${input.lat}), 4326)`;
@@ -239,6 +243,14 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getDashboard(context.scopeCode, input.days)),
+    analysis: os.admin.analysis
+      .use(authed)
+      .use(staff)
+      .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    mapPoints: os.admin.mapPoints
+      .use(authed)
+      .use(staff)
+      .handler(({ input, context }) => getMapPoints(context.scopeCode, input)),
     reports: {
       list: os.admin.reports.list
         .use(authed)

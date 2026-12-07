@@ -28,9 +28,15 @@ export type Access = { scopeCode: string | null } | { reporterId: string };
 const accessCondition = (access: Access) =>
   "reporterId" in access ? sql`r.reporter_id = ${access.reporterId}` : inScope(access.scopeCode);
 
-export async function listReports(access: Access, input: ListInput) {
+type FilterInput = Pick<ListInput, "q" | "urgency" | "regionCode" | "days" | "categoryId">;
+
+/**
+ * Report filters shared by the list and the map: every filter except status
+ * (the status chips show counts for each status under these filters).
+ * Expects reports as `r` joined to their region as `g`.
+ */
+export function reportFilters(access: Access, input: FilterInput): SQL {
   const q = input.q?.trim();
-  // Every filter except status: the status chips show counts for each status under these filters.
   const filters: SQL[] = [sql`r.deleted_at is null`, accessCondition(access)];
   if (q) {
     filters.push(sql`(
@@ -49,7 +55,11 @@ export async function listReports(access: Access, input: ListInput) {
       ) select id from d
     )`);
   }
-  const where = sql.join(filters, sql` and `);
+  return sql.join(filters, sql` and `);
+}
+
+export async function listReports(access: Access, input: ListInput) {
+  const where = reportFilters(access, input);
   const withStatus = input.status ? sql`${where} and r.status = ${input.status}` : where;
 
   const order =
