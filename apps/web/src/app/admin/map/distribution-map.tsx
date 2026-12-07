@@ -42,7 +42,7 @@ export function DistributionMap() {
   // Region and period are the global top-bar filters: drilling into the map changes them, and
   // choosing a region in the top bar drills the map.
   const filters = useGlobalFilters();
-  const region = filters.region;
+  const region = filters.shownRegion;
   const levels = [5, 8, 13].filter((l) => region.length >= l).map((l) => region.slice(0, l));
   const ancestorShapes = useQueries({
     queries: levels.map((code) => ({

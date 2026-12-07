@@ -2,6 +2,8 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import type { PeriodDays } from "@/lib/periods";
+import { effectiveRegion, staffRegionScope } from "@/lib/region";
+import { useStaff } from "./admin-shell";
 import { PeriodMenu } from "./header-controls";
 import { RegionSelects } from "./region-selects";
 
@@ -19,6 +21,8 @@ type Filters = {
 };
 
 type GlobalFilters = Filters & {
+  /** The region actually applied: the chosen one, kept inside the staff member's scope. */
+  shownRegion: string;
   setRegion: (code: string) => void;
   setPeriod: (days: PeriodDays) => void;
   setRange: (from: string, to: string) => void;
@@ -42,23 +46,27 @@ const Context = createContext<GlobalFilters | null>(null);
 
 export function GlobalFiltersProvider({ children }: { children: ReactNode }) {
   const [filters, setFilters] = useState<Filters>(load);
+  const scope = staffRegionScope(useStaff());
   useEffect(() => sessionStorage.setItem(KEY, JSON.stringify(filters)), [filters]);
 
   const value = useMemo<GlobalFilters>(() => {
     const ranged = !!filters.from || !!filters.to;
+    // A saved choice outside the staff scope (e.g. from another session) falls back to it.
+    const shownRegion = effectiveRegion(filters.region, scope);
     return {
       ...filters,
+      shownRegion,
       setRegion: (region) => setFilters((f) => ({ ...f, region })),
       setPeriod: (days) => setFilters((f) => ({ ...f, days, from: "", to: "" })),
       setRange: (from, to) => setFilters((f) => ({ ...f, from, to })),
       query: {
-        regionCode: filters.region || undefined,
+        regionCode: shownRegion || undefined,
         days: ranged ? null : filters.days,
         from: filters.from || undefined,
         to: filters.to || undefined,
       },
     };
-  }, [filters]);
+  }, [filters, scope]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

@@ -18,7 +18,7 @@ import { ago, nf, shortRegion } from "@/lib/format";
 import type { PeriodDays } from "@/lib/periods";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
-import { activeChips, FILTER_KEYS, LEGACY_GLOBAL_KEYS } from "./filter-chips";
+import { activeChips, FILTER_KEYS, LEGACY_GLOBAL_KEYS, legacyGlobals } from "./filter-chips";
 import { MoreFilters } from "./more-filters";
 import { ReportTable } from "./report-table";
 
@@ -45,11 +45,11 @@ export function ReportsView() {
   // global filters once, then drop them from the URL.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on arrival
   useEffect(() => {
-    if (!LEGACY_GLOBAL_KEYS.some((k) => get(k))) return;
-    const region = get("village") || get("district") || get("city");
-    if (region) filters.setRegion(region);
-    if (get("from") || get("to")) filters.setRange(get("from"), get("to"));
-    else if (get("days")) filters.setPeriod(Number(get("days")) as PeriodDays);
+    const legacy = legacyGlobals(get);
+    if (!legacy) return;
+    if (legacy.region) filters.setRegion(legacy.region);
+    if (legacy.range) filters.setRange(legacy.range.from, legacy.range.to);
+    else if (legacy.days) filters.setPeriod(legacy.days as PeriodDays);
     set(Object.fromEntries(LEGACY_GLOBAL_KEYS.map((k) => [k, ""])));
   }, []);
 

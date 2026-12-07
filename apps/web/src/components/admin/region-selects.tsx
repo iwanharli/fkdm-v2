@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { shortRegion } from "@/lib/format";
+import { effectiveRegion, regionAt, staffRegionScope } from "@/lib/region";
 import { useStaff } from "./admin-shell";
 
 // Code length per level: 31.74 (city), 31.74.02 (district), 31.74.02.1006 (village).
@@ -12,9 +13,6 @@ const LEVELS = [
   { length: 8, label: "Kecamatan", all: "Semua kecamatan", width: "w-60" },
   { length: 13, label: "Kelurahan", all: "Semua kelurahan", width: "w-60" },
 ] as const;
-
-/** The code of `code` at a level's length, or "" when `code` does not go that deep. */
-const at = (code: string, length: number) => (code.length >= length ? code.slice(0, length) : "");
 
 /**
  * City → district → village selects for the page top bar; `value` is the deepest chosen code
@@ -28,11 +26,10 @@ export function RegionSelects({
   value: string;
   onChange: (code: string) => void;
 }) {
-  const me = useStaff();
-  const scope = me.role !== "superadmin" ? (me.regionCode ?? "") : "";
+  const scope = staffRegionScope(useStaff());
   // The scope's own levels are locked; the chosen value can only go deeper.
-  const code = scope && !value.startsWith(scope) ? scope : value || scope;
-  const parents = ["31", at(code, 5), at(code, 8)];
+  const code = effectiveRegion(value, scope);
+  const parents = ["31", regionAt(code, 5), regionAt(code, 8)];
 
   return (
     <>
@@ -43,7 +40,7 @@ export function RegionSelects({
           all={level.all}
           width={level.width}
           parent={parents[i] ?? ""}
-          value={at(code, level.length)}
+          value={regionAt(code, level.length)}
           locked={scope.length >= level.length}
           onChange={(next) => onChange(next || (i > 0 ? (parents[i] ?? "") : ""))}
         />

@@ -60,3 +60,14 @@ export function activeChips({
 
 /** Region and period keys older links put in the URL; they are moved into the global filters. */
 export const LEGACY_GLOBAL_KEYS = ["city", "district", "village", "days", "from", "to"] as const;
+
+/** Region and period an older link carries, or null when it carries none. */
+export function legacyGlobals(get: (k: string) => string) {
+  if (!LEGACY_GLOBAL_KEYS.some((k) => get(k))) return null;
+  const ranged = !!get("from") || !!get("to");
+  return {
+    region: get("village") || get("district") || get("city"),
+    range: ranged ? { from: get("from"), to: get("to") } : null,
+    days: !ranged && get("days") ? Number(get("days")) : null,
+  };
+}
