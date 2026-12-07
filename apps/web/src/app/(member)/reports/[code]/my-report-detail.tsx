@@ -5,11 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CircleCheck, CircleX, Clock } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { dateTime } from "@/components/admin/format";
-import { StatusBadge, UrgentBadge } from "@/components/admin/status-badge";
-import { Attachments, Card, Info, LocationCard, Timeline } from "@/components/report/parts";
+import { Attachments, Info, LocationCard, Timeline } from "@/components/report/parts";
+import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { dateTime } from "@/lib/format";
 
 export function MyReportDetail() {
   const { code } = useParams<{ code: string }>();

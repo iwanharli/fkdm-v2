@@ -1,6 +1,6 @@
 "use client";
 
-import type { CurrentUser } from "@fkdm/shared";
+import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import { LogOut, Menu, PenLine, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -11,9 +11,10 @@ import { FkdmLogo } from "@/components/landing/logo";
 import { KembangKelapa } from "@/components/landing/ornaments";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
-import { authClient } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/format";
+import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
-import { NAV, ROLE_LABEL } from "./nav";
+import { NAV } from "./nav";
 
 type Me = CurrentUser;
 const MeContext = createContext<Me | null>(null);
@@ -25,14 +26,12 @@ export function useStaff(): Me {
   return me;
 }
 
-const STAFF_ROLES = ["admin", "superadmin", "viewer"];
-
 export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const me = useQuery({ ...orpc.me.queryOptions(), retry: false });
   const [open, setOpen] = useState(false);
-  const forbidden = me.data && !STAFF_ROLES.includes(me.data.role);
+  const forbidden = me.data && !isStaff(me.data.role);
 
   useEffect(() => {
     if (me.isError) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -111,14 +110,7 @@ function Sidebar({
   pathname: string;
   onClose?: () => void;
 }) {
-  const router = useRouter();
-  const [leaving, setLeaving] = useState(false);
-
-  async function signOut() {
-    setLeaving(true);
-    await authClient.signOut().catch(() => {});
-    router.replace("/login");
-  }
+  const { signOut, pending: leaving } = useSignOut();
 
   return (
     <div className="relative isolate flex h-full flex-col overflow-hidden bg-malam text-white">

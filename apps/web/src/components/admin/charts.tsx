@@ -2,7 +2,18 @@
 
 import { Inbox } from "lucide-react";
 import { motion } from "motion/react";
-import { nf } from "./format";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { type Bucket, bucketLabel, nf } from "@/lib/format";
 
 export const BAR = "#1c2f63"; // single-series marks: one hue (malam-3)
 
@@ -116,5 +127,112 @@ export function SegmentBar({ segments }: { segments: Segment[] }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+const GRID = "#ece5d6";
+const AXIS_TEXT = "#6b6b7b";
+
+type Trend = { bucket: Bucket; points: { start: string; count: number }[] };
+
+/**
+ * Reports over time, one series: columns (dashboard) or a line with a light wash (analysis).
+ * Tooltip on hover; every value is also in the "Lihat data" table.
+ */
+export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | "area" }) {
+  const total = trend.points.reduce((a, p) => a + p.count, 0);
+  if (!total) return <Empty />;
+  const data = trend.points.map((p) => ({ ...p, label: bucketLabel(p.start, trend.bucket) }));
+
+  const axes = (
+    <>
+      <CartesianGrid vertical={false} stroke={GRID} />
+      <XAxis
+        dataKey="label"
+        tickLine={false}
+        axisLine={{ stroke: GRID }}
+        tick={{ fill: AXIS_TEXT, fontSize: 12 }}
+        interval="preserveStartEnd"
+        minTickGap={16}
+      />
+      <YAxis
+        allowDecimals={false}
+        tickLine={false}
+        axisLine={false}
+        tick={{ fill: AXIS_TEXT, fontSize: 12 }}
+        width={44}
+      />
+      <Tooltip
+        cursor={
+          variant === "bar"
+            ? { fill: "rgba(11,23,54,0.05)" }
+            : { stroke: AXIS_TEXT, strokeWidth: 1 }
+        }
+        content={({ active, payload }) => {
+          const p = payload?.[0]?.payload as (typeof data)[number] | undefined;
+          if (!active || !p) return null;
+          return (
+            <div className="rounded-xl bg-malam px-3 py-2 text-white shadow-lg">
+              <p className="text-lg font-extrabold tabular-nums">{nf.format(p.count)} laporan</p>
+              <p className="text-xs text-white/65">{bucketLabel(p.start, trend.bucket, true)}</p>
+            </div>
+          );
+        }}
+      />
+    </>
+  );
+
+  return (
+    <>
+      <div className={variant === "bar" ? "h-64" : "h-72"}>
+        <ResponsiveContainer width="100%" height="100%">
+          {variant === "bar" ? (
+            <BarChart data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+              {axes}
+              <Bar dataKey="count" fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={24} />
+            </BarChart>
+          ) : (
+            <AreaChart data={data} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
+              {axes}
+              <Area
+                type="monotone"
+                dataKey="count"
+                stroke={BAR}
+                strokeWidth={2}
+                fill={BAR}
+                fillOpacity={0.1}
+                dot={
+                  data.length <= 31 ? { r: 4, fill: BAR, stroke: "#fff", strokeWidth: 2 } : false
+                }
+                activeDot={{ r: 5, fill: BAR, stroke: "#fff", strokeWidth: 2 }}
+              />
+            </AreaChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer font-semibold text-tinta/60 hover:text-malam">
+          Lihat data
+        </summary>
+        <div className="mt-2 max-h-56 overflow-y-auto rounded-xl ring-1 ring-malam/10">
+          <table className="w-full text-left">
+            <thead className="sticky top-0 bg-krem text-xs text-tinta/60">
+              <tr>
+                <th className="px-3 py-2 font-semibold">Periode</th>
+                <th className="px-3 py-2 text-right font-semibold">Laporan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trend.points.map((p) => (
+                <tr key={p.start} className="border-t border-malam/5">
+                  <td className="px-3 py-1.5">{bucketLabel(p.start, trend.bucket, true)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{nf.format(p.count)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
   );
 }

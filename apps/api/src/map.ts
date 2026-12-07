@@ -1,13 +1,9 @@
 // Data for the distribution map: region outlines and report points.
 import { schema } from "@fkdm/db";
 import type { MapPoint, mapPointsInput, RegionShape, z } from "@fkdm/shared";
-import { type SQL, sql } from "drizzle-orm";
-import { reportFilters } from "./admin-reports.ts";
-import { db } from "./db.ts";
-
-async function rows<T>(query: SQL): Promise<T[]> {
-  return (await db.execute(query)) as unknown as T[];
-}
+import { sql } from "drizzle-orm";
+import { reportFilters } from "./reports.ts";
+import { rows } from "./sql.ts";
 
 // Simplification tolerance in degrees per level (~55 m, 30 m, 10 m): small payloads, same look.
 const TOLERANCE: Record<number, number> = { 2: 0.0005, 3: 0.0003, 4: 0.0001 };

@@ -19,10 +19,12 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { dateTime, shortRegion } from "@/components/admin/format";
+import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { API_URL } from "@/lib/auth";
+import { dateTime, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { STATUS_LABEL } from "./status-badge";
 
 const ReportMap = dynamic(() => import("@/components/map/report-map"), {
   ssr: false,
@@ -69,7 +71,7 @@ export function AttachmentImage({
 /** Map, address, region path and distance to the reporter. */
 export function LocationCard({ report: r }: { report: ReportDetail }) {
   return (
-    <Card title="Lokasi" padded={false}>
+    <Card title="Lokasi" flush>
       {r.location ? (
         <div className="h-64 overflow-hidden">
           <ReportMap incident={r.location} reporter={r.reporterLocation} />
@@ -110,25 +112,6 @@ export function LocationCard({ report: r }: { report: ReportDetail }) {
         )}
       </div>
     </Card>
-  );
-}
-
-export function Card({
-  title,
-  children,
-  padded = true,
-}: {
-  title: string;
-  children: React.ReactNode;
-  padded?: boolean;
-}) {
-  return (
-    <section className="overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07] shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)]">
-      <h2 className={cn("font-extrabold text-malam", padded ? "px-6 pt-5" : "px-6 py-5")}>
-        {title}
-      </h2>
-      <div className={padded ? "p-6 pt-4" : ""}>{children}</div>
-    </section>
   );
 }
 
@@ -262,8 +245,6 @@ const EVENT = {
   status_changed: { icon: CircleCheck, label: "Status diubah", tone: "bg-kelapa text-white" },
 } as const;
 
-const STATUS_WORD = { submitted: "menunggu", accepted: "diterima", rejected: "ditolak" } as const;
-
 export function Timeline({ events }: { events: ReportDetail["events"] }) {
   return (
     <ol className="relative space-y-6 before:absolute before:top-2 before:bottom-2 before:left-[17px] before:w-0.5 before:bg-malam/10">
@@ -273,7 +254,7 @@ export function Timeline({ events }: { events: ReportDetail["events"] }) {
         const Icon = e.type === "status_changed" && rejected ? CircleX : meta.icon;
         const label =
           e.type === "status_changed" && e.toStatus
-            ? `Laporan ${STATUS_WORD[e.toStatus]}`
+            ? `Laporan ${STATUS_LABEL[e.toStatus].toLowerCase()}`
             : meta.label;
         return (
           <li key={e.id} className="relative flex gap-4">

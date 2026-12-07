@@ -17,46 +17,28 @@ import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { dateTime, nf, shortRegion } from "@/components/admin/format";
-import { StatusBadge, UrgentBadge } from "@/components/admin/status-badge";
+import { PeriodOptions } from "@/components/admin/period-picker";
 import { AttachmentImage } from "@/components/report/parts";
-import { inputClass, Spinner } from "@/components/ui/form";
+import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { Spinner } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
+import { dateTime, nf, shortRegion } from "@/lib/format";
+import type { PeriodDays } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
 const MapCanvas = dynamic(() => import("./map-canvas"), { ssr: false });
 
-const PERIODS = [
-  { label: "7 hari", value: 7 },
-  { label: "30 hari", value: 30 },
-  { label: "90 hari", value: 90 },
-  { label: "12 bulan", value: 365 },
-  { label: "Semua waktu", value: 0 },
-];
-const STATUSES = [
-  { label: "Semua status", value: "" },
-  { label: "Menunggu", value: "submitted" },
-  { label: "Diterima", value: "accepted" },
-  { label: "Ditolak", value: "rejected" },
-] as const;
-
 const JAKARTA = { code: "31", name: "DKI Jakarta" };
 type Crumb = { code: string; name: string; shape?: RegionShape };
 
-const selectClass = cn(
-  inputClass,
-  "w-auto appearance-none bg-[length:14px] bg-[right_0.6rem_center] bg-no-repeat py-2 pr-8 pl-3 text-sm shadow-lg",
-);
-const chevron = {
-  backgroundImage:
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1736' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-};
+const FILTER_CLASS = "w-auto py-2 pl-3 shadow-lg";
 
 export function DistributionMap() {
   // Breadcrumb: DKI Jakarta › Kota › Kecamatan › Kelurahan (as in v1).
   const [trail, setTrail] = useState<Crumb[]>([JAKARTA]);
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState<PeriodDays>(30);
   const [status, setStatus] = useState("");
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [openCode, setOpenCode] = useState<string | null>(null);
@@ -74,7 +56,7 @@ export function DistributionMap() {
   const points = useQuery({
     ...orpc.admin.mapPoints.queryOptions({
       input: {
-        days: days || null,
+        days,
         status: (status || undefined) as "submitted" | "accepted" | "rejected" | undefined,
         urgency: urgentOnly ? "high" : undefined,
         regionCode: current.code === "31" ? undefined : current.code,
@@ -148,32 +130,26 @@ export function DistributionMap() {
 
       {/* Filters */}
       <div className="absolute top-16 left-14 z-10 flex flex-wrap gap-2 sm:top-4 sm:right-4 sm:left-auto">
-        <select
+        <Select
           aria-label="Periode"
-          className={selectClass}
-          style={chevron}
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value))}
+          className={FILTER_CLASS}
+          value={days ?? ""}
+          onChange={(e) => setDays(e.target.value ? (Number(e.target.value) as PeriodDays) : null)}
         >
-          {PERIODS.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <select
+          <PeriodOptions />
+        </Select>
+        <Select
           aria-label="Status"
-          className={selectClass}
-          style={chevron}
+          className={FILTER_CLASS}
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
-          {STATUSES.map((s) => (
+          {STATUS_FILTERS.map((s) => (
             <option key={s.value} value={s.value}>
-              {s.label}
+              {s.value ? s.label : "Semua status"}
             </option>
           ))}
-        </select>
+        </Select>
         <button
           type="button"
           aria-pressed={urgentOnly}

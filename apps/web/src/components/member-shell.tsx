@@ -1,16 +1,16 @@
 "use client";
 
-import type { CurrentUser } from "@fkdm/shared";
+import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, FileText, LayoutDashboard, LogOut, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect } from "react";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
-import { authClient } from "@/lib/auth";
+import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 
 const MeContext = createContext<CurrentUser | null>(null);
@@ -21,8 +21,6 @@ export function useMe(): CurrentUser {
   if (!me) throw new Error("useMe must be used inside MemberShell");
   return me;
 }
-
-const STAFF = ["admin", "superadmin", "viewer"];
 
 const LINKS = [
   { href: "/reports", label: "Laporan saya", icon: FileText },
@@ -45,7 +43,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
     enabled: !!me.data,
     refetchInterval: 60_000,
   });
-  const [leaving, setLeaving] = useState(false);
+  const { signOut, pending: leaving } = useSignOut();
 
   useEffect(() => {
     if (me.isError) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -63,12 +61,6 @@ export function MemberShell({ children }: { children: ReactNode }) {
   const badge = unread.data?.count ?? 0;
   // The report form has its own sticky actions at the bottom; hide the tabs there.
   const showTabs = pathname !== "/reports/new";
-
-  async function signOut() {
-    setLeaving(true);
-    await authClient.signOut().catch(() => {});
-    router.replace("/login");
-  }
 
   return (
     <MeContext.Provider value={user}>
@@ -105,7 +97,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
             </nav>
 
             <div className="ml-auto flex items-center gap-2">
-              {STAFF.includes(user.role) && (
+              {isStaff(user.role) && (
                 <Link
                   href="/admin"
                   className="hidden items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/80 hover:text-white sm:inline-flex"

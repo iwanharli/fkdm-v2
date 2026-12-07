@@ -2,10 +2,10 @@
 
 import { CircleCheck, KeyRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { ROLE_LABEL } from "@/components/admin/nav";
 import { useMe } from "@/components/member-shell";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { authClient } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/format";
 
 export function ProfileView() {
   const me = useMe();

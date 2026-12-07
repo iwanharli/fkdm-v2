@@ -1,21 +1,33 @@
-import type { ReportStatus } from "@fkdm/shared";
+import { type ReportStatus, reportStatuses } from "@fkdm/shared";
 import { CircleCheck, CircleX, Clock, Siren } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+export const STATUS_LABEL: Record<ReportStatus, string> = {
+  submitted: "Menunggu",
+  accepted: "Diterima",
+  rejected: "Ditolak",
+};
+
+/** Status filter options: everything, then each status. */
+export const STATUS_FILTERS = [
+  { label: "Semua", value: "" },
+  ...reportStatuses.map((s) => ({ label: STATUS_LABEL[s], value: s })),
+] as const;
 
 // Status is never shown by colour alone: every badge has an icon and a label.
 const STATUS = {
   submitted: {
-    label: "Menunggu",
+    label: STATUS_LABEL.submitted,
     icon: Clock,
     className: "bg-emas/15 text-[#8a5a00] ring-emas/30",
   },
   accepted: {
-    label: "Diterima",
+    label: STATUS_LABEL.accepted,
     icon: CircleCheck,
     className: "bg-kelapa/12 text-[#1d6b4c] ring-kelapa/25",
   },
   rejected: {
-    label: "Ditolak",
+    label: STATUS_LABEL.rejected,
     icon: CircleX,
     className: "bg-ondel/10 text-ondel-2 ring-ondel/20",
   },

@@ -42,10 +42,3 @@ export const NAV: { title: string; items: NavItem[] }[] = [
     ],
   },
 ];
-
-export const ROLE_LABEL: Record<string, string> = {
-  member: "Relawan",
-  admin: "Admin",
-  superadmin: "Superadmin",
-  viewer: "Pemantau",
-};

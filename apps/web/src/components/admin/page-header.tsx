@@ -1,5 +1,6 @@
 import { MapPin } from "lucide-react";
 import type { ReactNode } from "react";
+import { shortRegion } from "@/lib/format";
 
 export function PageHeader({
   eyebrow,
@@ -24,7 +25,7 @@ export function PageHeader({
         {scope && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-tinta/70 ring-1 ring-malam/10">
             <MapPin className="size-3.5 text-ondel" aria-hidden="true" />
-            Wilayah: {scope}
+            Wilayah: {shortRegion(scope)}
           </p>
         )}
       </div>

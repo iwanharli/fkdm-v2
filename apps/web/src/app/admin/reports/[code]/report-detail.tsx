@@ -7,11 +7,12 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { dateTime } from "@/components/admin/format";
-import { StatusBadge, UrgentBadge } from "@/components/admin/status-badge";
-import { Attachments, Card, Info, LocationCard, Timeline } from "@/components/report/parts";
+import { Attachments, Info, LocationCard, Timeline } from "@/components/report/parts";
+import { STATUS_LABEL, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { Card } from "@/components/ui/card";
 import { Spinner, Textarea } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { dateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function ReportDetailView() {
@@ -204,12 +205,8 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
         <p className="text-xs font-bold tracking-[0.25em] text-emas uppercase">Tinjauan</p>
         {report.reviewer && (
           <p className="mt-3 text-sm text-white/75">
-            {report.status === "accepted"
-              ? "Diterima"
-              : report.status === "rejected"
-                ? "Ditolak"
-                : "Ditinjau"}{" "}
-            oleh <b className="text-white">{report.reviewer.name}</b>
+            {report.status === "submitted" ? "Ditinjau" : STATUS_LABEL[report.status]} oleh{" "}
+            <b className="text-white">{report.reviewer.name}</b>
             {report.reviewer.reviewedAt && <> · {dateTime(report.reviewer.reviewedAt)}</>}
           </p>
         )}

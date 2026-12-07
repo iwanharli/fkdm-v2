@@ -1,15 +1,9 @@
 // Aggregates for the analysis page. Same scope and filters as the report list.
 import { schema } from "@fkdm/db";
 import type { Analysis, analysisInput, z } from "@fkdm/shared";
-import { eq, type SQL, sql } from "drizzle-orm";
-import { reportFilters } from "./admin-reports.ts";
-import { db } from "./db.ts";
-
-const TZ = "Asia/Jakarta";
-
-async function rows<T>(query: SQL): Promise<T[]> {
-  return (await db.execute(query)) as unknown as T[];
-}
+import { sql } from "drizzle-orm";
+import { reportFilters } from "./reports.ts";
+import { rows, scopeLabel, trendPoints } from "./sql.ts";
 
 export async function getAnalysis(
   scopeCode: string | null,
@@ -18,26 +12,9 @@ export async function getAnalysis(
   const where = reportFilters({ scopeCode }, { days: input.days, regionCode: input.regionCode });
   const base = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code where ${where}`;
 
-  const bucket = input.granularity;
-  const unit = sql.raw(`'${bucket}'`);
-  const step = sql.raw(`'1 ${bucket}'`);
-  const local = (col: SQL) => sql`(${col} at time zone ${TZ})`;
-
-  const [points, [summary], reportType, [gender], subCategories, districts, [ai]] =
+  const [points, [summary], reportType, [gender], subCategories, districts, [ai], scope] =
     await Promise.all([
-      rows<{ start: string; count: number }>(sql`
-      with base as (${base}),
-      bounds as (
-        select
-          date_trunc(${unit}, ${input.days ? sql`${local(sql`now()`)} - make_interval(days => ${input.days - 1})` : sql`coalesce((select min(${local(sql`created_at`)}) from base), ${local(sql`now()`)})`}) as first,
-          date_trunc(${unit}, ${local(sql`now()`)}) as last
-      ),
-      counts as (select date_trunc(${unit}, ${local(sql`created_at`)}) as start, count(*)::int as count from base group by 1)
-      select to_char(s.start, 'YYYY-MM-DD') as start, coalesce(c.count, 0)::int as count
-      from bounds, generate_series(bounds.first, bounds.last, ${step}::interval) as s(start)
-      left join counts c on c.start = s.start
-      order by s.start
-    `),
+      trendPoints(base, input.granularity, input.days),
       rows<{
         total: number;
         submitted: number;
@@ -90,23 +67,14 @@ export async function getAnalysis(
       where status = 'ready' and summary is not null and region_code is not distinct from ${scopeCode}
       order by week_start desc limit 1
     `),
+      scopeLabel(input.regionCode ?? scopeCode),
     ]);
-
-  let scopeName = "Seluruh Jakarta";
-  const shownCode = input.regionCode ?? scopeCode;
-  if (shownCode) {
-    const [region] = await db
-      .select({ name: schema.regions.name })
-      .from(schema.regions)
-      .where(eq(schema.regions.code, shownCode));
-    scopeName = region?.name.replace("Kota Administrasi ", "") ?? shownCode;
-  }
 
   const s = summary ?? { total: 0, submitted: 0, accepted: 0, rejected: 0, normal: 0, high: 0 };
   return {
-    scope: { code: shownCode, name: scopeName },
+    scope,
     total: s.total,
-    trend: { bucket, points },
+    trend: { bucket: input.granularity, points },
     status: { submitted: s.submitted, accepted: s.accepted, rejected: s.rejected },
     urgency: { normal: s.normal, high: s.high },
     reportType,

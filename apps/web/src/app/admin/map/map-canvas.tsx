@@ -12,6 +12,7 @@ import MapView, {
 } from "react-map-gl/maplibre";
 import Supercluster, { type ClusterProperties } from "supercluster";
 import { MAP_STYLE } from "@/components/map/base";
+import { shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // Same colours as the v1 map: cities blue, districts green, villages red.
@@ -258,7 +259,7 @@ export default function MapCanvas({
           className="pointer-events-none absolute z-10 rounded-lg bg-malam/90 px-2.5 py-1 text-xs font-semibold text-white shadow-lg"
           style={{ left: hover.x + 14, top: hover.y + 14 }}
         >
-          {hover.name.replace("Kota Administrasi ", "").replace("Kabupaten Administrasi ", "Kab. ")}
+          {shortRegion(hover.name)}
         </div>
       )}
     </div>

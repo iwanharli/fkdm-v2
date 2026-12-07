@@ -5,19 +5,12 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FilePlus2, Paperclip } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ago, nf, shortRegion } from "@/components/admin/format";
-import { StatusBadge, UrgentBadge } from "@/components/admin/status-badge";
 import { useMe } from "@/components/member-shell";
+import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { ago, nf, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-const TABS = [
-  { label: "Semua", value: "" },
-  { label: "Menunggu", value: "submitted" },
-  { label: "Diterima", value: "accepted" },
-  { label: "Ditolak", value: "rejected" },
-] as const;
 
 export function MyReports() {
   const me = useMe();
@@ -68,7 +61,7 @@ export function MyReports() {
       </div>
 
       <div className="-mx-1 mb-5 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        {TABS.map((t) => {
+        {STATUS_FILTERS.map((t) => {
           const selected = status === t.value;
           const n = !counts
             ? null

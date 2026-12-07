@@ -17,6 +17,17 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
 - Nilai enum hanya didefinisikan di `packages/shared/src/enums.ts`.
 - Perubahan skema: ubah `packages/db/src/schema`, lalu `pnpm db:generate` dan `pnpm db:migrate`. Jangan edit migrasi yang sudah dijalankan.
 
+## Struktur kode
+
+- API (`apps/api/src`): `router.ts` hanya menyambungkan kontrak ke fungsi. Logika per domain di
+  `reports.ts` (buat/daftar/detail/tinjau, akses petugas vs pelapor, `reportFilters`), `dashboard.ts`,
+  `analysis.ts`, `map.ts`, `notifications.ts`. Helper SQL (`rows`, `trendPoints`, `scopeLabel`) di `sql.ts`.
+- Peran: `staffRoles`/`isStaff` di `@fkdm/shared`; cakupan wilayah petugas lewat `staffScope` (`reports.ts`).
+- Web bersama: `lib/format.ts` (tanggal, angka, `shortRegion`, label tren, `ROLE_LABEL`), `lib/periods.ts`,
+  `lib/use-sign-out.ts`; `components/ui` (`Card`, `Select`, form), `components/report` (badge status +
+  `STATUS_LABEL`, bagian detail laporan), `components/admin` (shell, grafik, `PeriodPicker`), `components/map`.
+- Nama wilayah dari API selalu nama lengkap; pendekkan di web dengan `shortRegion`.
+
 ## Git
 
 - JANGAN tambahkan baris `Co-Authored-By`, `Claude-Session`, atau

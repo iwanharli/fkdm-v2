@@ -6,45 +6,32 @@ import { CircleCheck, CircleX, Clock, FileText, Siren } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStaff } from "@/components/admin/admin-shell";
-import { Empty, RankedBars } from "@/components/admin/charts";
+import { Empty, RankedBars, TrendChart } from "@/components/admin/charts";
 import { PageHeader } from "@/components/admin/page-header";
-import { StatusBadge, UrgentBadge } from "@/components/admin/status-badge";
+import { PeriodPicker } from "@/components/admin/period-picker";
+import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { ago, BUCKET_TEXT, nf, shortRegion } from "@/lib/format";
+import type { PeriodDays } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
-const PERIODS = [
-  { label: "7 hari", days: 7 },
-  { label: "30 hari", days: 30 },
-  { label: "90 hari", days: 90 },
-  { label: "12 bulan", days: 365 },
-  { label: "Semua", days: null },
-] as const;
-
-const BAR = "#1c2f63"; // single-series marks: one hue (malam-3)
-const GRID = "#ece5d6";
-const AXIS_TEXT = "#6b6b7b";
-
-const nf = new Intl.NumberFormat("id-ID");
+const MotionLink = motion.create(Link);
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 4
-    ? "Selamat malam"
-    : h < 11
-      ? "Selamat pagi"
-      : h < 15
-        ? "Selamat siang"
-        : h < 19
-          ? "Selamat sore"
-          : "Selamat malam";
+  if (h < 4) return "Selamat malam";
+  if (h < 11) return "Selamat pagi";
+  if (h < 15) return "Selamat siang";
+  if (h < 19) return "Selamat sore";
+  return "Selamat malam";
 }
 
 export function DashboardView() {
   const me = useStaff();
-  const [days, setDays] = useState<number | null>(30);
+  const [days, setDays] = useState<PeriodDays>(30);
   const query = useQuery({
     ...orpc.admin.dashboard.queryOptions({ input: { days } }),
     placeholderData: keepPreviousData,
@@ -57,27 +44,7 @@ export function DashboardView() {
         eyebrow={`${greeting()}, ${me.name.split(" ")[0]}`}
         title="Ringkasan laporan"
         scope={data?.scope.name}
-        actions={
-          <fieldset className="-mx-1 flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-full bg-white p-1 ring-1 ring-malam/10 [scrollbar-width:none]">
-            <legend className="sr-only">Periode</legend>
-            {PERIODS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => setDays(p.days)}
-                aria-pressed={days === p.days}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition",
-                  days === p.days
-                    ? "bg-malam text-white"
-                    : "text-tinta/65 hover:bg-malam/5 hover:text-malam",
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </fieldset>
-        }
+        actions={<PeriodPicker value={days} onChange={setDays} />}
       />
 
       {!data ? (
@@ -97,13 +64,16 @@ export function DashboardView() {
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
               title="Laporan masuk"
-              subtitle={bucketText(data.trend.bucket)}
+              subtitle={BUCKET_TEXT[data.trend.bucket]}
               className="xl:col-span-2"
             >
-              <TrendChart trend={data.trend} />
+              <TrendChart trend={data.trend} variant="bar" />
             </Card>
             <Card title="Per wilayah" subtitle="Kota/kabupaten administrasi">
-              <RankedBars rows={data.byCity} empty={data.totals.total === 0} />
+              <RankedBars
+                rows={data.byCity.map((c) => ({ ...c, name: shortRegion(c.name) }))}
+                empty={data.totals.total === 0}
+              />
             </Card>
           </div>
           <div className="grid gap-6 xl:grid-cols-2">
@@ -117,35 +87,6 @@ export function DashboardView() {
         </div>
       )}
     </>
-  );
-}
-
-function bucketText(bucket: Dashboard["trend"]["bucket"]) {
-  return bucket === "day" ? "Per hari" : bucket === "week" ? "Per minggu" : "Per bulan";
-}
-
-function Card({
-  title,
-  subtitle,
-  children,
-  className,
-}: {
-  title: string;
-  subtitle?: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={cn(
-        "rounded-3xl bg-white p-6 ring-1 ring-malam/[0.07] shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)]",
-        className,
-      )}
-    >
-      <h2 className="font-extrabold text-malam">{title}</h2>
-      {subtitle && <p className="text-xs text-tinta/55">{subtitle}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
   );
 }
 
@@ -181,14 +122,15 @@ const TILES = [
   },
 ] as const;
 
-function KpiTiles({ totals, days }: { totals: Dashboard["totals"]; days: number | null }) {
+/** Each tile opens the report list filtered the same way, for the same period. */
+function KpiTiles({ totals, days }: { totals: Dashboard["totals"]; days: PeriodDays }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
       {TILES.map((t, i) => {
         const Icon = t.icon;
         const query = [t.filter, days ? `days=${days}` : ""].filter(Boolean).join("&");
         return (
-          <motion.a
+          <MotionLink
             key={t.key}
             href={`/admin/reports${query ? `?${query}` : ""}`}
             initial={{ opacity: 0, y: 16 }}
@@ -208,105 +150,11 @@ function KpiTiles({ totals, days }: { totals: Dashboard["totals"]; days: number 
               {nf.format(totals[t.key])}
             </p>
             <p className="mt-1 text-sm text-tinta/60">{t.label}</p>
-          </motion.a>
+          </MotionLink>
         );
       })}
     </div>
   );
-}
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-
-function bucketLabel(start: string, bucket: Dashboard["trend"]["bucket"], long = false) {
-  const [y, m, d] = start.split("-").map(Number) as [number, number, number];
-  const month = MONTHS[m - 1];
-  if (bucket === "month") return long ? `${month} ${y}` : `${month} ${String(y).slice(2)}`;
-  if (bucket === "week") return long ? `Minggu mulai ${d} ${month} ${y}` : `${d} ${month}`;
-  return long ? `${d} ${month} ${y}` : `${d} ${month}`;
-}
-
-function TrendChart({ trend }: { trend: Dashboard["trend"] }) {
-  const total = trend.points.reduce((a, p) => a + p.count, 0);
-  if (!total) return <Empty />;
-  const data = trend.points.map((p) => ({ ...p, label: bucketLabel(p.start, trend.bucket) }));
-  return (
-    <>
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={GRID} />
-            <XAxis
-              dataKey="label"
-              tickLine={false}
-              axisLine={{ stroke: GRID }}
-              tick={{ fill: AXIS_TEXT, fontSize: 12 }}
-              interval="preserveStartEnd"
-              minTickGap={16}
-            />
-            <YAxis
-              allowDecimals={false}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: AXIS_TEXT, fontSize: 12 }}
-              width={44}
-            />
-            <Tooltip
-              cursor={{ fill: "rgba(11,23,54,0.05)" }}
-              content={({ active, payload }) => {
-                const p = payload?.[0]?.payload as (typeof data)[number] | undefined;
-                if (!active || !p) return null;
-                return (
-                  <div className="rounded-xl bg-malam px-3 py-2 text-white shadow-lg">
-                    <p className="text-lg font-extrabold tabular-nums">
-                      {nf.format(p.count)} laporan
-                    </p>
-                    <p className="text-xs text-white/65">
-                      {bucketLabel(p.start, trend.bucket, true)}
-                    </p>
-                  </div>
-                );
-              }}
-            />
-            <Bar dataKey="count" fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={24} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-semibold text-tinta/60 hover:text-malam">
-          Lihat data
-        </summary>
-        <div className="mt-2 max-h-56 overflow-y-auto rounded-xl ring-1 ring-malam/10">
-          <table className="w-full text-left">
-            <thead className="sticky top-0 bg-krem text-xs text-tinta/60">
-              <tr>
-                <th className="px-3 py-2 font-semibold">Periode</th>
-                <th className="px-3 py-2 text-right font-semibold">Laporan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {trend.points.map((p) => (
-                <tr key={p.start} className="border-t border-malam/5">
-                  <td className="px-3 py-1.5">{bucketLabel(p.start, trend.bucket, true)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{nf.format(p.count)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </>
-  );
-}
-
-const rtf = new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" });
-function ago(date: Date) {
-  const minutes = Math.round((date.getTime() - Date.now()) / 60_000);
-  if (Math.abs(minutes) < 60) return rtf.format(minutes, "minute");
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return rtf.format(hours, "hour");
-  const daysAgo = Math.round(hours / 24);
-  if (Math.abs(daysAgo) < 30) return rtf.format(daysAgo, "day");
-  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function LatestList({ reports }: { reports: Dashboard["latest"] }) {
@@ -326,7 +174,7 @@ function LatestList({ reports }: { reports: Dashboard["latest"] }) {
             </div>
             <p className="mt-2 line-clamp-1 font-bold text-malam">{r.title}</p>
             <p className="mt-0.5 line-clamp-1 text-xs text-tinta/55">
-              {[r.categoryName, r.regionName.replace("Kota Administrasi ", ""), r.reporterName]
+              {[r.categoryName, shortRegion(r.regionName), r.reporterName]
                 .filter(Boolean)
                 .join(" · ")}{" "}
               · {ago(r.createdAt)}

@@ -1,0 +1,48 @@
+const rtf = new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" });
+
+/** "2 jam yang lalu", or a date for anything older than a month. */
+export function ago(date: Date): string {
+  const minutes = Math.round((date.getTime() - Date.now()) / 60_000);
+  if (Math.abs(minutes) < 60) return rtf.format(minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return rtf.format(hours, "hour");
+  const days = Math.round(hours / 24);
+  if (Math.abs(days) < 30) return rtf.format(days, "day");
+  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export const dateTime = (d: Date) =>
+  d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+
+export const shortRegion = (name: string) =>
+  name.replace("Kota Administrasi ", "").replace("Kabupaten Administrasi ", "Kab. ");
+
+export const nf = new Intl.NumberFormat("id-ID");
+
+export type Bucket = "day" | "week" | "month" | "year";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+/** Axis label (short) or tooltip/table label (long) for a trend bucket starting on `start` (YYYY-MM-DD). */
+export function bucketLabel(start: string, bucket: Bucket, long = false): string {
+  const [y, m, d] = start.split("-").map(Number) as [number, number, number];
+  const month = MONTHS[m - 1];
+  if (bucket === "year") return String(y);
+  if (bucket === "month") return long ? `${month} ${y}` : `${month} ${String(y).slice(2)}`;
+  if (bucket === "week") return long ? `Minggu mulai ${d} ${month} ${y}` : `${d} ${month}`;
+  return long ? `${d} ${month} ${y}` : `${d} ${month}`;
+}
+
+export const BUCKET_TEXT: Record<Bucket, string> = {
+  day: "Per hari",
+  week: "Per minggu",
+  month: "Per bulan",
+  year: "Per tahun",
+};
+
+export const ROLE_LABEL: Record<string, string> = {
+  member: "Relawan",
+  admin: "Admin",
+  superadmin: "Superadmin",
+  viewer: "Pemantau",
+};

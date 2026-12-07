@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { shortRegion } from "@/lib/format";
 import type { ReportForm } from "./form-schema";
 
 const LocationMap = dynamic(() => import("./location-map"), {
@@ -204,7 +205,7 @@ export function LocationStep() {
         <div className="grid gap-3 sm:grid-cols-3">
           <RegionField
             label="Kota/Kabupaten"
-            value={shortCity(area?.city?.name)}
+            value={area?.city ? shortRegion(area.city.name) : undefined}
             loading={!!location && region.isPending}
           />
           <RegionField
@@ -245,9 +246,6 @@ export function LocationStep() {
     </div>
   );
 }
-
-const shortCity = (name?: string) =>
-  name?.replace("Kota Administrasi ", "").replace("Kabupaten Administrasi ", "Kab. ");
 
 function RegionField({
   label,

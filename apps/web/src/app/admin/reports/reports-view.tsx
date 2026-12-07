@@ -6,42 +6,22 @@ import { ChevronLeft, ChevronRight, Inbox, Paperclip, Search, X } from "lucide-r
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ago, nf, shortRegion } from "@/components/admin/format";
 import { PageHeader } from "@/components/admin/page-header";
-import { StatusBadge, UrgentBadge } from "@/components/admin/status-badge";
+import { PeriodOptions } from "@/components/admin/period-picker";
+import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { inputClass, Spinner } from "@/components/ui/form";
+import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
+import { ago, nf, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const PERIODS = [
-  { label: "Semua waktu", value: "" },
-  { label: "7 hari", value: "7" },
-  { label: "30 hari", value: "30" },
-  { label: "90 hari", value: "90" },
-  { label: "12 bulan", value: "365" },
-];
 const SORTS: { label: string; value: (typeof reportSorts)[number] }[] = [
   { label: "Terbaru", value: "newest" },
   { label: "Terlama", value: "oldest" },
   { label: "Mendesak dulu", value: "urgent" },
 ];
-const STATUS_TABS = [
-  { label: "Semua", value: "" },
-  { label: "Menunggu", value: "submitted" },
-  { label: "Diterima", value: "accepted" },
-  { label: "Ditolak", value: "rejected" },
-] as const;
 
 const PAGE_SIZE = 20;
-
-const selectClass = cn(
-  inputClass,
-  "appearance-none bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat py-2.5 pr-9 text-sm",
-);
-const chevron = {
-  backgroundImage:
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1736' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-};
 
 /** Filters live in the URL so a filtered list can be shared or bookmarked. */
 function useFilters() {
@@ -134,7 +114,7 @@ export function ReportsView() {
 
       {/* Status tabs */}
       <div className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        {STATUS_TABS.map((t) => {
+        {STATUS_FILTERS.map((t) => {
           const selected = get("status") === t.value;
           const n = countFor(t.value);
           return (
@@ -182,11 +162,9 @@ export function ReportsView() {
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>
-        <label className="flex-[1_1_11rem]">
-          <span className="sr-only">Kategori</span>
-          <select
-            className={selectClass}
-            style={chevron}
+        <div className="flex-[1_1_11rem]">
+          <Select
+            aria-label="Kategori"
             value={get("category")}
             onChange={(e) => set({ category: e.target.value })}
           >
@@ -201,13 +179,11 @@ export function ReportsView() {
                 ))}
               </optgroup>
             ))}
-          </select>
-        </label>
-        <label className="flex-[1_1_11rem]">
-          <span className="sr-only">Kota</span>
-          <select
-            className={selectClass}
-            style={chevron}
+          </Select>
+        </div>
+        <div className="flex-[1_1_11rem]">
+          <Select
+            aria-label="Kota"
             value={get("city")}
             onChange={(e) => set({ city: e.target.value, district: "" })}
           >
@@ -217,13 +193,11 @@ export function ReportsView() {
                 {shortRegion(c.name)}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex-[1_1_11rem]">
-          <span className="sr-only">Kecamatan</span>
-          <select
-            className={selectClass}
-            style={chevron}
+          </Select>
+        </div>
+        <div className="flex-[1_1_11rem]">
+          <Select
+            aria-label="Kecamatan"
             value={get("district")}
             disabled={!get("city")}
             onChange={(e) => set({ district: e.target.value })}
@@ -234,23 +208,17 @@ export function ReportsView() {
                 {d.name}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex-[1_1_11rem]">
-          <span className="sr-only">Periode</span>
-          <select
-            className={selectClass}
-            style={chevron}
+          </Select>
+        </div>
+        <div className="flex-[1_1_11rem]">
+          <Select
+            aria-label="Periode"
             value={get("days")}
             onChange={(e) => set({ days: e.target.value })}
           >
-            {PERIODS.map((p) => (
-              <option key={p.label} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            <PeriodOptions />
+          </Select>
+        </div>
         <div className="flex items-center gap-2">
           <label className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-malam ring-1 ring-malam/15 select-none has-[:checked]:bg-ondel has-[:checked]:text-white has-[:checked]:ring-ondel">
             <input
@@ -303,11 +271,11 @@ export function ReportsView() {
             </button>
           )}
         </p>
-        <label className="flex items-center gap-2 text-tinta/60">
+        <label htmlFor="sort" className="flex items-center gap-2 text-tinta/60">
           Urutkan
-          <select
-            className={cn(selectClass, "w-auto py-2")}
-            style={chevron}
+          <Select
+            id="sort"
+            className="w-auto py-2"
             value={get("sort") || "newest"}
             onChange={(e) => set({ sort: e.target.value === "newest" ? "" : e.target.value })}
           >
@@ -316,7 +284,7 @@ export function ReportsView() {
                 {s.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
 

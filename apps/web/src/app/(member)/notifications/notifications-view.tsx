@@ -4,9 +4,9 @@ import type { Notification } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, CheckCheck, CircleCheck, CircleX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { ago } from "@/components/admin/format";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 function iconFor(n: Notification) {

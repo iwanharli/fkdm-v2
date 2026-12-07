@@ -1,22 +1,23 @@
-// Staff report list, detail and review. Every query is limited to the staff member's region.
+// Reports: create, list, detail and review. Staff see their region; reporters see their own reports.
 import { schema } from "@fkdm/db";
 import type {
+  createReportInput,
   ReportDetail,
   ReportListItem,
   reportsListInput,
   reviewReportInput,
   z,
 } from "@fkdm/shared";
+import { isStaff } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
-import { and, eq, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
+import { rows } from "./sql.ts";
+import { putReportFile, removeFiles, sniffType } from "./storage.ts";
 
 type ListInput = z.output<typeof reportsListInput>;
 type ReviewInput = z.output<typeof reviewReportInput>;
-
-async function rows<T>(query: SQL): Promise<T[]> {
-  return (await db.execute(query)) as unknown as T[];
-}
+type CreateInput = z.output<typeof createReportInput>;
 
 /** SQL condition: region path `g.path` lies inside the staff member's scope. */
 const inScope = (scopeCode: string | null) =>
@@ -24,6 +25,10 @@ const inScope = (scopeCode: string | null) =>
 
 /** Who is looking: staff limited to a region, or a reporter limited to their own reports. */
 export type Access = { scopeCode: string | null } | { reporterId: string };
+
+/** Region a staff member may see: superadmins everything, others their own region (everything if unset). */
+export const staffScope = (user: { role: string; regionCode?: string | null }): string | null =>
+  user.role === "superadmin" ? null : (user.regionCode ?? null);
 
 const accessCondition = (access: Access) =>
   "reporterId" in access ? sql`r.reporter_id = ${access.reporterId}` : inScope(access.scopeCode);
@@ -290,15 +295,122 @@ export async function canOpenAttachment(
   attachmentId: string,
   user: { id: string; role: string; regionCode?: string | null },
 ): Promise<{ storageKey: string; mimeType: string; name: string } | null> {
-  const staffScope = user.role === "superadmin" ? null : (user.regionCode ?? null);
-  const isStaff = ["admin", "superadmin", "viewer"].includes(user.role);
+  const staff = isStaff(user.role);
   const [found] = await rows<{ storageKey: string; mimeType: string; name: string }>(sql`
     select a.storage_key as "storageKey", a.mime_type as "mimeType", a.original_name as name
     from ${schema.reportAttachments} a
     join ${schema.reports} r on r.id = a.report_id
     join ${schema.regions} g on g.code = r.region_code
     where a.id = ${attachmentId}
-      and (r.reporter_id = ${user.id} ${isStaff ? sql`or ${inScope(staffScope)}` : sql``})
+      and (r.reporter_id = ${user.id} ${staff ? sql`or ${inScope(staffScope(user))}` : sql``})
   `);
   return found ?? null;
+}
+
+/** Saves a volunteer's report with its timeline entry and attachments (files removed on failure). */
+export async function createReport(
+  input: CreateInput,
+  reporterId: string,
+): Promise<{ code: string }> {
+  const [category] = await db
+    .select({ id: schema.categories.id })
+    .from(schema.categories)
+    .where(and(eq(schema.categories.id, input.categoryId), eq(schema.categories.isActive, true)));
+  if (!category) throw new ORPCError("BAD_REQUEST", { message: "Kategori tidak ditemukan" });
+  const [child] = await db
+    .select({ id: schema.categories.id })
+    .from(schema.categories)
+    .where(and(eq(schema.categories.parentId, category.id), eq(schema.categories.isActive, true)))
+    .limit(1);
+  if (child)
+    throw new ORPCError("BAD_REQUEST", { message: "Pilih sub-kategori yang paling spesifik" });
+
+  // The schema already enforced GPS accuracy, freshness and the 50 m rule.
+  const { location, reporterLocation } = input;
+  if (!location || !reporterLocation)
+    throw new ORPCError("BAD_REQUEST", { message: "Lokasi wajib diisi" });
+
+  // Region comes from the incident point, never from the client: the deepest region containing it.
+  const point = sql`ST_SetSRID(ST_MakePoint(${location.lng}, ${location.lat}), 4326)`;
+  const [region] = await db
+    .select({ code: schema.regions.code })
+    .from(schema.regions)
+    .where(
+      and(
+        sql`${schema.regions.level} >= 2`,
+        sql`ST_Contains(${schema.regions.boundary}, ${point})`,
+      ),
+    )
+    .orderBy(desc(schema.regions.level))
+    .limit(1);
+  if (!region)
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Titik kejadian berada di luar wilayah Jakarta",
+    });
+
+  // Check every file's real content before writing anything.
+  const files = await Promise.all(
+    input.attachments.map(async (file) => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const mimeType = sniffType(bytes);
+      if (!mimeType) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: `File "${file.name}" bukan foto atau PDF yang valid`,
+        });
+      }
+      return { bytes, mimeType, name: file.name.slice(0, 200) };
+    }),
+  );
+
+  const written: string[] = [];
+  try {
+    return await db.transaction(async (tx) => {
+      const [report] = await tx
+        .insert(schema.reports)
+        .values({
+          reporterId,
+          categoryId: category.id,
+          customCategory: input.customCategory || null,
+          title: input.title,
+          description: input.description,
+          occurredAt: input.occurredAt,
+          locationText: input.locationText,
+          location: { x: location.lng, y: location.lat },
+          reporterLocation: { x: reporterLocation.lng, y: reporterLocation.lat },
+          reporterLocationAccuracy: reporterLocation.accuracy,
+          reporterLocatedAt: reporterLocation.capturedAt,
+          regionCode: region.code,
+          suggestedAction: input.suggestedAction || null,
+          stakeholder: input.stakeholder || null,
+          urgency: input.urgency,
+        })
+        .returning({ id: schema.reports.id, code: schema.reports.code });
+      if (!report) throw new Error("Report was not saved");
+
+      await tx.insert(schema.reportEvents).values({
+        reportId: report.id,
+        actorId: reporterId,
+        type: "created",
+        toStatus: "submitted",
+      });
+
+      for (const f of files) {
+        const storageKey = await putReportFile(f.bytes, f.mimeType);
+        written.push(storageKey);
+        await tx.insert(schema.reportAttachments).values({
+          reportId: report.id,
+          uploadedBy: reporterId,
+          storageKey,
+          originalName: f.name,
+          mimeType: f.mimeType,
+          sizeBytes: f.bytes.byteLength,
+        });
+      }
+      return { code: report.code };
+    });
+  } catch (error) {
+    // The rows were rolled back; remove the files that were already written.
+    await removeFiles(written);
+    throw error;
+  }
 }
