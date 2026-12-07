@@ -135,7 +135,7 @@ export function Hero() {
       {/* Gigi balang trim, then the category marquee */}
       <div className="relative bg-ondel">
         <GigiBalang id="gb-hero" className="absolute -top-px left-0 h-6 text-malam" />
-        <div className="flex overflow-hidden pt-9 pb-4" aria-hidden="true">
+        <div className="flex overflow-hidden pt-8 pb-5" aria-hidden="true">
           <div className="flex shrink-0 animate-marquee items-center gap-10 pr-10 whitespace-nowrap">
             {/* The list is rendered twice so the -50% scroll loops seamlessly. */}
             {[...MARQUEE.map((m) => `a:${m}`), ...MARQUEE.map((m) => `b:${m}`)].map((key) => (
