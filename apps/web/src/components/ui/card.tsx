@@ -1,38 +1,68 @@
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** White content card used across the staff and volunteer pages. */
+/**
+ * White content card. `tone="navy"` gives it the staff panel's navy title bar with an icon;
+ * the default plain title is used on volunteer pages.
+ */
 export function Card({
   title,
   subtitle,
+  icon: Icon,
   action,
+  tone = "plain",
   flush = false,
   children,
   className,
 }: {
   title: string;
   subtitle?: string;
+  icon?: LucideIcon;
   action?: ReactNode;
-  /** No padding around the body, e.g. for a map that fills the card. */
+  tone?: "plain" | "navy";
+  /** No padding around the body, e.g. for a map or table that fills the card. */
   flush?: boolean;
   children: ReactNode;
   className?: string;
 }) {
+  const navy = tone === "navy";
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07] shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)]",
+        "flex flex-col overflow-hidden bg-white ring-1 ring-malam/[0.07]",
+        navy
+          ? "rounded-2xl shadow-[0_2px_8px_rgba(11,31,69,0.08)]"
+          : "rounded-3xl shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)]",
         className,
       )}
     >
-      <div className={cn("flex flex-wrap items-start justify-between gap-3 px-6 pt-5", flush && "pb-5")}>
-        <div>
-          <h2 className="font-extrabold text-malam">{title}</h2>
-          {subtitle && <p className="text-xs text-tinta/55">{subtitle}</p>}
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3",
+          navy ? "min-h-14 bg-malam px-5 py-2.5 text-white" : "px-6 pt-5",
+          !navy && flush && "pb-5",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          {Icon && (
+            <Icon
+              className={cn("size-5 shrink-0", navy ? "text-emas" : "text-malam")}
+              aria-hidden="true"
+            />
+          )}
+          <div className="min-w-0">
+            <h2 className={cn("truncate", navy ? "font-bold" : "font-extrabold text-malam")}>
+              {title}
+            </h2>
+            {subtitle && (
+              <p className={cn("text-xs", navy ? "text-white/60" : "text-tinta/55")}>{subtitle}</p>
+            )}
+          </div>
         </div>
         {action}
       </div>
-      <div className={flush ? "" : "p-6 pt-4"}>{children}</div>
+      <div className={cn("flex-1", flush ? "" : navy ? "p-5" : "p-6 pt-4")}>{children}</div>
     </section>
   );
 }

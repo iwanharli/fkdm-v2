@@ -8,6 +8,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -234,5 +237,190 @@ export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | 
         </div>
       </details>
     </>
+  );
+}
+
+const SERIES_TOTAL = "#1c2f63";
+const SERIES_ACCEPTED = "#f5b82e";
+
+type TwoSeries = {
+  bucket: Bucket;
+  points: { start: string; count: number; accepted: number }[];
+};
+
+/** Reports received and accepted over time: two lines with a light wash, legend above. */
+export function TrendLines({ trend }: { trend: TwoSeries }) {
+  const total = trend.points.reduce((a, p) => a + p.count, 0);
+  if (!total) return <Empty />;
+  const data = trend.points.map((p) => ({ ...p, label: bucketLabel(p.start, trend.bucket) }));
+  const dot = trend.points.length <= 31;
+  return (
+    <div>
+      <ul className="mb-2 flex justify-end gap-5 text-sm text-tinta/75">
+        <li className="flex items-center gap-2">
+          <span className="size-2.5 rounded-full" style={{ background: SERIES_TOTAL }} />
+          Laporan masuk
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="size-2.5 rounded-full" style={{ background: SERIES_ACCEPTED }} />
+          Diterima
+        </li>
+      </ul>
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+            <defs>
+              <linearGradient id="trend-total" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={SERIES_TOTAL} stopOpacity={0.18} />
+                <stop offset="1" stopColor={SERIES_TOTAL} stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="trend-accepted" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={SERIES_ACCEPTED} stopOpacity={0.25} />
+                <stop offset="1" stopColor={SERIES_ACCEPTED} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke={GRID} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={{ stroke: GRID }}
+              tick={{ fill: AXIS_TEXT, fontSize: 12 }}
+              interval="preserveStartEnd"
+              minTickGap={24}
+            />
+            <YAxis
+              allowDecimals={false}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: AXIS_TEXT, fontSize: 12 }}
+              width={44}
+            />
+            <Tooltip
+              cursor={{ stroke: AXIS_TEXT, strokeWidth: 1 }}
+              content={({ active, payload }) => {
+                const p = payload?.[0]?.payload as (typeof data)[number] | undefined;
+                if (!active || !p) return null;
+                return (
+                  <div className="rounded-xl bg-malam px-3 py-2 text-white shadow-lg">
+                    <p className="text-xs text-white/65">
+                      {bucketLabel(p.start, trend.bucket, true)}
+                    </p>
+                    <p className="mt-1 text-sm">
+                      <b className="tabular-nums">{nf.format(p.count)}</b> masuk ·{" "}
+                      <b className="text-emas tabular-nums">{nf.format(p.accepted)}</b> diterima
+                    </p>
+                  </div>
+                );
+              }}
+            />
+            <Area
+              type="monotone"
+              dataKey="count"
+              stroke={SERIES_TOTAL}
+              strokeWidth={2}
+              fill="url(#trend-total)"
+              dot={dot ? { r: 3, fill: SERIES_TOTAL, strokeWidth: 0 } : false}
+              activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }}
+            />
+            <Area
+              type="monotone"
+              dataKey="accepted"
+              stroke={SERIES_ACCEPTED}
+              strokeWidth={2}
+              fill="url(#trend-accepted)"
+              dot={dot ? { r: 3, fill: SERIES_ACCEPTED, strokeWidth: 0 } : false}
+              activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+// Fallback hues for categories without their own colour; "Lainnya" is always grey.
+const DONUT_FALLBACK = ["#1c2f63", "#f5b82e", "#4f8ff0", "#2a9d6f"];
+const OTHER = "#d5d9e2";
+
+/** Share of the total: a donut with the total in the middle and a legend with counts and %. */
+export function Donut({
+  rows,
+  max = 4,
+}: {
+  rows: { code: string; name: string; count: number; color?: string | null }[];
+  max?: number;
+}) {
+  const total = rows.reduce((a, r) => a + r.count, 0);
+  if (!total) return <Empty />;
+  const top = rows.slice(0, max).map((r, i) => ({
+    ...r,
+    fill: r.color ?? DONUT_FALLBACK[i % DONUT_FALLBACK.length] ?? OTHER,
+  }));
+  const rest = rows.slice(max).reduce((a, r) => a + r.count, 0);
+  const parts = rest
+    ? [...top, { code: "_other", name: "Lainnya", count: rest, fill: OTHER }]
+    : top;
+  const pct = (n: number) => Math.round((n / total) * 100);
+  return (
+    <div className="flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
+      <div className="relative size-44 shrink-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={parts}
+              dataKey="count"
+              nameKey="name"
+              innerRadius="62%"
+              outerRadius="100%"
+              paddingAngle={1.5}
+              stroke="#fff"
+              strokeWidth={2}
+              startAngle={90}
+              endAngle={-270}
+              isAnimationActive
+            >
+              {parts.map((p) => (
+                <Cell key={p.code} fill={p.fill} />
+              ))}
+            </Pie>
+            <Tooltip
+              content={({ active, payload }) => {
+                const p = payload?.[0]?.payload as (typeof parts)[number] | undefined;
+                if (!active || !p) return null;
+                return (
+                  <div className="rounded-xl bg-malam px-3 py-2 text-sm text-white shadow-lg">
+                    {p.name}: <b className="tabular-nums">{nf.format(p.count)}</b> ({pct(p.count)}%)
+                  </div>
+                );
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-3xl font-extrabold text-malam tabular-nums">
+            {nf.format(total)}
+          </span>
+          <span className="text-xs text-tinta/55">Total</span>
+        </div>
+      </div>
+      <ul className="w-full min-w-0 flex-1 space-y-2.5 text-sm">
+        {parts.map((p) => (
+          <li key={p.code} className="flex items-center gap-2.5">
+            <span
+              className="size-3 shrink-0 rounded-full"
+              style={{ background: p.fill }}
+              aria-hidden="true"
+            />
+            <span className="line-clamp-2 min-w-0 flex-1 leading-tight text-tinta/80">
+              {p.name}
+            </span>
+            <span className="text-xs text-tinta/50 tabular-nums">{nf.format(p.count)}</span>
+            <span className="w-10 text-right font-bold text-malam tabular-nums">
+              {pct(p.count)}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

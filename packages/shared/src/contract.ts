@@ -163,20 +163,24 @@ export const dashboardInput = z.object({
   regionCode: regionCode.optional(),
 });
 
+const dashboardTotals = z.object({
+  total: z.number(),
+  submitted: z.number(),
+  accepted: z.number(),
+  rejected: z.number(),
+  urgentPending: z.number(),
+});
+
 export const dashboard = z.object({
   /** Region the signed-in staff member may see; null code = all of Jakarta. */
   scope: z.object({ code: z.string().nullable(), name: z.string() }),
-  totals: z.object({
-    total: z.number(),
-    submitted: z.number(),
-    accepted: z.number(),
-    rejected: z.number(),
-    urgentPending: z.number(),
-  }),
-  /** Report counts per bucket, zero-filled, oldest first. */
+  totals: dashboardTotals,
+  /** The same counts for the equally long period just before; null when the period is all time. */
+  previous: dashboardTotals.nullable(),
+  /** Reports received and, of those, accepted per bucket; zero-filled, oldest first. */
   trend: z.object({
     bucket: z.enum(["day", "week", "month"]),
-    points: z.array(z.object({ start: z.string(), count: z.number() })),
+    points: z.array(z.object({ start: z.string(), count: z.number(), accepted: z.number() })),
   }),
   byField: z.array(
     z.object({
@@ -186,12 +190,19 @@ export const dashboard = z.object({
       count: z.number(),
     }),
   ),
-  /** Counts one level below the shown region: cities for Jakarta, districts for a city, ... */
-  byRegion: z.object({
-    level: z.enum(["city", "district", "village"]),
-    rows: z.array(z.object({ code: z.string(), name: z.string(), count: z.number() })),
-  }),
   latest: z.array(reportSummary),
+  /** Latest report history entries in scope and period, newest first. */
+  activity: z.array(
+    z.object({
+      id: z.uuid(),
+      type: z.enum(reportEventTypes),
+      toStatus: z.enum(reportStatuses).nullable(),
+      reportCode: z.string(),
+      reportTitle: z.string(),
+      actorName: z.string().nullable(),
+      createdAt: z.date(),
+    }),
+  ),
 });
 
 export const reportSorts = ["newest", "oldest", "urgent"] as const;

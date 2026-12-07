@@ -23,11 +23,16 @@ export function trendPoints(base: SQL, bucket: Bucket, days: number | null) {
   const first = days
     ? sql`${local(sql`now()`)} - make_interval(days => ${days - 1})`
     : sql`coalesce((select min(${local(sql`created_at`)}) from base), ${local(sql`now()`)})`;
-  return rows<{ start: string; count: number }>(sql`
+  return rows<{ start: string; count: number; accepted: number }>(sql`
     with base as (${base}),
     bounds as (select date_trunc(${unit}, ${first}) as first, date_trunc(${unit}, ${local(sql`now()`)}) as last),
-    counts as (select date_trunc(${unit}, ${local(sql`created_at`)}) as start, count(*)::int as count from base group by 1)
-    select to_char(s.start, 'YYYY-MM-DD') as start, coalesce(c.count, 0)::int as count
+    counts as (
+      select date_trunc(${unit}, ${local(sql`created_at`)}) as start, count(*)::int as count,
+        count(*) filter (where status = 'accepted')::int as accepted
+      from base group by 1
+    )
+    select to_char(s.start, 'YYYY-MM-DD') as start, coalesce(c.count, 0)::int as count,
+      coalesce(c.accepted, 0)::int as accepted
     from bounds, generate_series(bounds.first, bounds.last, ${step}::interval) as s(start)
     left join counts c on c.start = s.start
     order by s.start

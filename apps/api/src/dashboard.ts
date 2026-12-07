@@ -2,7 +2,7 @@
 // and the selected period, so all numbers on the page agree.
 import { schema } from "@fkdm/db";
 import type { Dashboard, ReportSummary } from "@fkdm/shared";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { reportFilters } from "./reports.ts";
 import { rows, scopeLabel, trendPoints } from "./sql.ts";
 
@@ -13,12 +13,24 @@ export function bucketFor(days: number | null): Dashboard["trend"]["bucket"] {
   return "month";
 }
 
-// Region code length per level: 31.74 (city), 31.74.02 (district), 31.74.02.1006 (village).
-const CHILD_LEVEL = [
-  { parentMax: 2, length: 5, level: "city" },
-  { parentMax: 5, length: 8, level: "district" },
-  { parentMax: 8, length: 13, level: "village" },
-] as const;
+const EMPTY_TOTALS: Dashboard["totals"] = {
+  total: 0,
+  submitted: 0,
+  accepted: 0,
+  rejected: 0,
+  urgentPending: 0,
+};
+
+const totalsOf = (base: SQL) => sql`
+  with base as (${base})
+  select
+    count(*)::int as total,
+    count(*) filter (where status = 'submitted')::int as submitted,
+    count(*) filter (where status = 'accepted')::int as accepted,
+    count(*) filter (where status = 'rejected')::int as rejected,
+    count(*) filter (where status = 'submitted' and urgency = 'high')::int as "urgentPending"
+  from base
+`;
 
 export async function getDashboard(
   scopeCode: string | null,
@@ -28,21 +40,18 @@ export async function getDashboard(
   // The access check keeps a chosen region inside the staff member's own scope.
   const where = reportFilters({ scopeCode }, { days, regionCode });
   const shown = regionCode ?? scopeCode;
-  const child = CHILD_LEVEL.find((l) => (shown?.length ?? 0) <= l.parentMax) ?? CHILD_LEVEL[2];
   const base = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code where ${where}`;
   const bucket = bucketFor(days);
 
-  const [[totals], points, byField, byRegion, latest, scope] = await Promise.all([
-    rows<Dashboard["totals"]>(sql`
-      with base as (${base})
-      select
-        count(*)::int as total,
-        count(*) filter (where status = 'submitted')::int as submitted,
-        count(*) filter (where status = 'accepted')::int as accepted,
-        count(*) filter (where status = 'rejected')::int as rejected,
-        count(*) filter (where status = 'submitted' and urgency = 'high')::int as "urgentPending"
-      from base
-    `),
+  // The equally long period just before, for the change shown on each KPI.
+  const before = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
+    where ${reportFilters({ scopeCode }, { days: null, regionCode })}
+      and r.created_at >= now() - make_interval(days => ${(days ?? 0) * 2})
+      and r.created_at < now() - make_interval(days => ${days ?? 0})`;
+
+  const [[totals], [previous], points, byField, latest, activity, scope] = await Promise.all([
+    rows<Dashboard["totals"]>(totalsOf(base)),
+    days ? rows<Dashboard["totals"]>(totalsOf(before)) : [null],
     trendPoints(base, bucket, days),
     // "Field" (bidang/seksi): the child of the root for the current taxonomy (IA, LK);
     // retired v1 categories are grouped by their root.
@@ -67,14 +76,6 @@ export async function getDashboard(
       from grouped g left join ${schema.categories} c on c.id = g.group_id
       order by g.count desc, name
     `),
-    rows<Dashboard["byRegion"]["rows"][number]>(sql`
-      with base as (${base})
-      select g.code, g.name, count(*)::int as count
-      from base b join ${schema.regions} g on g.code = left(b.region_code, ${child.length})
-      group by g.code, g.name
-      order by count desc, g.name
-      limit 12
-    `),
     rows<ReportSummary>(sql`
       with base as (${base})
       select b.code, b.title, b.status, b.urgency,
@@ -85,21 +86,32 @@ export async function getDashboard(
       join ${schema.users} u on u.id = b.reporter_id
       left join ${schema.categories} c on c.id = b.category_id
       order by b.created_at desc
-      limit 8
+      limit 5
+    `),
+    rows<Dashboard["activity"][number]>(sql`
+      with base as (${base})
+      select e.id, e.type, e.to_status as "toStatus", b.code as "reportCode", b.title as "reportTitle",
+        u.name as "actorName", e.created_at as "createdAt"
+      from ${schema.reportEvents} e
+      join base b on b.id = e.report_id
+      left join ${schema.users} u on u.id = e.actor_id
+      order by e.created_at desc
+      limit 6
     `),
     scopeLabel(shown),
   ]);
 
   return {
     scope,
-    totals: totals ?? { total: 0, submitted: 0, accepted: 0, rejected: 0, urgentPending: 0 },
+    totals: totals ?? EMPTY_TOTALS,
+    previous: days ? (previous ?? EMPTY_TOTALS) : null,
     trend: { bucket, points },
     byField,
-    byRegion: { level: child.level, rows: byRegion },
     latest: latest.map((r) => ({
       ...r,
       occurredAt: new Date(r.occurredAt),
       createdAt: new Date(r.createdAt),
     })),
+    activity: activity.map((a) => ({ ...a, createdAt: new Date(a.createdAt) })),
   };
 }

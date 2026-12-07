@@ -2,21 +2,38 @@
 
 import type { Dashboard } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Clock, FileText, RefreshCw, Siren } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  CircleCheck,
+  CircleX,
+  Clock,
+  Eye,
+  FileText,
+  History,
+  LineChart,
+  type LucideIcon,
+  Megaphone,
+  PieChart,
+  RefreshCw,
+  Siren,
+  Tag,
+} from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
-import { Empty, RankedBars, TrendChart } from "@/components/admin/charts";
+import { Donut, Empty, TrendLines } from "@/components/admin/charts";
+import { PeriodMenu } from "@/components/admin/header-controls";
 import { PageHeader } from "@/components/admin/page-header";
-import { PeriodPicker } from "@/components/admin/period-picker";
-import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { StatusBadge } from "@/components/report/status-badge";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
-import { ago, BUCKET_TEXT, nf, shortRegion } from "@/lib/format";
-import type { PeriodDays } from "@/lib/periods";
+import { ago, nf, shortRegion } from "@/lib/format";
+import { PERIODS, type PeriodDays } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
 const MotionLink = motion.create(Link);
@@ -28,6 +45,14 @@ function greeting() {
   if (h < 15) return "Selamat siang";
   if (h < 19) return "Selamat sore";
   return "Selamat malam";
+}
+
+/** Report-list URL parameters for a region code (the list filters by city, district, village). */
+function regionParams(code: string) {
+  if (!code) return "";
+  if (code.length <= 5) return `city=${code}`;
+  const district = `city=${code.slice(0, 5)}&district=${code.slice(0, 8)}`;
+  return code.length > 8 ? `${district}&village=${code}` : district;
 }
 
 export function DashboardView() {
@@ -47,21 +72,22 @@ export function DashboardView() {
     placeholderData: keepPreviousData,
   });
   const data = query.data;
+  const listParams = [days ? `days=${days}` : "", regionParams(regionCode)].filter(Boolean);
 
   return (
     <>
       <PageHeader
         eyebrow={`${greeting()}, ${me.name.split(" ")[0]}`}
-        title="Ringkasan laporan"
-        scope={data?.scope.name}
+        title="Dashboard"
+        subtitle={`Ringkasan aktivitas laporan FKDM ${data ? shortRegion(data.scope.name) : "Jakarta"}`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             {!!regions.data?.length && (
               <Select
                 aria-label="Wilayah"
                 value={regionCode}
                 onChange={(e) => setRegionCode(e.target.value)}
-                className="w-auto py-2"
+                className="w-auto rounded-xl py-2.5 shadow-sm"
               >
                 <option value="">
                   {parent === "31" ? "Seluruh Jakarta" : "Seluruh wilayah saya"}
@@ -73,31 +99,10 @@ export function DashboardView() {
                 ))}
               </Select>
             )}
-            <PeriodPicker value={days} onChange={setDays} />
-          </div>
+            <PeriodMenu value={days} onChange={setDays} />
+          </>
         }
       />
-      {data && (
-        <p className="-mt-5 mb-6 flex items-center gap-2 text-xs text-tinta/55">
-          Data dimuat pukul{" "}
-          {new Date(query.dataUpdatedAt).toLocaleTimeString("id-ID", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-          <button
-            type="button"
-            onClick={() => query.refetch()}
-            disabled={query.isFetching}
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-malam hover:bg-malam/5 disabled:opacity-60"
-          >
-            <RefreshCw
-              className={cn("size-3.5", query.isFetching && "animate-spin")}
-              aria-hidden="true"
-            />
-            Muat ulang
-          </button>
-        </p>
-      )}
 
       {!data ? (
         <div className="flex h-80 items-center justify-center text-malam/60">
@@ -112,98 +117,213 @@ export function DashboardView() {
         <div
           className={cn("space-y-6 transition-opacity", query.isPlaceholderData && "opacity-60")}
         >
-          <KpiTiles totals={data.totals} days={days} regionCode={regionCode} />
+          <KpiTiles totals={data.totals} previous={data.previous} params={listParams} />
+
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
-              title="Laporan masuk"
-              subtitle={BUCKET_TEXT[data.trend.bucket]}
+              tone="navy"
+              icon={LineChart}
+              title="Tren laporan"
               className="xl:col-span-2"
+              action={<PeriodTabs value={days} onChange={setDays} />}
             >
-              <TrendChart trend={data.trend} variant="bar" />
+              <TrendLines trend={data.trend} />
             </Card>
-            <Card title="Per wilayah" subtitle={REGION_LEVEL_TEXT[data.byRegion.level]}>
-              <RankedBars
-                rows={data.byRegion.rows.map((c) => ({ ...c, name: shortRegion(c.name) }))}
-                empty={data.totals.total === 0}
+            <Card tone="navy" icon={PieChart} title="Kategori laporan">
+              <Donut rows={data.byField} />
+            </Card>
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+            <Card
+              tone="navy"
+              icon={Megaphone}
+              title="Laporan terbaru"
+              flush
+              action={
+                <SeeAll
+                  href={`/admin/reports${listParams.length ? `?${listParams.join("&")}` : ""}`}
+                />
+              }
+            >
+              <LatestTable reports={data.latest} />
+            </Card>
+            <Card tone="navy" icon={History} title="Aktivitas terakhir">
+              <ActivityList items={data.activity} />
+            </Card>
+          </div>
+
+          <p className="flex items-center justify-end gap-2 text-xs text-tinta/50">
+            Data dimuat pukul{" "}
+            {new Date(query.dataUpdatedAt).toLocaleTimeString("id-ID", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+            <button
+              type="button"
+              onClick={() => query.refetch()}
+              disabled={query.isFetching}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-malam hover:bg-malam/5 disabled:opacity-60"
+            >
+              <RefreshCw
+                className={cn("size-3.5", query.isFetching && "animate-spin")}
+                aria-hidden="true"
               />
-            </Card>
-          </div>
-          <div className="grid gap-6 xl:grid-cols-2">
-            <Card title="Per bidang / seksi" subtitle="Dikelompokkan menurut kategori">
-              <RankedBars rows={data.byField} withSwatch empty={data.totals.total === 0} />
-            </Card>
-            <Card title="Laporan terbaru" subtitle="8 laporan terakhir pada periode ini">
-              <LatestList reports={data.latest} />
-            </Card>
-          </div>
+              Muat ulang
+            </button>
+          </p>
         </div>
       )}
     </>
   );
 }
 
-const REGION_LEVEL_TEXT = {
-  city: "Kota/kabupaten administrasi",
-  district: "Kecamatan teratas",
-  village: "Kelurahan teratas",
-} as const;
-
-/** Report-list URL parameters for a region code (the list filters by city and district). */
-function regionParams(code: string) {
-  if (!code) return "";
-  if (code.length <= 5) return `city=${code}`;
-  return `city=${code.slice(0, 5)}&district=${code.slice(0, 8)}`;
+function SeeAll({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-emas"
+    >
+      Lihat semua <ArrowRight className="size-4" aria-hidden="true" />
+    </Link>
+  );
 }
 
-const TILES = [
-  { key: "total", label: "Total laporan", icon: FileText, tone: "bg-malam text-emas", filter: "" },
+/** Period tabs in the trend card's title bar; the same state as the header's period menu. */
+function PeriodTabs({ value, onChange }: { value: PeriodDays; onChange: (d: PeriodDays) => void }) {
+  return (
+    <fieldset className="flex gap-0.5 rounded-full bg-white/10 p-1">
+      <legend className="sr-only">Periode grafik</legend>
+      {PERIODS.map((p) => (
+        <button
+          key={p.label}
+          type="button"
+          aria-pressed={value === p.days}
+          onClick={() => onChange(p.days)}
+          className={cn(
+            "rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap transition",
+            value === p.days ? "bg-emas text-malam" : "text-white/75 hover:text-white",
+          )}
+        >
+          {p.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+type Tile = {
+  key: keyof Dashboard["totals"];
+  label: string;
+  icon: LucideIcon;
+  /** Title band gradient and the large faded icon colour. */
+  band: string;
+  ghost: string;
+  filter: string;
+  /** Whether a rise is good news (green) or something to watch (red). */
+  upIsGood: boolean;
+};
+
+const TILES: Tile[] = [
+  {
+    key: "total",
+    label: "Total laporan",
+    icon: FileText,
+    band: "from-[#1d4fd7] to-[#3d7bf0]",
+    ghost: "text-[#3d7bf0]",
+    filter: "",
+    upIsGood: true,
+  },
   {
     key: "submitted",
     label: "Menunggu tinjauan",
     icon: Clock,
-    tone: "bg-emas/20 text-[#8a5a00]",
+    band: "from-[#ef8a00] to-[#f8b52c]",
+    ghost: "text-[#f5a623]",
     filter: "status=submitted",
+    upIsGood: false,
   },
   {
     key: "accepted",
     label: "Diterima",
     icon: CircleCheck,
-    tone: "bg-kelapa/15 text-[#1d6b4c]",
+    band: "from-[#0e9f6e] to-[#2fc28a]",
+    ghost: "text-[#2fc28a]",
     filter: "status=accepted",
+    upIsGood: true,
   },
   {
     key: "rejected",
     label: "Ditolak",
     icon: CircleX,
-    tone: "bg-ondel/10 text-ondel-2",
+    band: "from-[#d92d3a] to-[#f2575f]",
+    ghost: "text-[#f2575f]",
     filter: "status=rejected",
+    upIsGood: false,
   },
   {
     key: "urgentPending",
-    label: "Mendesak, belum ditinjau",
+    label: "Mendesak",
     icon: Siren,
-    tone: "bg-ondel text-white",
+    band: "from-[#7a3fe0] to-[#a06cf5]",
+    ghost: "text-[#a06cf5]",
     filter: "status=submitted&urgency=high",
+    upIsGood: false,
   },
-] as const;
+];
 
-/** Each tile opens the report list filtered the same way, for the same period. */
+function Change({
+  now,
+  before,
+  upIsGood,
+}: {
+  now: number;
+  before: number | null;
+  upIsGood: boolean;
+}) {
+  if (before === null) return <p className="text-xs text-tinta/50">sepanjang waktu</p>;
+  if (before === 0) {
+    return (
+      <p className="text-xs text-tinta/50">
+        {now ? <b className="text-malam">+{nf.format(now)}</b> : "Tidak berubah"} dari periode
+        sebelumnya
+      </p>
+    );
+  }
+  const pct = Math.round(((now - before) / before) * 100);
+  const Icon = pct > 0 ? ArrowUp : ArrowDown;
+  const good = pct === 0 ? null : pct > 0 === upIsGood;
+  return (
+    <p className="text-xs text-tinta/50">
+      <span
+        className={cn(
+          "mr-1 inline-flex items-center gap-0.5 text-sm font-bold",
+          good === null ? "text-tinta/60" : good ? "text-[#0e8a5f]" : "text-ondel",
+        )}
+      >
+        {pct !== 0 && <Icon className="size-3.5" aria-hidden="true" />}
+        {Math.abs(pct)}%
+      </span>
+      dari periode sebelumnya
+    </p>
+  );
+}
+
+/** Five KPIs; each opens the report list filtered the same way, for the same period and region. */
 function KpiTiles({
   totals,
-  days,
-  regionCode,
+  previous,
+  params,
 }: {
   totals: Dashboard["totals"];
-  days: PeriodDays;
-  regionCode: string;
+  previous: Dashboard["previous"];
+  params: string[];
 }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
       {TILES.map((t, i) => {
         const Icon = t.icon;
-        const query = [t.filter, days ? `days=${days}` : "", regionParams(regionCode)]
-          .filter(Boolean)
-          .join("&");
+        const query = [t.filter, ...params].filter(Boolean).join("&");
         return (
           <MotionLink
             key={t.key}
@@ -212,19 +332,40 @@ function KpiTiles({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             className={cn(
-              "block rounded-3xl bg-white p-5 ring-1 ring-malam/[0.07] transition hover:-translate-y-0.5 hover:ring-malam/25",
+              "group relative block overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07] transition hover:-translate-y-0.5 hover:shadow-lg",
               i === 0 && "col-span-2 md:col-span-1",
             )}
           >
-            <span
-              className={cn("inline-flex size-10 items-center justify-center rounded-xl", t.tone)}
+            <div
+              className={cn(
+                "flex items-center gap-2.5 bg-gradient-to-r px-4 py-3 text-white",
+                t.band,
+              )}
             >
-              <Icon className="size-5" aria-hidden="true" />
-            </span>
-            <p className="mt-4 text-3xl font-extrabold tracking-tight text-malam tabular-nums">
-              {nf.format(totals[t.key])}
-            </p>
-            <p className="mt-1 text-sm text-tinta/60">{t.label}</p>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 ring-2 ring-white/40">
+                <Icon className="size-[18px]" aria-hidden="true" />
+              </span>
+              <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-bold">
+                {t.label}
+              </span>
+              <span className="hidden size-7 shrink-0 items-center justify-center rounded-full bg-white/20 transition group-hover:translate-x-0.5 sm:flex">
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="relative px-4 pt-3 pb-4">
+              <Icon
+                className={cn("absolute right-3 bottom-3 size-14 opacity-15", t.ghost)}
+                aria-hidden="true"
+              />
+              <p className="text-4xl leading-tight font-extrabold text-malam tabular-nums">
+                {nf.format(totals[t.key])}
+              </p>
+              <Change
+                now={totals[t.key]}
+                before={previous ? previous[t.key] : null}
+                upIsGood={t.upIsGood}
+              />
+            </div>
           </MotionLink>
         );
       })}
@@ -232,31 +373,150 @@ function KpiTiles({
   );
 }
 
-function LatestList({ reports }: { reports: Dashboard["latest"] }) {
+const dateTimeShort = (d: Date) =>
+  `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
+
+function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
   if (!reports.length) return <Empty />;
   return (
-    <ul className="-mx-2 divide-y divide-malam/[0.06]">
-      {reports.map((r) => (
-        <li key={r.code}>
-          <Link
-            href={`/admin/reports/${r.code}`}
-            className="block rounded-2xl px-2 py-3 transition hover:bg-krem/60"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={r.status} />
-              {r.urgency === "high" && <UrgentBadge />}
-              <span className="ml-auto font-mono text-xs text-tinta/45">{r.code}</span>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[620px] text-left text-sm">
+        <thead className="text-xs text-tinta/55">
+          <tr className="border-b border-malam/[0.07]">
+            <th className="py-3 pl-5 font-bold">No.</th>
+            <th className="px-3 py-3 font-bold">Tanggal</th>
+            <th className="px-3 py-3 font-bold">Kategori</th>
+            <th className="px-3 py-3 font-bold">Lokasi</th>
+            <th className="px-3 py-3 font-bold">Status</th>
+            <th className="py-3 pr-5 text-center font-bold">Aksi</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-malam/[0.05]">
+          {reports.map((r, i) => (
+            <tr key={r.code} className="transition hover:bg-krem/40">
+              <td className="py-3 pl-5 text-tinta/60 tabular-nums">{i + 1}</td>
+              <td className="px-3 py-3 whitespace-nowrap text-tinta/80">
+                {dateTimeShort(r.createdAt)}
+              </td>
+              <td className="px-3 py-3">
+                <span className="inline-flex max-w-44 items-center gap-1.5 rounded-full bg-[#eaf1ff] px-2.5 py-1 text-xs font-semibold text-[#1d4fd7]">
+                  <Tag className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{r.categoryName ?? "Tanpa kategori"}</span>
+                </span>
+              </td>
+              <td className="max-w-44 truncate px-3 py-3 text-tinta/80">
+                {shortRegion(r.regionName)}
+              </td>
+              <td className="px-3 py-3">
+                <StatusBadge status={r.status} />
+              </td>
+              <td className="py-3 pr-5 text-center">
+                <Link
+                  href={`/admin/reports/${r.code}`}
+                  className="inline-flex size-8 items-center justify-center rounded-lg bg-malam text-white transition hover:bg-malam-3"
+                  aria-label={`Buka laporan ${r.title}`}
+                  title={r.title}
+                >
+                  <Eye className="size-4" aria-hidden="true" />
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+type Activity = Dashboard["activity"][number];
+
+const ACTIVITY = {
+  created: {
+    text: "dibuat",
+    badge: "Baru",
+    tone: "bg-[#eaf1ff] text-[#1d4fd7]",
+    dot: "bg-[#3d7bf0]",
+  },
+  accepted: {
+    text: "diterima",
+    badge: "Diterima",
+    tone: "bg-kelapa/15 text-[#1d6b4c]",
+    dot: "bg-kelapa",
+  },
+  rejected: {
+    text: "ditolak",
+    badge: "Ditolak",
+    tone: "bg-ondel/10 text-ondel-2",
+    dot: "bg-ondel",
+  },
+  submitted: {
+    text: "dikembalikan ke antrean",
+    badge: "Menunggu",
+    tone: "bg-emas/20 text-[#8a5a00]",
+    dot: "bg-emas",
+  },
+  comment: {
+    text: "mendapat catatan",
+    badge: "Catatan",
+    tone: "bg-malam/[0.06] text-tinta/70",
+    dot: "bg-tinta/40",
+  },
+  assigned: {
+    text: "ditugaskan",
+    badge: "Penugasan",
+    tone: "bg-[#efe7ff] text-[#6a35c9]",
+    dot: "bg-[#a06cf5]",
+  },
+  unassigned: {
+    text: "dilepas dari petugas",
+    badge: "Penugasan",
+    tone: "bg-[#efe7ff] text-[#6a35c9]",
+    dot: "bg-[#a06cf5]",
+  },
+};
+
+const describe = (a: Activity) =>
+  a.type === "status_changed" ? ACTIVITY[a.toStatus ?? "submitted"] : ACTIVITY[a.type];
+
+function ActivityList({ items }: { items: Dashboard["activity"] }) {
+  if (!items.length) return <Empty />;
+  return (
+    <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-malam/10">
+      {items.map((a) => {
+        const d = describe(a);
+        return (
+          <li key={a.id} className="relative flex gap-3 pl-6">
+            <span
+              className={cn(
+                "absolute top-1.5 left-0 size-[11px] rounded-full ring-2 ring-white",
+                d.dot,
+              )}
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1">
+              <Link
+                href={`/admin/reports/${a.reportCode}`}
+                className="block truncate text-sm font-semibold text-malam hover:underline"
+                title={a.reportTitle}
+              >
+                Laporan {a.reportCode} {d.text}
+              </Link>
+              <p className="truncate text-xs text-tinta/55">
+                {ago(a.createdAt)}
+                {a.actorName && ` · oleh ${a.actorName}`}
+              </p>
             </div>
-            <p className="mt-2 line-clamp-1 font-bold text-malam">{r.title}</p>
-            <p className="mt-0.5 line-clamp-1 text-xs text-tinta/55">
-              {[r.categoryName, shortRegion(r.regionName), r.reporterName]
-                .filter(Boolean)
-                .join(" · ")}{" "}
-              · {ago(r.createdAt)}
-            </p>
-          </Link>
-        </li>
-      ))}
-    </ul>
+            <span
+              className={cn(
+                "h-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+                d.tone,
+              )}
+            >
+              {d.badge}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
