@@ -257,6 +257,55 @@
   }
 }
 
+/*
+ * Staff panel scroll areas: a slim scrollbar with no track that blends into the page.
+ * `scroll-quiet` on light (cream) areas, `scroll-quiet-dark` on the navy sidebar.
+ * Firefox gets the standard thin bar; Chromium and Safari use the slimmer WebKit bar, which
+ * only applies when the standard properties are left at auto.
+ */
+@layer components {
+  .scroll-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(11 23 54 / 0.22) transparent;
+  }
+  .scroll-quiet-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    .scroll-quiet,
+    .scroll-quiet-dark {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    .scroll-quiet::-webkit-scrollbar,
+    .scroll-quiet-dark::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scroll-quiet::-webkit-scrollbar-track,
+    .scroll-quiet-dark::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scroll-quiet::-webkit-scrollbar-thumb {
+      background: rgb(11 23 54 / 0.2);
+      border: 0;
+      border-radius: 999px;
+    }
+    .scroll-quiet::-webkit-scrollbar-thumb:hover {
+      background: var(--color-emas);
+    }
+    .scroll-quiet-dark::-webkit-scrollbar-thumb {
+      background: rgb(255 255 255 / 0.16);
+      border: 0;
+      border-radius: 999px;
+    }
+    .scroll-quiet-dark::-webkit-scrollbar-thumb:hover {
+      background: var(--color-emas);
+    }
+  }
+}
+
 /* ---------- Distribution map markers (same look as the v1 map) ---------- */
 @layer components {
   .map-cluster {

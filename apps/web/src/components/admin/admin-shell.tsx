@@ -126,7 +126,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         />
         <main
           ref={scroller}
-          className="relative px-4 py-6 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-10"
+          className="scroll-quiet relative px-4 py-6 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-10"
         >
           <TopbarSlot.Provider value={topbar}>{children}</TopbarSlot.Provider>
         </main>
@@ -194,7 +194,10 @@ function Sidebar({
         )}
       </div>
 
-      <nav className="flex-1 space-y-7 overflow-y-auto px-4" aria-label="Menu admin">
+      <nav
+        className="scroll-quiet-dark flex-1 space-y-7 overflow-y-auto px-4"
+        aria-label="Menu admin"
+      >
         {NAV.map((group) => {
           const items = group.items.filter((i) => !i.roles || i.roles.includes(user.role));
           if (!items.length) return null;

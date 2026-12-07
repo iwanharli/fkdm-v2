@@ -296,7 +296,7 @@ function CheckSummary({
 
       {bad.length > 0 && (
         <div className="overflow-hidden rounded-2xl ring-1 ring-malam/10">
-          <div className="max-h-72 overflow-y-auto">
+          <div className="scroll-quiet max-h-72 overflow-y-auto">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 bg-krem text-xs font-bold tracking-wide text-tinta/55 uppercase">
                 <tr>

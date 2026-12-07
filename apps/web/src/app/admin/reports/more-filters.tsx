@@ -103,7 +103,7 @@ function ReporterPicker({
           autoComplete="off"
         />
       </div>
-      <ul className="mt-1.5 max-h-44 overflow-y-auto rounded-xl ring-1 ring-malam/[0.07]">
+      <ul className="scroll-quiet mt-1.5 max-h-44 overflow-y-auto rounded-xl ring-1 ring-malam/[0.07]">
         {results.data?.length === 0 && (
           <li className="px-3 py-2.5 text-xs text-tinta/50">Tidak ada pelapor yang cocok.</li>
         )}

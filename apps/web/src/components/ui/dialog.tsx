@@ -61,7 +61,7 @@ export function Dialog({
               <X className="size-4" />
             </button>
           </div>
-          <div className="overflow-y-auto px-6 py-5">{children}</div>
+          <div className="scroll-quiet overflow-y-auto px-6 py-5">{children}</div>
           {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-malam/[0.07] px-6 py-4">{footer}</div>}
         </div>
       )}

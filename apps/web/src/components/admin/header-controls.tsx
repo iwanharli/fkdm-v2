@@ -186,7 +186,7 @@ function NotificationsMenu() {
           ) : list.data.items.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-tinta/55">Belum ada notifikasi.</p>
           ) : (
-            <ul className="max-h-96 divide-y divide-malam/[0.06] overflow-y-auto">
+            <ul className="scroll-quiet max-h-96 divide-y divide-malam/[0.06] overflow-y-auto">
               {list.data.items.map((n) => (
                 <li key={n.id}>
                   <button

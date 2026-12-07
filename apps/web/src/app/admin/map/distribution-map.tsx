@@ -257,7 +257,7 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
           {report.isError ? "Laporan tidak dapat dimuat." : <Spinner />}
         </div>
       ) : (
-        <div className="flex-1 space-y-4 overflow-y-auto p-5 text-sm">
+        <div className="scroll-quiet flex-1 space-y-4 overflow-y-auto p-5 text-sm">
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusBadge status={r.status} />
             {r.urgency === "high" && <UrgentBadge />}
