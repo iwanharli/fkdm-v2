@@ -16,7 +16,6 @@ import {
   Lock,
   type LucideIcon,
   Mail,
-  MapPin,
   Paperclip,
   Pencil,
   Phone,
@@ -30,7 +29,7 @@ import {
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
@@ -40,7 +39,7 @@ import { buttonClass } from "@/components/ui/dialog";
 import { Spinner, Textarea } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
-import { dateTime, initials, shortRegion } from "@/lib/format";
+import { dateTime, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Scroll to the review panel (the "Ubah status" button and the list's review shortcut). */
@@ -121,7 +120,7 @@ export function ReportDetailView() {
         }
       />
 
-      {/* Identity: what the report is, its state and when it came in, then the key facts. */}
+      {/* Identity: what the report is, its state and when it came in. */}
       <section className="mb-6 overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
         <div className="flex flex-wrap items-start gap-5 p-6">
           <CategoryIcon field={field?.code ?? null} color={color} size="lg" />
@@ -164,38 +163,6 @@ export function ReportDetailView() {
             </button>
           )}
         </div>
-        <dl className="grid grid-cols-2 border-t border-malam/[0.07] bg-krem/30 lg:grid-cols-4">
-          <Fact icon={MapPin} label="Wilayah">
-            {r.regionPath.at(-1) ? shortRegion(r.regionPath.at(-1)?.name ?? "") : "—"}
-            {r.regionPath.length > 1 && (
-              <span className="block truncate text-xs font-normal text-tinta/55">
-                {shortRegion(r.regionPath[0]?.name ?? "")}
-              </span>
-            )}
-          </Fact>
-          <Fact icon={Tags} label="Kategori">
-            {r.categoryPath.at(-1)?.name ?? r.customCategory ?? "Tanpa kategori"}
-            {field && field !== r.categoryPath.at(-1) && (
-              <span className="block truncate text-xs font-normal text-tinta/55">{field.name}</span>
-            )}
-          </Fact>
-          <Fact icon={UserRound} label="Pelapor">
-            {r.reporter.name}
-            <span className="block truncate font-mono text-xs font-normal text-tinta/55">
-              {r.reporter.code}
-            </span>
-          </Fact>
-          <Fact icon={Paperclip} label="Bukti">
-            {r.attachments.length} lampiran
-            <span className="block truncate text-xs font-normal text-tinta/55">
-              {r.distanceM !== null
-                ? `Titik ${Math.round(r.distanceM)} m dari pelapor`
-                : r.location
-                  ? "Titik GPS tercatat"
-                  : "Tanpa titik GPS"}
-            </span>
-          </Fact>
-        </dl>
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
@@ -380,27 +347,6 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-/** One key fact in the strip under the report title. */
-function Fact({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex min-w-0 items-start gap-3 border-malam/[0.07] px-6 py-4 not-first:border-l max-lg:[&:nth-child(3)]:border-l-0 max-lg:[&:nth-child(n+3)]:border-t">
-      <Icon className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
-      <div className="min-w-0">
-        <dt className="text-xs font-bold text-tinta/55">{label}</dt>
-        <dd className="mt-0.5 truncate font-bold text-malam">{children}</dd>
-      </div>
-    </div>
   );
 }
 
