@@ -226,7 +226,16 @@ export const reportsListInput = z.object({
   pageSize: z.number().int().min(5).max(50).default(20),
 });
 
-export const reportListItem = reportSummary.extend({ attachments: z.number() });
+export const reportListItem = reportSummary.extend({
+  attachments: z.number(),
+  /** District and city the report's village belongs to (null when the region is above them). */
+  districtName: z.string().nullable(),
+  cityName: z.string().nullable(),
+  /** Code of the category's field (bidang), or its root, for picking an icon. */
+  categoryField: z.string().nullable(),
+  /** The category's colour, inherited from its parent when unset. */
+  categoryColor: z.string().nullable(),
+});
 
 export const reportsList = z.object({
   items: z.array(reportListItem),
@@ -234,7 +243,13 @@ export const reportsList = z.object({
   page: z.number(),
   pageSize: z.number(),
   /** Counts per status with every other filter applied, for the status chips. */
-  statusCounts: z.object({ submitted: z.number(), accepted: z.number(), rejected: z.number() }),
+  statusCounts: z.object({
+    submitted: z.number(),
+    accepted: z.number(),
+    rejected: z.number(),
+    /** High-urgency reports under the other filters and the chosen status (ignores the urgency filter). */
+    urgent: z.number(),
+  }),
 });
 
 export const reportDetail = z.object({

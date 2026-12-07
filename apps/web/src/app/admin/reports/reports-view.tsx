@@ -2,20 +2,25 @@
 
 import type { ReportsListInput, reportSorts } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Inbox, Paperclip, Search, X } from "lucide-react";
+import { Inbox, Search, X, Zap } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { useStaff } from "@/components/admin/admin-shell";
+import { PeriodMenu } from "@/components/admin/header-controls";
 import { PageHeader } from "@/components/admin/page-header";
 import { PeriodOptions } from "@/components/admin/period-picker";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { inputClass, Spinner } from "@/components/ui/form";
+import { PagerBar } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
+import { Toast, useToast } from "@/components/ui/toast";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
-import { PERIODS } from "@/lib/periods";
+import type { PeriodDays } from "@/lib/periods";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
+import { activeChips, FILTER_KEYS, shortDate } from "./filter-chips";
+import { ReportTable } from "./report-table";
 
 const SORTS: { label: string; value: (typeof reportSorts)[number] }[] = [
   { label: "Terbaru", value: "newest" },
@@ -23,10 +28,11 @@ const SORTS: { label: string; value: (typeof reportSorts)[number] }[] = [
   { label: "Mendesak dulu", value: "urgent" },
 ];
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 10;
 
 export function ReportsView() {
-  const router = useRouter();
+  const me = useStaff();
+  const toast = useToast();
   const { get, set } = useUrlFilters();
   const [q, setQ] = useState(get("q"));
 
@@ -39,6 +45,7 @@ export function ReportsView() {
     return () => clearTimeout(t);
   }, [q]);
 
+  const rangeSet = !!get("from") || !!get("to");
   const input: ReportsListInput = {
     q: get("q") || undefined,
     status: (get("status") || undefined) as ReportsListInput["status"],
@@ -46,12 +53,12 @@ export function ReportsView() {
     categoryId: get("category") || undefined,
     regionCode: get("village") || get("district") || get("city") || undefined,
     // A custom date range replaces the preset period.
-    days: get("days") && !get("from") && !get("to") ? Number(get("days")) : null,
+    days: get("days") && !rangeSet ? Number(get("days")) : null,
     from: get("from") || undefined,
     to: get("to") || undefined,
     sort: (get("sort") || "newest") as ReportsListInput["sort"],
     page: Math.max(1, Number(get("page")) || 1),
-    pageSize: PAGE_SIZE,
+    pageSize: Number(get("size")) || DEFAULT_PAGE_SIZE,
   };
 
   const list = useQuery({
@@ -75,7 +82,7 @@ export function ReportsView() {
     staleTime: Infinity,
   });
   const [rangeOpen, setRangeOpen] = useState(false);
-  const rangeMode = rangeOpen || !!get("from") || !!get("to");
+  const rangeMode = rangeOpen || rangeSet;
 
   // Field-level categories (children of the IA/LK roots), grouped under their root.
   const categoryGroups = useMemo(() => {
@@ -89,32 +96,50 @@ export function ReportsView() {
   const chips = activeChips({
     get,
     categoryName: (id) => categories.data?.find((c) => c.id === id)?.name,
-    regionName: (code, list) => list?.find((r) => r.code === code)?.name,
+    regionName: (code, regions) => regions?.find((r) => r.code === code)?.name,
     cities: cities.data,
     districts: districts.data,
     villages: villages.data,
   });
-  const active = chips.length > 0;
   const clearAll = () => {
     setQ("");
     setRangeOpen(false);
     set(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])));
   };
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const setPeriod = (days: PeriodDays) => {
+    setRangeOpen(false);
+    set({ days: days ? String(days) : "", from: "", to: "" });
+  };
   const counts = data?.statusCounts;
   const countFor = (v: string) =>
     !counts
       ? null
       : v === ""
         ? counts.submitted + counts.accepted + counts.rejected
-        : counts[v as keyof typeof counts];
+        : counts[v as "submitted" | "accepted" | "rejected"];
+  const urgentOn = get("urgency") === "high";
 
   return (
     <>
-      <PageHeader eyebrow="Laporan" title="Semua laporan" />
+      <PageHeader
+        eyebrow="Laporan"
+        title="Semua laporan"
+        subtitle="Kelola dan pantau seluruh laporan masyarakat"
+        actions={
+          <PeriodMenu
+            value={get("days") && !rangeSet ? (Number(get("days")) as PeriodDays) : null}
+            onChange={setPeriod}
+            label={
+              rangeSet
+                ? `${get("from") ? shortDate(get("from")) : "Awal"} – ${get("to") ? shortDate(get("to")) : "hari ini"}`
+                : undefined
+            }
+          />
+        }
+      />
 
-      {/* Status tabs */}
-      <div className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+      {/* Status tabs, then the urgency toggle that combines with any status */}
+      <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
         {STATUS_FILTERS.map((t) => {
           const selected = get("status") === t.value;
           const n = countFor(t.value);
@@ -125,10 +150,10 @@ export function ReportsView() {
               onClick={() => set({ status: t.value })}
               aria-pressed={selected}
               className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition",
+                "inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold whitespace-nowrap shadow-sm transition",
                 selected
                   ? "bg-malam text-white"
-                  : "bg-white text-tinta/70 ring-1 ring-malam/10 hover:text-malam",
+                  : "bg-white text-malam ring-1 ring-malam/10 hover:ring-malam/30",
               )}
             >
               {t.label}
@@ -136,7 +161,7 @@ export function ReportsView() {
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                    selected ? "bg-white/15" : "bg-malam/5",
+                    selected ? "bg-white/15" : "bg-malam/[0.06]",
                   )}
                 >
                   {nf.format(n)}
@@ -145,11 +170,35 @@ export function ReportsView() {
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => set({ urgency: urgentOn ? "" : "high" })}
+          aria-pressed={urgentOn}
+          className={cn(
+            "inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold whitespace-nowrap shadow-sm transition",
+            urgentOn
+              ? "bg-ondel text-white"
+              : "bg-ondel/[0.06] text-ondel ring-1 ring-ondel/30 hover:bg-ondel/10",
+          )}
+        >
+          <Zap className="size-4" aria-hidden="true" />
+          Mendesak
+          {counts && (
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-xs tabular-nums",
+                urgentOn ? "bg-white/20" : "bg-ondel/10",
+              )}
+            >
+              {nf.format(counts.urgent)}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Filters: one row above the results */}
-      <div className="mb-5 flex flex-wrap gap-3 rounded-3xl bg-white p-4 ring-1 ring-malam/[0.07] *:min-w-0">
-        <label className="relative block flex-[2_1_18rem]">
+      <div className="mb-4 flex flex-wrap gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07] *:min-w-0">
+        <label className="relative block flex-[2_1_16rem]">
           <span className="sr-only">Cari laporan</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
@@ -163,7 +212,7 @@ export function ReportsView() {
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>
-        <div className="flex-[1_1_11rem]">
+        <div className="flex-[1_1_10rem]">
           <Select
             aria-label="Kategori"
             value={get("category")}
@@ -182,7 +231,7 @@ export function ReportsView() {
             ))}
           </Select>
         </div>
-        <div className="flex-[1_1_11rem]">
+        <div className="flex-[1_1_10rem]">
           <Select
             aria-label="Kota"
             value={get("city")}
@@ -196,7 +245,7 @@ export function ReportsView() {
             ))}
           </Select>
         </div>
-        <div className="flex-[1_1_11rem]">
+        <div className="flex-[1_1_10rem]">
           <Select
             aria-label="Kecamatan"
             value={get("district")}
@@ -211,14 +260,13 @@ export function ReportsView() {
             ))}
           </Select>
         </div>
-        <div className="flex-[1_1_11rem]">
+        <div className="flex-[1_1_10rem]">
           <Select
             aria-label="Periode"
             value={rangeMode ? "range" : get("days")}
             onChange={(e) => {
               if (e.target.value === "range") return setRangeOpen(true);
-              setRangeOpen(false);
-              set({ days: e.target.value, from: "", to: "" });
+              setPeriod(e.target.value ? (Number(e.target.value) as PeriodDays) : null);
             }}
           >
             <PeriodOptions />
@@ -246,21 +294,10 @@ export function ReportsView() {
             />
           </div>
         )}
-        <div className="flex items-center gap-2">
-          <label className="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-malam ring-1 ring-malam/15 select-none has-[:checked]:bg-ondel has-[:checked]:text-white has-[:checked]:ring-ondel">
-            <input
-              type="checkbox"
-              className="sr-only"
-              checked={get("urgency") === "high"}
-              onChange={(e) => set({ urgency: e.target.checked ? "high" : "" })}
-            />
-            Mendesak
-          </label>
-        </div>
       </div>
 
-      {active && (
-        <div className="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-sm">
+      {chips.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
           <span className="text-tinta/55">Filter aktif:</span>
           {chips.map((c) => (
             <button
@@ -289,29 +326,30 @@ export function ReportsView() {
       )}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p className="text-tinta/60">
+        <p className="flex items-center gap-2 text-tinta/65">
           {data ? (
             data.total ? (
-              <>
+              <span>
                 Menampilkan{" "}
-                <b className="text-malam">
+                <b className="text-malam tabular-nums">
                   {nf.format((data.page - 1) * data.pageSize + 1)}–
                   {nf.format(Math.min(data.total, data.page * data.pageSize))}
                 </b>{" "}
-                dari <b className="text-malam">{nf.format(data.total)}</b> laporan
-              </>
+                dari <b className="text-malam tabular-nums">{nf.format(data.total)}</b> laporan
+              </span>
             ) : (
               "Tidak ada laporan"
             )
           ) : (
             "Memuat…"
           )}
+          {list.isPlaceholderData && <Spinner className="size-3.5 text-malam/60" />}
         </p>
-        <label htmlFor="sort" className="flex items-center gap-2 text-tinta/60">
+        <label htmlFor="sort" className="flex items-center gap-2 text-tinta/65">
           Urutkan
           <Select
             id="sort"
-            className="w-auto py-2"
+            className="w-44 py-2"
             value={get("sort") || "newest"}
             onChange={(e) => set({ sort: e.target.value === "newest" ? "" : e.target.value })}
           >
@@ -325,67 +363,22 @@ export function ReportsView() {
       </div>
 
       {!data ? (
-        <div className="flex h-64 items-center justify-center rounded-3xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
+        <div className="flex h-64 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
           {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
         </div>
       ) : !data.items.length ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-3xl bg-white text-center text-tinta/50 ring-1 ring-malam/[0.07]">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/50 ring-1 ring-malam/[0.07]">
           <Inbox className="size-9" aria-hidden="true" />
           <p>Tidak ada laporan yang cocok dengan filter.</p>
         </div>
       ) : (
-        <div className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")}>
-          {/* Desktop table */}
-          <div className="hidden overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07] lg:block">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-krem/70 text-xs font-bold tracking-wide text-tinta/55 uppercase">
-                <tr>
-                  <th className="px-5 py-3">Laporan</th>
-                  <th className="px-4 py-3">Wilayah</th>
-                  <th className="px-4 py-3">Pelapor</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Masuk</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-malam/[0.06]">
-                {data.items.map((r) => (
-                  <tr
-                    key={r.code}
-                    onClick={() => router.push(`/admin/reports/${r.code}`)}
-                    className="group cursor-pointer transition hover:bg-krem/50"
-                  >
-                    <td className="max-w-md px-5 py-3.5">
-                      <Link
-                        href={`/admin/reports/${r.code}`}
-                        className="font-bold text-malam group-hover:text-ondel"
-                      >
-                        <span className="line-clamp-1">{r.title}</span>
-                      </Link>
-                      <p className="mt-0.5 flex items-center gap-2 text-xs text-tinta/50">
-                        <span className="font-mono">{r.code}</span>
-                        {r.categoryName && <span className="truncate">· {r.categoryName}</span>}
-                        {r.attachments > 0 && (
-                          <span className="inline-flex items-center gap-0.5">
-                            · <Paperclip className="size-3" aria-label="lampiran" /> {r.attachments}
-                          </span>
-                        )}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3.5 text-tinta/75">{shortRegion(r.regionName)}</td>
-                    <td className="px-4 py-3.5 text-tinta/75">{r.reporterName}</td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge status={r.status} />
-                        {r.urgency === "high" && <UrgentBadge />}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap text-tinta/55">
-                      {ago(r.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          <div className="hidden lg:block">
+            <ReportTable
+              items={data.items}
+              canReview={me.role === "admin" || me.role === "superadmin"}
+              onCopied={toast.show}
+            />
           </div>
 
           {/* Phone/tablet cards */}
@@ -394,7 +387,7 @@ export function ReportsView() {
               <li key={r.code}>
                 <Link
                   href={`/admin/reports/${r.code}`}
-                  className="block rounded-3xl bg-white p-4 ring-1 ring-malam/[0.07] transition active:scale-[0.99]"
+                  className="block rounded-2xl bg-white p-4 ring-1 ring-malam/[0.07] transition active:scale-[0.99]"
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge status={r.status} />
@@ -411,125 +404,16 @@ export function ReportsView() {
             ))}
           </ul>
 
-          {pages > 1 && (
-            <nav className="mt-5 flex items-center justify-center gap-2" aria-label="Halaman">
-              <PageButton
-                disabled={data.page <= 1}
-                onClick={() => set({ page: String(data.page - 1) })}
-                label="Sebelumnya"
-              >
-                <ChevronLeft className="size-4" />
-              </PageButton>
-              <span className="px-3 text-sm text-tinta/60">
-                Halaman <b className="text-malam">{data.page}</b> dari {pages}
-              </span>
-              <PageButton
-                disabled={data.page >= pages}
-                onClick={() => set({ page: String(data.page + 1) })}
-                label="Berikutnya"
-              >
-                <ChevronRight className="size-4" />
-              </PageButton>
-            </nav>
-          )}
-        </div>
+          <PagerBar
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            onPageChange={(p) => set({ page: String(p) })}
+            onPageSizeChange={(s) => set({ size: s === DEFAULT_PAGE_SIZE ? "" : String(s) })}
+          />
+        </>
       )}
+      <Toast message={toast.message} />
     </>
   );
-}
-
-function PageButton({
-  disabled,
-  onClick,
-  label,
-  children,
-}: {
-  disabled: boolean;
-  onClick: () => void;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="flex size-10 items-center justify-center rounded-full bg-white text-malam ring-1 ring-malam/10 transition hover:bg-malam hover:text-white disabled:opacity-40 disabled:hover:bg-white disabled:hover:text-malam"
-    >
-      {children}
-    </button>
-  );
-}
-
-const FILTER_KEYS = [
-  "q",
-  "status",
-  "urgency",
-  "category",
-  "city",
-  "district",
-  "village",
-  "days",
-  "from",
-  "to",
-] as const;
-
-type Region = { code: string; name: string };
-
-const shortDate = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-
-/** One removable chip per active filter, each knowing which URL keys to clear. */
-function activeChips({
-  get,
-  categoryName,
-  regionName,
-  cities,
-  districts,
-  villages,
-}: {
-  get: (k: string) => string;
-  categoryName: (id: string) => string | undefined;
-  regionName: (code: string, list?: Region[]) => string | undefined;
-  cities?: Region[];
-  districts?: Region[];
-  villages?: Region[];
-}) {
-  const chips: { key: string; label: string; clear: Record<string, string> }[] = [];
-  const add = (key: string, label: string, clear: Record<string, string>) =>
-    chips.push({ key, label, clear });
-
-  if (get("q")) add("q", `Kata kunci: “${get("q")}”`, { q: "" });
-  const status = STATUS_FILTERS.find((t) => t.value && t.value === get("status"));
-  if (status) add("status", `Status: ${status.label}`, { status: "" });
-  if (get("urgency") === "high") add("urgency", "Mendesak", { urgency: "" });
-  if (get("category"))
-    add("category", `Kategori: ${categoryName(get("category")) ?? "…"}`, { category: "" });
-  if (get("city")) {
-    const name = regionName(get("city"), cities);
-    add("city", name ? shortRegion(name) : get("city"), { city: "", district: "", village: "" });
-  }
-  if (get("district"))
-    add("district", `Kec. ${regionName(get("district"), districts) ?? get("district")}`, {
-      district: "",
-      village: "",
-    });
-  if (get("village"))
-    add("village", `Kel. ${regionName(get("village"), villages) ?? get("village")}`, {
-      village: "",
-    });
-  if (get("from") || get("to")) {
-    const from = get("from") ? shortDate(get("from")) : "awal";
-    const to = get("to") ? shortDate(get("to")) : "hari ini";
-    add("range", `${from} – ${to}`, { from: "", to: "" });
-  } else if (get("days")) {
-    const period = PERIODS.find((p) => String(p.days) === get("days"));
-    add("days", `${period?.label ?? `${get("days")} hari`} terakhir`, { days: "" });
-  }
-  return chips;
 }

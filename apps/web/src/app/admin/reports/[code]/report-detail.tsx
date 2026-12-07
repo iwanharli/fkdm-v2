@@ -6,12 +6,12 @@ import { ArrowLeft, CircleCheck, CircleX, Lock, Mail, Phone } from "lucide-react
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Attachments, Info, LocationCard, Timeline } from "@/components/report/parts";
 import { STATUS_LABEL, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Card } from "@/components/ui/card";
 import { Spinner, Textarea } from "@/components/ui/form";
-import { orpc } from "@/lib/api";
+import { apiErrorMessage, orpc } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,17 @@ export function ReportDetailView() {
     ...orpc.admin.reports.get.queryOptions({ input: { code } }),
     retry: false,
   });
+  const loaded = !!report.data;
+
+  // "#tinjauan" (the review shortcut in the list) scrolls to whichever review panel is visible:
+  // the page renders one for narrow and one for wide screens.
+  useEffect(() => {
+    if (!loaded || window.location.hash !== "#tinjauan") return;
+    const panel = [...document.querySelectorAll<HTMLElement>("[data-review-panel]")].find(
+      (el) => el.offsetParent !== null,
+    );
+    panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loaded]);
 
   if (report.isError) {
     return (
@@ -73,7 +84,7 @@ export function ReportDetailView() {
       </div>
 
       {/* The review is the main action: right under the title on phones, in the side column on wide screens. */}
-      <div className="xl:hidden">
+      <div className="xl:hidden" data-review-panel>
         <ReviewPanel report={r} />
       </div>
 
@@ -99,7 +110,7 @@ export function ReportDetailView() {
         </div>
 
         <aside className="space-y-6">
-          <div className="hidden xl:block">
+          <div className="hidden xl:block" data-review-panel>
             <ReviewPanel report={r} />
           </div>
 
@@ -194,8 +205,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
       setNote("");
       setEditing(false);
     } catch (e) {
-      const err = e as { message?: string; data?: { issues?: { message: string }[] } };
-      setError(err.data?.issues?.[0]?.message ?? err.message ?? "Gagal menyimpan keputusan.");
+      setError(apiErrorMessage(e, "Gagal menyimpan keputusan."));
     }
   }
 

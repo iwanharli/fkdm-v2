@@ -111,3 +111,88 @@ export function Pagination({
     </div>
   );
 }
+
+/**
+ * Pagination as a white bar: rows per page on the left, labelled previous/next with page numbers
+ * on the right. The "x–y of N" summary is shown above the table instead.
+ */
+export function PagerBar({
+  page,
+  pageSize,
+  total,
+  onPageChange,
+  onPageSizeChange,
+  sizes = [10, 20, 50],
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  sizes?: number[];
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const step =
+    "inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-malam ring-1 ring-malam/10 transition hover:bg-malam/5 disabled:pointer-events-none disabled:text-tinta/35";
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3.5 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
+      <label className="flex items-center gap-3 text-sm text-tinta/70">
+        Tampilkan
+        <Select
+          value={pageSize}
+          onChange={(e) => onPageSizeChange(Number(e.target.value))}
+          className="w-20 py-2"
+        >
+          {sizes.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </Select>
+        per halaman
+      </label>
+      <nav className="flex items-center gap-2" aria-label="Halaman">
+        <button
+          type="button"
+          className={step}
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" /> Sebelumnya
+        </button>
+        {pageItems(page, pages).map((item, i) =>
+          item === "gap" ? (
+            // biome-ignore lint/suspicious/noArrayIndexKey: gaps have no identity of their own
+            <span key={`gap-${i}`} className="px-1 text-tinta/40" aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onPageChange(item)}
+              aria-current={item === page ? "page" : undefined}
+              aria-label={`Halaman ${item}`}
+              className={cn(
+                "flex size-10 items-center justify-center rounded-xl text-sm font-bold tabular-nums transition",
+                item === page
+                  ? "bg-malam text-white"
+                  : "text-malam ring-1 ring-malam/10 hover:bg-malam/5",
+              )}
+            >
+              {item}
+            </button>
+          ),
+        )}
+        <button
+          type="button"
+          className={step}
+          disabled={page >= pages}
+          onClick={() => onPageChange(page + 1)}
+        >
+          Selanjutnya <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+      </nav>
+    </div>
+  );
+}

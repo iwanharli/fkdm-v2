@@ -4,71 +4,14 @@ import type { Notification } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarDays, Check, CheckCheck, ChevronDown, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/form";
+import { Popover } from "@/components/ui/popover";
 import { orpc } from "@/lib/api";
 import { ago, initials, ROLE_LABEL } from "@/lib/format";
 import { PERIODS, type PeriodDays } from "@/lib/periods";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 import { useStaff } from "./admin-shell";
-
-/** A button with a dropdown panel that closes on outside click and Esc. */
-function Popover({
-  button,
-  label,
-  children,
-  align = "end",
-  className,
-}: {
-  button: (open: boolean) => ReactNode;
-  label: string;
-  children: (close: () => void) => ReactNode;
-  align?: "start" | "end";
-  className?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        aria-haspopup="true"
-        onClick={() => setOpen((o) => !o)}
-        className="block rounded-full"
-      >
-        {button(open)}
-      </button>
-      {open && (
-        <div
-          className={cn(
-            "absolute top-full z-50 mt-2 overflow-hidden rounded-2xl bg-white text-tinta shadow-[0_20px_50px_-15px_rgba(11,23,54,0.35)] ring-1 ring-malam/10",
-            align === "end" ? "right-0" : "left-0",
-            className,
-          )}
-        >
-          {children(() => setOpen(false))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 const fmt = (d: Date, withYear: boolean) =>
   d.toLocaleDateString("id-ID", {
@@ -90,9 +33,12 @@ function periodRangeText(days: PeriodDays) {
 export function PeriodMenu({
   value,
   onChange,
+  label,
 }: {
   value: PeriodDays;
   onChange: (days: PeriodDays) => void;
+  /** Shown instead of the preset's range, e.g. for a custom date range chosen elsewhere. */
+  label?: string;
 }) {
   return (
     <Popover
@@ -107,7 +53,7 @@ export function PeriodMenu({
           )}
         >
           <CalendarDays className="size-4 shrink-0 text-malam/70" aria-hidden="true" />
-          <span className="flex-1 text-left">{periodRangeText(value)}</span>
+          <span className="flex-1 text-left">{label ?? periodRangeText(value)}</span>
           <ChevronDown className="size-4 shrink-0 text-malam/50" aria-hidden="true" />
         </span>
       )}
@@ -131,7 +77,9 @@ export function PeriodMenu({
                 <span className="block text-xs text-tinta/50">{periodRangeText(p.days)}</span>
               )}
             </span>
-            {value === p.days && <Check className="size-4 text-ondel" aria-hidden="true" />}
+            {!label && value === p.days && (
+              <Check className="size-4 text-ondel" aria-hidden="true" />
+            )}
           </button>
         ))
       }

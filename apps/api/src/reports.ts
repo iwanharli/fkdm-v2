@@ -76,7 +76,10 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
 
 export async function listReports(access: Access, input: ListInput) {
   const where = reportFilters(access, input);
-  const withStatus = input.status ? sql`${where} and r.status = ${input.status}` : where;
+  const byStatus = input.status ? sql` and r.status = ${input.status}` : sql``;
+  const withStatus = sql`${where}${byStatus}`;
+  // The urgent count ignores the urgency filter itself, so the toggle always shows how many there are.
+  const anyUrgency = sql`${reportFilters(access, { ...input, urgency: undefined })}${byStatus}`;
 
   const order =
     input.sort === "oldest"
@@ -88,16 +91,24 @@ export async function listReports(access: Access, input: ListInput) {
   const from = sql`from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code`;
   const offset = (input.page - 1) * input.pageSize;
 
-  const [items, [counts]] = await Promise.all([
+  const [items, [counts], [urgent]] = await Promise.all([
     rows<ReportListItem & { total: number }>(sql`
       select r.code, r.title, r.status, r.urgency,
         r.occurred_at as "occurredAt", r.created_at as "createdAt",
         c.name as "categoryName", g.name as "regionName", u.name as "reporterName",
         (select count(*)::int from ${schema.reportAttachments} a where a.report_id = r.id) as attachments,
+        d.name as "districtName", city.name as "cityName",
+        -- Field (bidang) = the category's ancestor just below the root; a root counts as itself.
+        case when gp.id is not null then p.code else c.code end as "categoryField",
+        coalesce(c.color, p.color, gp.color) as "categoryColor",
         count(*) over ()::int as total
       ${from}
       join ${schema.users} u on u.id = r.reporter_id
+      left join ${schema.regions} d on d.code = left(r.region_code, 8) and length(r.region_code) >= 8
+      left join ${schema.regions} city on city.code = left(r.region_code, 5) and length(r.region_code) >= 5
       left join ${schema.categories} c on c.id = r.category_id
+      left join ${schema.categories} p on p.id = c.parent_id
+      left join ${schema.categories} gp on gp.id = p.parent_id
       where ${withStatus}
       order by ${order}
       limit ${input.pageSize} offset ${offset}
@@ -108,6 +119,9 @@ export async function listReports(access: Access, input: ListInput) {
         count(*) filter (where r.status = 'accepted')::int as accepted,
         count(*) filter (where r.status = 'rejected')::int as rejected
       ${from} where ${where}
+    `),
+    rows<{ urgent: number }>(sql`
+      select count(*)::int as urgent ${from} where ${anyUrgency} and r.urgency = 'high'
     `),
   ]);
 
@@ -120,7 +134,10 @@ export async function listReports(access: Access, input: ListInput) {
     total: items[0]?.total ?? (offset === 0 ? 0 : await countOnly(from, withStatus)),
     page: input.page,
     pageSize: input.pageSize,
-    statusCounts: counts ?? { submitted: 0, accepted: 0, rejected: 0 },
+    statusCounts: {
+      ...(counts ?? { submitted: 0, accepted: 0, rejected: 0 }),
+      urgent: urgent?.urgent ?? 0,
+    },
   };
 }
 
