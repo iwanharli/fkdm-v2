@@ -28,10 +28,14 @@ export function PageHeader({
   if (!slot) return null;
   return createPortal(
     <div className="relative isolate flex flex-wrap items-center justify-between gap-x-6 gap-y-3 min-[1600px]:flex-nowrap">
-      <Skyline
-        id="page-header-city"
-        className="pointer-events-none absolute -inset-y-4 right-0 -z-10 h-auto w-full max-w-3xl opacity-[0.05] [mask-image:linear-gradient(to_right,transparent,black_35%,black_85%,transparent)]"
-      />
+      {/* Faint skyline, clipped to the top bar (-inset-y-4 = the bar's own padding) so it never
+          spills over the page below; only this layer clips, menus can still overflow. */}
+      <div className="pointer-events-none absolute -inset-y-4 inset-x-0 -z-10 overflow-hidden">
+        <Skyline
+          id="page-header-city"
+          className="absolute right-0 bottom-0 h-full w-full max-w-3xl opacity-[0.05] [mask-image:linear-gradient(to_right,transparent,black_35%,black_85%,transparent)]"
+        />
+      </div>
       <div className="min-w-0 min-[1600px]:flex-1">
         <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-malam sm:text-[1.75rem]">
           {title}

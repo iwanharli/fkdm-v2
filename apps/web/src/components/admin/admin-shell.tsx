@@ -143,7 +143,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             className={cn(
               "z-20 border-b px-4 py-4 transition-[background-color,box-shadow,border-color] duration-300 empty:hidden sm:px-8 lg:absolute lg:inset-x-0 lg:top-0 lg:px-10 print:static print:shadow-none",
               scrolled
-                ? "border-malam/[0.08] bg-white/70 shadow-[0_12px_32px_-20px_rgba(11,23,54,0.45)] backdrop-blur-xl backdrop-saturate-150"
+                ? "border-malam/[0.08] bg-white/85 shadow-[0_12px_32px_-20px_rgba(11,23,54,0.45)] backdrop-blur-xl backdrop-saturate-150"
                 : "border-malam/[0.06] bg-white",
             )}
           />
