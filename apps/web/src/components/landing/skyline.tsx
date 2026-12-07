@@ -180,7 +180,7 @@ export function Skyline({
 }
 
 /** The monument on its own, sized by height; its rings may spill outside the box. */
-export function Monas({ className }: { className?: string }) {
+export function Monas({ className, rings = 150 }: { className?: string; rings?: number }) {
   return (
     <svg
       viewBox={`-130 70 260 ${GROUND - 70}`}
@@ -192,7 +192,7 @@ export function Monas({ className }: { className?: string }) {
       <defs>
         <MonasDefs id="hero-monas" />
       </defs>
-      <MonasShape id="hero-monas" cx={0} rings={150} />
+      <MonasShape id="hero-monas" cx={0} rings={rings} />
     </svg>
   );
 }

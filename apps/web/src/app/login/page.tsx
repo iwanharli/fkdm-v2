@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern, KembangKelapa, Sparkle } from "@/components/landing/ornaments";
-import { Skyline } from "@/components/landing/skyline";
+import { Monas, Skyline } from "@/components/landing/skyline";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk — FKDM Jakarta" };
@@ -27,7 +27,7 @@ export default function LoginPage() {
           </Link>
         </div>
 
-        <div className="relative mt-auto px-14 pb-10">
+        <div className="relative px-14 pt-14 short:pt-8">
           <p className="text-xs font-bold tracking-[0.3em] text-emas uppercase">
             Portal Relawan & Petugas
           </p>
@@ -35,7 +35,7 @@ export default function LoginPage() {
             Selamat datang kembali,{" "}
             <span className="font-serif font-normal text-emas italic">penjaga Jakarta.</span>
           </h2>
-          <ul className="mt-8 space-y-3 text-white/75">
+          <ul className="mt-8 space-y-3 text-white/75 short:hidden">
             {[
               "Kirim laporan lengkap dengan lokasi dan foto",
               "Pantau tindak lanjut setiap laporan",
@@ -49,7 +49,14 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <Skyline className="h-56 w-full" />
+        {/* Monas stands on the skyline and fills the rest of the panel; its rings are not clipped. */}
+        <div className="relative -z-[5] flex min-h-52 flex-1 flex-col justify-end">
+          <Skyline className="h-44 w-full xl:h-52" monasClassName="hidden" />
+          <Monas
+            rings={115}
+            className="pointer-events-none absolute bottom-0 left-[68%] h-[calc(100%-2.5rem)] max-h-[620px] -translate-x-1/2"
+          />
+        </div>
         <div className="relative bg-ondel">
           <GigiBalang id="gb-login" className="absolute -top-px left-0 h-5 text-malam" />
           <div className="h-8" />
