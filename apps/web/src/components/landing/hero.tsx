@@ -53,7 +53,7 @@ export function Hero() {
         Monas in its centre. From lg the text is a left column and a large Monas stands on the right.
       */}
       <div className="relative flex flex-1 flex-col">
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pt-24 pb-6 text-center sm:px-8 lg:pb-[18svh] lg:text-left">
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pt-24 pb-6 text-center sm:px-8 lg:pb-[13svh] lg:text-left">
           <div className="lg:max-w-[38rem] xl:max-w-[42rem]">
             <Reveal>
               <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-emas/40 bg-emas/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-emas-2 sm:text-sm">
