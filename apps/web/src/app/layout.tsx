@@ -25,7 +25,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={cn("font-sans antialiased", sans.variable, serif.variable)}>
+    <html
+      lang="id"
+      data-scroll-behavior="smooth"
+      className={cn("font-sans antialiased", sans.variable, serif.variable)}
+    >
       <body className="bg-krem">
         <Providers>{children}</Providers>
       </body>
