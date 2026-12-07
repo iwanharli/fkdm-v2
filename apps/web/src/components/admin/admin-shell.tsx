@@ -115,14 +115,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
-        {/* Fixed top bar (page title, period, notifications, account); from lg only <main> scrolls. */}
+        {/*
+          Fixed top bar (page title, period, notifications, account); from lg only <main> scrolls.
+          <main> is positioned so absolutely placed children (e.g. sr-only text) scroll with it
+          instead of stretching the document and adding a second scrollbar.
+        */}
         <header
           ref={setTopbar}
           className="relative z-20 shrink-0 border-b border-malam/[0.07] bg-[#f6f1e6] px-4 py-4 empty:hidden sm:px-8 lg:px-10"
         />
         <main
           ref={scroller}
-          className="px-4 py-6 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-10"
+          className="relative px-4 py-6 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-10"
         >
           <TopbarSlot.Provider value={topbar}>{children}</TopbarSlot.Provider>
         </main>
