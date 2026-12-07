@@ -255,7 +255,8 @@ export function TrendLines({ trend }: { trend: TwoSeries }) {
   const data = trend.points.map((p) => ({ ...p, label: bucketLabel(p.start, trend.bucket) }));
   const dot = trend.points.length <= 31;
   return (
-    <div>
+    // Fills the card body, so the chart grows when a neighbouring card makes the row taller.
+    <div className="flex h-full flex-col">
       <ul className="mb-2 flex justify-end gap-5 text-sm text-tinta/75">
         <li className="flex items-center gap-2">
           <span className="size-2.5 rounded-full" style={{ background: SERIES_TOTAL }} />
@@ -266,7 +267,7 @@ export function TrendLines({ trend }: { trend: TwoSeries }) {
           Diterima
         </li>
       </ul>
-      <div className="h-64">
+      <div className="min-h-64 flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
             <defs>
@@ -362,8 +363,8 @@ export function Donut({
     : top;
   const pct = (n: number) => Math.round((n / total) * 100);
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
-      <div className="relative size-44 shrink-0">
+    <div className="flex h-full flex-col gap-5">
+      <div className="relative mx-auto size-44 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -403,21 +404,37 @@ export function Donut({
           <span className="text-xs text-tinta/55">Total</span>
         </div>
       </div>
-      <ul className="w-full min-w-0 flex-1 space-y-2.5 text-sm">
-        {parts.map((p) => (
-          <li key={p.code} className="flex items-center gap-2.5">
-            <span
-              className="size-3 shrink-0 rounded-full"
-              style={{ background: p.fill }}
-              aria-hidden="true"
-            />
-            <span className="line-clamp-2 min-w-0 flex-1 leading-tight text-tinta/80">
-              {p.name}
-            </span>
-            <span className="text-xs text-tinta/50 tabular-nums">{nf.format(p.count)}</span>
-            <span className="w-10 text-right font-bold text-malam tabular-nums">
-              {pct(p.count)}%
-            </span>
+      {/* Full-width legend: whole names, and a share bar per row in the slice colour. */}
+      <ul className="flex flex-1 flex-col justify-center gap-3.5 text-sm">
+        {parts.map((p, i) => (
+          <li key={p.code}>
+            <div className="flex items-baseline gap-2.5">
+              <span
+                className="size-2.5 shrink-0 translate-y-[-1px] rounded-full"
+                style={{ background: p.fill }}
+                aria-hidden="true"
+              />
+              <span className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold text-malam">
+                {p.name}
+              </span>
+              <span className="shrink-0 font-extrabold text-malam tabular-nums">
+                {pct(p.count)}%
+              </span>
+            </div>
+            <div className="mt-1.5 ml-5 flex items-center gap-2.5">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-malam/[0.06]">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ background: p.fill }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${(p.count / total) * 100}%` }}
+                  transition={{ duration: 0.8, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </div>
+              <span className="shrink-0 text-xs text-tinta/50 tabular-nums">
+                {nf.format(p.count)} laporan
+              </span>
+            </div>
           </li>
         ))}
       </ul>

@@ -16,7 +16,6 @@ import {
   type LucideIcon,
   Megaphone,
   PieChart,
-  RefreshCw,
   Siren,
   Tag,
 } from "lucide-react";
@@ -37,15 +36,6 @@ import { PERIODS, type PeriodDays } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
 const MotionLink = motion.create(Link);
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 4) return "Selamat malam";
-  if (h < 11) return "Selamat pagi";
-  if (h < 15) return "Selamat siang";
-  if (h < 19) return "Selamat sore";
-  return "Selamat malam";
-}
 
 /** Report-list URL parameters for a region code (the list filters by city, district, village). */
 function regionParams(code: string) {
@@ -70,6 +60,9 @@ export function DashboardView() {
       input: { days, regionCode: regionCode || undefined },
     }),
     placeholderData: keepPreviousData,
+    // Live: refresh every 30 s while the tab is visible, and on returning to it.
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
   });
   const data = query.data;
   const listParams = [days ? `days=${days}` : "", regionParams(regionCode)].filter(Boolean);
@@ -77,7 +70,6 @@ export function DashboardView() {
   return (
     <>
       <PageHeader
-        eyebrow={`${greeting()}, ${me.name.split(" ")[0]}`}
         title="Dashboard"
         subtitle={`Ringkasan aktivitas laporan FKDM ${data ? shortRegion(data.scope.name) : "Jakarta"}`}
         actions={
@@ -87,7 +79,7 @@ export function DashboardView() {
                 aria-label="Wilayah"
                 value={regionCode}
                 onChange={(e) => setRegionCode(e.target.value)}
-                className="w-auto rounded-xl py-2.5 shadow-sm"
+                className="w-56 rounded-xl py-2.5 shadow-sm"
               >
                 <option value="">
                   {parent === "31" ? "Seluruh Jakarta" : "Seluruh wilayah saya"}
@@ -134,7 +126,7 @@ export function DashboardView() {
             </Card>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+          <div className="grid gap-6 2xl:grid-cols-[1.45fr_1fr]">
             <Card
               tone="navy"
               icon={Megaphone}
@@ -152,26 +144,6 @@ export function DashboardView() {
               <ActivityList items={data.activity} />
             </Card>
           </div>
-
-          <p className="flex items-center justify-end gap-2 text-xs text-tinta/50">
-            Data dimuat pukul{" "}
-            {new Date(query.dataUpdatedAt).toLocaleTimeString("id-ID", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-            <button
-              type="button"
-              onClick={() => query.refetch()}
-              disabled={query.isFetching}
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-malam hover:bg-malam/5 disabled:opacity-60"
-            >
-              <RefreshCw
-                className={cn("size-3.5", query.isFetching && "animate-spin")}
-                aria-hidden="true"
-              />
-              Muat ulang
-            </button>
-          </p>
         </div>
       )}
     </>
@@ -373,14 +345,11 @@ function KpiTiles({
   );
 }
 
-const dateTimeShort = (d: Date) =>
-  `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
-
 function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
   if (!reports.length) return <Empty />;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[620px] text-left text-sm">
+      <table className="w-full min-w-[540px] text-left text-sm">
         <thead className="text-xs text-tinta/55">
           <tr className="border-b border-malam/[0.07]">
             <th className="py-3 pl-5 font-bold">No.</th>
@@ -395,16 +364,25 @@ function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
           {reports.map((r, i) => (
             <tr key={r.code} className="transition hover:bg-krem/40">
               <td className="py-3 pl-5 text-tinta/60 tabular-nums">{i + 1}</td>
-              <td className="px-3 py-3 whitespace-nowrap text-tinta/80">
-                {dateTimeShort(r.createdAt)}
+              <td className="px-3 py-2.5 whitespace-nowrap">
+                <span className="block text-tinta/85">
+                  {r.createdAt.toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+                <span className="block text-xs text-tinta/50">
+                  {r.createdAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+                </span>
               </td>
               <td className="px-3 py-3">
-                <span className="inline-flex max-w-44 items-center gap-1.5 rounded-full bg-[#eaf1ff] px-2.5 py-1 text-xs font-semibold text-[#1d4fd7]">
+                <span className="inline-flex max-w-40 items-center gap-1.5 rounded-full bg-[#eaf1ff] px-2.5 py-1 text-xs font-semibold text-[#1d4fd7]">
                   <Tag className="size-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{r.categoryName ?? "Tanpa kategori"}</span>
                 </span>
               </td>
-              <td className="max-w-44 truncate px-3 py-3 text-tinta/80">
+              <td className="max-w-36 truncate px-3 py-3 text-tinta/80">
                 {shortRegion(r.regionName)}
               </td>
               <td className="px-3 py-3">

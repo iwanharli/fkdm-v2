@@ -6,7 +6,15 @@ import { LogOut, Menu, PenLine, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect, useId, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { FkdmLogo } from "@/components/landing/logo";
 import { Monas, Skyline } from "@/components/landing/skyline";
 import { Spinner } from "@/components/ui/form";
@@ -18,6 +26,10 @@ import { NAV } from "./nav";
 
 type Me = CurrentUser;
 const MeContext = createContext<Me | null>(null);
+
+/** Element at the top of the content column where PageHeader renders, above the scrolling area. */
+const TopbarSlot = createContext<HTMLElement | null>(null);
+export const useTopbarSlot = () => useContext(TopbarSlot);
 
 /** The signed-in staff member, available inside AdminShell. */
 export function useStaff(): Me {
@@ -31,7 +43,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const me = useQuery({ ...orpc.me.queryOptions(), retry: false });
   const [open, setOpen] = useState(false);
+  const [topbar, setTopbar] = useState<HTMLElement | null>(null);
+  const scroller = useRef<HTMLElement>(null);
   const forbidden = me.data && !isStaff(me.data.role);
+
+  // From lg the page scrolls inside <main>, which the browser does not reset on navigation.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on every route change
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   useEffect(() => {
     if (me.isError) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -48,7 +68,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <MeContext.Provider value={me.data}>
-      <div className="min-h-dvh bg-[#f6f1e6] lg:pl-64">
+      <div className="min-h-dvh bg-[#f6f1e6] lg:flex lg:h-dvh lg:flex-col lg:pl-64">
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
           <Sidebar user={me.data} pathname={pathname} />
@@ -95,7 +115,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
-        <main className="px-4 py-8 sm:px-8 lg:px-10">{children}</main>
+        {/* Fixed top bar (page title, period, notifications, account); from lg only <main> scrolls. */}
+        <header
+          ref={setTopbar}
+          className="relative z-20 shrink-0 border-b border-malam/[0.07] bg-[#f6f1e6] px-4 py-4 empty:hidden sm:px-8 lg:px-10"
+        />
+        <main
+          ref={scroller}
+          className="px-4 py-6 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-10"
+        >
+          <TopbarSlot.Provider value={topbar}>{children}</TopbarSlot.Provider>
+        </main>
       </div>
     </MeContext.Provider>
   );

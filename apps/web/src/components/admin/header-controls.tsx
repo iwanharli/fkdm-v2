@@ -97,17 +97,18 @@ export function PeriodMenu({
   return (
     <Popover
       label="Pilih periode"
-      className="w-56 py-1.5"
+      className="w-[17rem] py-1.5"
       button={(open) => (
         <span
           className={cn(
-            "flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25",
+            // Fixed width that fits the longest range ("12 Des 2025 – 7 Des 2026"), so it never jumps.
+            "flex w-[17rem] items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25",
             open && "ring-malam/30",
           )}
         >
-          <CalendarDays className="size-4 text-malam/70" aria-hidden="true" />
-          {periodRangeText(value)}
-          <ChevronDown className="size-4 text-malam/50" aria-hidden="true" />
+          <CalendarDays className="size-4 shrink-0 text-malam/70" aria-hidden="true" />
+          <span className="flex-1 text-left">{periodRangeText(value)}</span>
+          <ChevronDown className="size-4 shrink-0 text-malam/50" aria-hidden="true" />
         </span>
       )}
     >
