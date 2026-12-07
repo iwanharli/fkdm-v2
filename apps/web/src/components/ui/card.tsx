@@ -12,6 +12,7 @@ export function Card({
   icon: Icon,
   action,
   tone = "plain",
+  busy = false,
   flush = false,
   children,
   className,
@@ -21,6 +22,8 @@ export function Card({
   icon?: LucideIcon;
   action?: ReactNode;
   tone?: "plain" | "navy";
+  /** New data is loading: the card stays, a thin bar sweeps under its title. */
+  busy?: boolean;
   /** No padding around the body, e.g. for a map or table that fills the card. */
   flush?: boolean;
   children: ReactNode;
@@ -39,7 +42,7 @@ export function Card({
     >
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-3",
+          "relative flex flex-wrap items-center justify-between gap-3",
           navy ? "min-h-14 bg-malam px-5 py-2.5 text-white" : "px-6 pt-5",
           !navy && flush && "pb-5",
         )}
@@ -61,6 +64,15 @@ export function Card({
           </div>
         </div>
         {action}
+        {busy && (
+          <span
+            className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"
+            role="progressbar"
+            aria-label="Memuat data"
+          >
+            <span className="block h-full w-1/4 animate-card-busy rounded-full bg-emas" />
+          </span>
+        )}
       </div>
       <div className={cn("flex-1", flush ? "" : navy ? "p-5" : "p-6 pt-4")}>{children}</div>
     </section>

@@ -27,6 +27,7 @@ import { Donut, Empty, TrendLines } from "@/components/admin/charts";
 import { PeriodMenu } from "@/components/admin/header-controls";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBadge } from "@/components/report/status-badge";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
@@ -65,6 +66,8 @@ export function DashboardView() {
     refetchOnWindowFocus: true,
   });
   const data = query.data;
+  // A filter change keeps the old numbers while the new ones load; only the data animates.
+  const busy = query.isPlaceholderData;
   const listParams = [days ? `days=${days}` : "", regionParams(regionCode)].filter(Boolean);
 
   return (
@@ -106,13 +109,12 @@ export function DashboardView() {
         </div>
       ) : (
         // Refetch keeps the previous numbers on screen, dimmed, instead of flashing a loader.
-        <div
-          className={cn("space-y-6 transition-opacity", query.isPlaceholderData && "opacity-60")}
-        >
-          <KpiTiles totals={data.totals} previous={data.previous} params={listParams} />
+        <div className="space-y-6">
+          <KpiTiles totals={data.totals} previous={data.previous} params={listParams} busy={busy} />
 
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
+              busy={busy}
               tone="navy"
               icon={LineChart}
               title="Tren laporan"
@@ -121,13 +123,14 @@ export function DashboardView() {
             >
               <TrendLines trend={data.trend} />
             </Card>
-            <Card tone="navy" icon={PieChart} title="Kategori laporan">
+            <Card busy={busy} tone="navy" icon={PieChart} title="Kategori laporan">
               <Donut rows={data.byField} />
             </Card>
           </div>
 
           <div className="grid gap-6 2xl:grid-cols-[1.45fr_1fr]">
             <Card
+              busy={busy}
               tone="navy"
               icon={Megaphone}
               title="Laporan terbaru"
@@ -140,7 +143,7 @@ export function DashboardView() {
             >
               <LatestTable reports={data.latest} />
             </Card>
-            <Card tone="navy" icon={History} title="Aktivitas terakhir">
+            <Card busy={busy} tone="navy" icon={History} title="Aktivitas terakhir">
               <ActivityList items={data.activity} />
             </Card>
           </div>
@@ -286,10 +289,12 @@ function KpiTiles({
   totals,
   previous,
   params,
+  busy,
 }: {
   totals: Dashboard["totals"];
   previous: Dashboard["previous"];
   params: string[];
+  busy: boolean;
 }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
@@ -310,7 +315,7 @@ function KpiTiles({
           >
             <div
               className={cn(
-                "flex items-center gap-2.5 bg-gradient-to-r px-4 py-3 text-white",
+                "relative flex items-center gap-2.5 bg-gradient-to-r px-4 py-3 text-white",
                 t.band,
               )}
             >
@@ -323,6 +328,14 @@ function KpiTiles({
               <span className="hidden size-7 shrink-0 items-center justify-center rounded-full bg-white/20 transition group-hover:translate-x-0.5 sm:flex">
                 <ArrowRight className="size-4" aria-hidden="true" />
               </span>
+              {busy && (
+                <span
+                  className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"
+                  aria-hidden="true"
+                >
+                  <span className="block h-full w-1/4 animate-card-busy rounded-full bg-white/80" />
+                </span>
+              )}
             </div>
             <div className="relative px-4 pt-3 pb-4">
               <Icon
@@ -330,7 +343,7 @@ function KpiTiles({
                 aria-hidden="true"
               />
               <p className="text-4xl leading-tight font-extrabold text-malam tabular-nums">
-                {nf.format(totals[t.key])}
+                <AnimatedNumber value={totals[t.key]} />
               </p>
               <Change
                 now={totals[t.key]}
@@ -362,7 +375,13 @@ function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
         </thead>
         <tbody className="divide-y divide-malam/[0.05]">
           {reports.map((r, i) => (
-            <tr key={r.code} className="transition hover:bg-krem/40">
+            <motion.tr
+              key={r.code}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: i * 0.03 }}
+              className="transition-colors hover:bg-krem/40"
+            >
               <td className="py-3 pl-5 text-tinta/60 tabular-nums">{i + 1}</td>
               <td className="px-3 py-2.5 whitespace-nowrap">
                 <span className="block text-tinta/85">
@@ -373,7 +392,10 @@ function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
                   })}
                 </span>
                 <span className="block text-xs text-tinta/50">
-                  {r.createdAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+                  {r.createdAt.toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
                 </span>
               </td>
               <td className="px-3 py-3">
@@ -398,7 +420,7 @@ function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
                   <Eye className="size-4" aria-hidden="true" />
                 </Link>
               </td>
-            </tr>
+            </motion.tr>
           ))}
         </tbody>
       </table>
@@ -460,10 +482,16 @@ function ActivityList({ items }: { items: Dashboard["activity"] }) {
   if (!items.length) return <Empty />;
   return (
     <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-malam/10">
-      {items.map((a) => {
+      {items.map((a, i) => {
         const d = describe(a);
         return (
-          <li key={a.id} className="relative flex gap-3 pl-6">
+          <motion.li
+            key={a.id}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3, delay: i * 0.03 }}
+            className="relative flex gap-3 pl-6"
+          >
             <span
               className={cn(
                 "absolute top-1.5 left-0 size-[11px] rounded-full ring-2 ring-white",
@@ -492,7 +520,7 @@ function ActivityList({ items }: { items: Dashboard["activity"] }) {
             >
               {d.badge}
             </span>
-          </li>
+          </motion.li>
         );
       })}
     </ol>

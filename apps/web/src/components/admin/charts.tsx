@@ -16,6 +16,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { type Bucket, bucketLabel, nf } from "@/lib/format";
 
 export const BAR = "#1c2f63"; // single-series marks: one hue (malam-3)
@@ -398,9 +399,10 @@ export function Donut({
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-extrabold text-malam tabular-nums">
-            {nf.format(total)}
-          </span>
+          <AnimatedNumber
+            value={total}
+            className="text-3xl font-extrabold text-malam tabular-nums"
+          />
           <span className="text-xs text-tinta/55">Total</span>
         </div>
       </div>

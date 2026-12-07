@@ -147,6 +147,7 @@
   --color-tinta: #1b1b2f;
 
   --animate-twinkle: twinkle 3.2s ease-in-out infinite;
+  --animate-card-busy: card-busy 1.1s ease-in-out infinite;
   --animate-flame: flame 1.6s ease-in-out infinite;
   --animate-radar: radar 3.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
   --animate-spin-slow: spin 60s linear infinite;
@@ -205,6 +206,16 @@
       transform: translateY(-14px) rotate(4deg);
     }
   }
+  /* Thin bar sweeping across a card header while its data reloads. */
+  @keyframes card-busy {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(400%);
+    }
+  }
+
   @keyframes blink {
     0%,
     70%,
