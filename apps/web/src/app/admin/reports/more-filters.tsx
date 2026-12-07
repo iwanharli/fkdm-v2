@@ -1,8 +1,13 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Search, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { inputClass } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
+import { orpc } from "@/lib/api";
+import { nf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MORE_FILTER_KEYS, WAIT_OPTIONS } from "./filter-chips";
 
@@ -43,15 +48,96 @@ function Segmented({
   );
 }
 
+/** Search volunteers who sent reports (name or member ID) and pick one. */
+function ReporterPicker({
+  value,
+  name,
+  onChange,
+}: {
+  value: string;
+  /** Name of the chosen reporter, when known. */
+  name?: string;
+  onChange: (id: string) => void;
+}) {
+  const [q, setQ] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(q.trim()), 250);
+    return () => clearTimeout(t);
+  }, [q]);
+  const results = useQuery({
+    ...orpc.admin.reports.reporters.queryOptions({ input: { q: term } }),
+    enabled: !value,
+    staleTime: 60_000,
+  });
+
+  if (value) {
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-malam/[0.05] px-3 py-2 text-sm">
+        <span className="truncate font-semibold text-malam">{name ?? "Pelapor terpilih"}</span>
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          className="rounded-md p-1 text-tinta/55 hover:bg-ondel/10 hover:text-ondel"
+          aria-label="Hapus filter pelapor"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/40"
+          aria-hidden="true"
+        />
+        <input
+          id="mf-reporter"
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Nama atau ID Anggota"
+          className={cn(inputClass, "py-2 pl-9 text-sm")}
+          autoComplete="off"
+        />
+      </div>
+      <ul className="mt-1.5 max-h-44 overflow-y-auto rounded-xl ring-1 ring-malam/[0.07]">
+        {results.data?.length === 0 && (
+          <li className="px-3 py-2.5 text-xs text-tinta/50">Tidak ada pelapor yang cocok.</li>
+        )}
+        {results.data?.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              onClick={() => onChange(r.id)}
+              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-krem/60"
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-semibold text-malam">{r.name}</span>
+                <span className="block font-mono text-[11px] text-tinta/50">{r.code}</span>
+              </span>
+              <span className="shrink-0 text-xs text-tinta/50">{nf.format(r.reports)} laporan</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Less-used filters behind one button, with a badge counting the active ones. */
 export function MoreFilters({
   get,
   set,
   reviewers,
+  reporterName,
 }: {
   get: (k: string) => string;
   set: (patch: Record<string, string>) => void;
   reviewers?: { id: string; name: string }[];
+  reporterName?: string;
 }) {
   const active = MORE_FILTER_KEYS.filter((k) => get(k)).length;
   return (
@@ -78,6 +164,16 @@ export function MoreFilters({
     >
       {() => (
         <div className="space-y-4">
+          <div>
+            <label htmlFor="mf-reporter" className="mb-1.5 block text-xs font-bold text-tinta/60">
+              Pelapor
+            </label>
+            <ReporterPicker
+              value={get("reporter")}
+              name={reporterName}
+              onChange={(reporter) => set({ reporter })}
+            />
+          </div>
           <div>
             <label htmlFor="mf-wait" className="mb-1.5 block text-xs font-bold text-tinta/60">
               Lama menunggu

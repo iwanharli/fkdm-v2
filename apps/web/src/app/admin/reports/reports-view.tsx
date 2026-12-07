@@ -59,6 +59,7 @@ export function ReportsView() {
     dateField: get("date") === "occurred" ? "occurred" : "created",
     waitingDays: Number(get("wait")) || undefined,
     reviewer: get("reviewer") || undefined,
+    reporterId: get("reporter") || undefined,
     attachments: (["with", "without"].includes(get("att")) ? get("att") : undefined) as
       | "with"
       | "without"
@@ -102,6 +103,10 @@ export function ReportsView() {
   }, [categories.data]);
 
   const data = list.data;
+  // While filtered to one reporter every row is theirs, so the list names them.
+  const reporterName = get("reporter")
+    ? data?.items.find((r) => r.reporterId === get("reporter"))?.reporterName
+    : undefined;
   const chips = activeChips({
     get,
     categoryName: (id) => categories.data?.find((c) => c.id === id)?.name,
@@ -110,6 +115,7 @@ export function ReportsView() {
     districts: districts.data,
     villages: villages.data,
     reviewerName: (id) => reviewers.data?.find((r) => r.id === id)?.name,
+    reporterName,
   });
   const clearAll = () => {
     setQ("");
@@ -244,7 +250,7 @@ export function ReportsView() {
             ))}
           </Select>
         </div>
-        <MoreFilters get={get} set={set} reviewers={reviewers.data} />
+        <MoreFilters get={get} set={set} reviewers={reviewers.data} reporterName={reporterName} />
       </div>
 
       {chips.length > 0 && (
@@ -291,6 +297,7 @@ export function ReportsView() {
               items={data.items}
               canReview={me.role === "admin" || me.role === "superadmin"}
               onCopied={toast.show}
+              onReporter={(reporter) => set({ reporter })}
               sort={sort}
               desc={desc}
               onSort={(field, nextDesc) =>

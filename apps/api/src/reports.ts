@@ -47,6 +47,7 @@ type FilterInput = Partial<
     | "waitingDays"
     | "reviewer"
     | "attachments"
+    | "reporterId"
   >
 >;
 
@@ -88,6 +89,7 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
   // "me" is resolved to the caller's id by the router before it gets here.
   if (input.reviewer && input.reviewer !== "me")
     filters.push(sql`r.reviewed_by = ${input.reviewer}`);
+  if (input.reporterId) filters.push(sql`r.reporter_id = ${input.reporterId}`);
   if (input.attachments) {
     const has = sql`exists (select 1 from ${schema.reportAttachments} a where a.report_id = r.id)`;
     filters.push(input.attachments === "with" ? has : sql`not ${has}`);
@@ -101,6 +103,21 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
     )`);
   }
   return sql.join(filters, sql` and `);
+}
+
+/** Volunteers with reports the caller can see, matching a name or member ID; most reports first. */
+export async function searchReporters(access: Access, q: string) {
+  return rows<{ id: string; name: string; code: string; reports: number }>(sql`
+    select u.id, u.name, u.code, count(*)::int as reports
+    from ${schema.reports} r
+    join ${schema.regions} g on g.code = r.region_code
+    join ${schema.users} u on u.id = r.reporter_id
+    where r.deleted_at is null and ${accessCondition(access)}
+      and (${q} = '' or u.name ilike ${`%${q}%`} or u.code ilike ${`${q}%`})
+    group by u.id, u.name, u.code
+    order by reports desc, u.name
+    limit 8
+  `);
 }
 
 /** Staff who reviewed reports the caller can see, by name. */
@@ -146,6 +163,7 @@ export async function listReports(access: Access, input: ListInput) {
       select r.code, r.title, r.status, r.urgency,
         r.occurred_at as "occurredAt", r.created_at as "createdAt",
         c.name as "categoryName", g.name as "regionName", u.name as "reporterName",
+        u.id as "reporterId",
         (select count(*)::int from ${schema.reportAttachments} a where a.report_id = r.id) as attachments,
         d.name as "districtName", city.name as "cityName",
         -- Field (bidang) = the category's ancestor just below the root; a root counts as itself.

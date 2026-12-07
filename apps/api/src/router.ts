@@ -25,6 +25,7 @@ import {
   listReports,
   listReviewers,
   reviewReport,
+  searchReporters,
   staffScope,
 } from "./reports.ts";
 import { importUsers, regionOptions } from "./user-import.ts";
@@ -229,6 +230,12 @@ export const router = os.router({
               reviewer: input.reviewer === "me" ? context.session.user.id : input.reviewer,
             },
           ),
+        ),
+      reporters: os.admin.reports.reporters
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          searchReporters({ scopeCode: context.scopeCode }, input.q),
         ),
       reviewers: os.admin.reports.reviewers
         .use(authed)

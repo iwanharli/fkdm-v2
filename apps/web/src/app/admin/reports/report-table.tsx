@@ -149,6 +149,7 @@ export function ReportTable({
   items,
   canReview,
   onCopied,
+  onReporter,
   sort,
   desc,
   onSort,
@@ -157,6 +158,8 @@ export function ReportTable({
   /** Admins and superadmins see the review shortcut; viewers only open reports. */
   canReview: boolean;
   onCopied: (message: string) => void;
+  /** Filter the list to one reporter. */
+  onReporter: (reporterId: string) => void;
   sort: SortField;
   desc: boolean;
   onSort: (field: SortField, desc: boolean) => void;
@@ -164,134 +167,141 @@ export function ReportTable({
   const head = { sort, desc, onSort };
   const router = useRouter();
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px] table-fixed text-left text-sm">
-          <thead className="bg-malam text-xs font-bold tracking-wide text-white uppercase">
-            <tr>
-              <SortHeader field="title" label="Laporan" className="pl-5" {...head} />
-              <SortHeader field="region" label="Wilayah" className="w-[16%] px-3" {...head} />
-              <SortHeader field="reporter" label="Pelapor" className="w-[14%] px-3" {...head} />
-              <SortHeader field="status" label="Status" className="w-32 px-3" {...head} />
-              <SortHeader field="urgency" label="Prioritas" className="w-28 px-3" {...head} />
-              <SortHeader field="createdAt" label="Masuk" className="w-36 px-3" {...head} />
-              <th className="w-32 py-3.5 pr-5 text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-malam/[0.06]">
-            {items.map((r, i) => (
-              <motion.tr
-                key={r.code}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, delay: i * 0.02 }}
-                onClick={() => router.push(`/admin/reports/${r.code}`)}
-                className="group cursor-pointer transition-colors hover:bg-krem/45"
-              >
-                <td className="py-3 pl-5">
-                  <div className="flex items-center gap-3">
-                    <CategoryIcon field={r.categoryField} color={r.categoryColor} />
-                    <div className="min-w-0">
-                      <Link
-                        href={`/admin/reports/${r.code}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="line-clamp-1 font-bold text-malam group-hover:text-ondel"
-                        title={r.title}
-                      >
-                        {r.title}
-                      </Link>
-                      <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-tinta/55">
-                        <span className="shrink-0 font-mono whitespace-nowrap">{r.code}</span>
-                        {r.categoryName && <span className="truncate">· {r.categoryName}</span>}
-                        {r.attachments > 0 && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5">
-                            · <Paperclip className="size-3" aria-label="lampiran" />
-                            {r.attachments}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-3 py-3">
-                  <Region r={r} />
-                </td>
-                <td className="px-3 py-3">
-                  <span className="flex items-center gap-2 text-tinta/85">
-                    <UserRound
-                      className="hidden size-4 shrink-0 text-tinta/45 2xl:block"
-                      aria-hidden="true"
-                    />
-                    <span className="truncate" title={r.reporterName}>
-                      {r.reporterName}
-                    </span>
-                  </span>
-                </td>
-                <td className="px-3 py-3">
-                  <StatusBadge status={r.status} />
-                </td>
-                <td className="px-3 py-3">
-                  {r.urgency === "high" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ondel px-2.5 py-1 text-xs font-bold text-white">
-                      <Zap className="size-3.5" aria-hidden="true" /> Mendesak
-                    </span>
-                  ) : (
-                    <span className="inline-flex w-16 justify-center rounded-full bg-malam/[0.06] py-1 text-xs text-tinta/50">
-                      <span className="sr-only">Biasa</span>–
-                    </span>
-                  )}
-                </td>
-                <td className="px-3 py-3 whitespace-nowrap">
-                  <span className="flex items-center gap-2">
-                    <CalendarDays className="size-4 shrink-0 text-tinta/45" aria-hidden="true" />
-                    <span className="leading-tight">
-                      <span className="block text-tinta/85">
-                        {r.createdAt.toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <span className="block text-xs text-tinta/50">
-                        {r.createdAt.toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                    </span>
-                  </span>
-                </td>
-                {/* Actions stop the row's own click. */}
-                <td className="py-3 pr-5">
-                  {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row click from firing */}
-                  {/* biome-ignore lint/a11y/useKeyWithClickEvents: the buttons inside handle keys */}
-                  <div className="flex justify-center gap-1" onClick={(e) => e.stopPropagation()}>
+    // No scroll box around the table: only the page scrolls, and row menus are not clipped.
+    // Separate borders let the header and last row keep the card's rounded corners.
+    <div className="rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:last-child_td:first-child]:rounded-bl-2xl [&_tbody_tr:last-child_td:last-child]:rounded-br-2xl [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-2xl [&_th:last-child]:rounded-tr-2xl">
+        <thead className="bg-malam text-xs font-bold tracking-wide text-white uppercase [&_th]:bg-malam">
+          <tr>
+            <SortHeader field="title" label="Laporan" className="pl-5" {...head} />
+            <SortHeader field="region" label="Wilayah" className="w-[16%] px-3" {...head} />
+            <SortHeader field="reporter" label="Pelapor" className="w-[14%] px-3" {...head} />
+            <SortHeader field="status" label="Status" className="w-32 px-3" {...head} />
+            <SortHeader field="urgency" label="Prioritas" className="w-28 px-3" {...head} />
+            <SortHeader field="createdAt" label="Masuk" className="w-36 px-3" {...head} />
+            <th className="w-32 py-3.5 pr-5 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((r, i) => (
+            <motion.tr
+              key={r.code}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: i * 0.02 }}
+              onClick={() => router.push(`/admin/reports/${r.code}`)}
+              className="group cursor-pointer transition-colors hover:bg-krem/45"
+            >
+              <td className="py-3 pl-5">
+                <div className="flex items-center gap-3">
+                  <CategoryIcon field={r.categoryField} color={r.categoryColor} />
+                  <div className="min-w-0">
                     <Link
                       href={`/admin/reports/${r.code}`}
-                      className={action}
-                      aria-label={`Lihat ${r.code}`}
-                      title="Lihat"
+                      onClick={(e) => e.stopPropagation()}
+                      className="line-clamp-1 font-bold text-malam group-hover:text-ondel"
+                      title={r.title}
                     >
-                      <Eye className="size-4" aria-hidden="true" />
+                      {r.title}
                     </Link>
-                    {canReview && (
-                      <Link
-                        href={`/admin/reports/${r.code}#tinjauan`}
-                        className={action}
-                        aria-label={`Tinjau ${r.code}`}
-                        title="Tinjau"
-                      >
-                        <Pencil className="size-4" aria-hidden="true" />
-                      </Link>
-                    )}
-                    <RowMenu code={r.code} onCopied={onCopied} />
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-tinta/55">
+                      <span className="shrink-0 font-mono whitespace-nowrap">{r.code}</span>
+                      {r.categoryName && <span className="truncate">· {r.categoryName}</span>}
+                      {r.attachments > 0 && (
+                        <span className="inline-flex shrink-0 items-center gap-0.5">
+                          · <Paperclip className="size-3" aria-label="lampiran" />
+                          {r.attachments}
+                        </span>
+                      )}
+                    </p>
                   </div>
-                </td>
-              </motion.tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </div>
+              </td>
+              <td className="px-3 py-3">
+                <Region r={r} />
+              </td>
+              <td className="px-3 py-3">
+                {/* Click a reporter to see only their reports. */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReporter(r.reporterId);
+                  }}
+                  title={`Tampilkan laporan dari ${r.reporterName}`}
+                  className="flex max-w-full items-center gap-2 rounded-md text-left text-tinta/85 hover:text-ondel hover:underline"
+                >
+                  <UserRound
+                    className="hidden size-4 shrink-0 text-tinta/45 2xl:block"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{r.reporterName}</span>
+                </button>
+              </td>
+              <td className="px-3 py-3">
+                <StatusBadge status={r.status} />
+              </td>
+              <td className="px-3 py-3">
+                {r.urgency === "high" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-ondel px-2.5 py-1 text-xs font-bold text-white">
+                    <Zap className="size-3.5" aria-hidden="true" /> Mendesak
+                  </span>
+                ) : (
+                  <span className="inline-flex w-16 justify-center rounded-full bg-malam/[0.06] py-1 text-xs text-tinta/50">
+                    <span className="sr-only">Biasa</span>–
+                  </span>
+                )}
+              </td>
+              <td className="px-3 py-3 whitespace-nowrap">
+                <span className="flex items-center gap-2">
+                  <CalendarDays className="size-4 shrink-0 text-tinta/45" aria-hidden="true" />
+                  <span className="leading-tight">
+                    <span className="block text-tinta/85">
+                      {r.createdAt.toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                    <span className="block text-xs text-tinta/50">
+                      {r.createdAt.toLocaleTimeString("id-ID", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </span>
+                </span>
+              </td>
+              {/* Actions stop the row's own click. */}
+              <td className="py-3 pr-5">
+                {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops the row click from firing */}
+                {/* biome-ignore lint/a11y/useKeyWithClickEvents: the buttons inside handle keys */}
+                <div className="flex justify-center gap-1" onClick={(e) => e.stopPropagation()}>
+                  <Link
+                    href={`/admin/reports/${r.code}`}
+                    className={action}
+                    aria-label={`Lihat ${r.code}`}
+                    title="Lihat"
+                  >
+                    <Eye className="size-4" aria-hidden="true" />
+                  </Link>
+                  {canReview && (
+                    <Link
+                      href={`/admin/reports/${r.code}#tinjauan`}
+                      className={action}
+                      aria-label={`Tinjau ${r.code}`}
+                      title="Tinjau"
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </Link>
+                  )}
+                  <RowMenu code={r.code} onCopied={onCopied} />
+                </div>
+              </td>
+            </motion.tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -17,10 +17,11 @@ export const FILTER_KEYS = [
   "wait",
   "reviewer",
   "att",
+  "reporter",
 ] as const;
 
 /** The keys the "Filter lainnya" panel sets, for its count badge. */
-export const MORE_FILTER_KEYS = ["wait", "reviewer", "att", "date"] as const;
+export const MORE_FILTER_KEYS = ["reporter", "wait", "reviewer", "att", "date"] as const;
 
 export const WAIT_OPTIONS = [1, 3, 7] as const;
 
@@ -42,6 +43,7 @@ export function activeChips({
   districts,
   villages,
   reviewerName,
+  reporterName,
 }: {
   get: (k: string) => string;
   categoryName: (id: string) => string | undefined;
@@ -50,6 +52,8 @@ export function activeChips({
   districts?: Region[];
   villages?: Region[];
   reviewerName: (id: string) => string | undefined;
+  /** Name of the filtered reporter, when the list has loaded. */
+  reporterName?: string;
 }) {
   const chips: { key: string; label: string; clear: Record<string, string> }[] = [];
   const add = (key: string, label: string, clear: Record<string, string>) =>
@@ -82,6 +86,7 @@ export function activeChips({
     const period = PERIODS.find((p) => String(p.days) === get("days"));
     add("days", `${period?.label ?? `${get("days")} hari`} terakhir`, { days: "" });
   }
+  if (get("reporter")) add("reporter", `Pelapor: ${reporterName ?? "…"}`, { reporter: "" });
   if (get("wait")) add("wait", `Menunggu > ${get("wait")} hari`, { wait: "" });
   if (get("reviewer"))
     add(

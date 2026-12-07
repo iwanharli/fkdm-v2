@@ -237,6 +237,8 @@ export const reportsListInput = z.object({
   reviewer: z.union([z.literal("me"), z.uuid()]).optional(),
   /** With or without attached photos/files. */
   attachments: z.enum(["with", "without"]).optional(),
+  /** Reports sent by one volunteer. */
+  reporterId: z.uuid().optional(),
   sort: z.enum(reportSortFields).default("createdAt"),
   desc: z.boolean().default(true),
   page: z.number().int().min(1).default(1),
@@ -244,6 +246,7 @@ export const reportsListInput = z.object({
 });
 
 export const reportListItem = reportSummary.extend({
+  reporterId: z.uuid(),
   attachments: z.number(),
   /** District and city the report's village belongs to (null when the region is above them). */
   districtName: z.string().nullable(),
@@ -498,6 +501,14 @@ export const contract = {
       list: oc.input(reportsListInput).output(reportsList),
       get: oc.input(z.object({ code: z.string() })).output(reportDetail),
       review: oc.input(reviewReportInput).output(z.object({ status: z.enum(reportStatuses) })),
+      /** Volunteers with reports in the caller's region whose name or member ID matches `q`. */
+      reporters: oc
+        .input(z.object({ q: z.string().trim().max(100) }))
+        .output(
+          z.array(
+            z.object({ id: z.uuid(), name: z.string(), code: z.string(), reports: z.number() }),
+          ),
+        ),
       /** Staff who have reviewed reports in the caller's region, for the "Ditinjau oleh" filter. */
       reviewers: oc.output(z.array(z.object({ id: z.uuid(), name: z.string() }))),
     },

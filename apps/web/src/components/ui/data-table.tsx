@@ -42,8 +42,8 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   const rows = table.getRowModel().rows;
   return (
     <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07]">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
+      {/* No scroll box: only the page scrolls. */}
+      <table className="w-full text-left text-sm">
           <thead className="bg-krem/70 text-xs font-bold tracking-wide text-tinta/55 uppercase">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
@@ -112,8 +112,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
               ))
             )}
           </tbody>
-        </table>
-      </div>
+      </table>
     </div>
   );
 }
