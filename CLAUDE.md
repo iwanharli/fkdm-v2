@@ -41,8 +41,11 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
   folder privat `app/admin/_dashboard/`.
 - Halaman di balik login (admin & relawan) mengekspor `instant = false`: shell baru merender isi setelah
   akun dimuat, jadi validasi instant navigation Next tidak bisa berjalan.
-- Topbar halaman admin seragam: `PageHeader` (judul + subjudul, tanpa eyebrow) dengan `RegionSelects` dan
-  `PeriodMenu`. Filter wilayah/periode hanya di topbar, jangan diduplikasi di halaman.
+- Filter wilayah & periode bersifat global (`components/admin/global-filters.tsx`: `GlobalFiltersProvider` di
+  `AdminShell`, disimpan di sessionStorage). Halaman data (dashboard, laporan, peta, analisis) memasang
+  `<GlobalFilters />` di `PageHeader` dan membaca `useGlobalFilters().query`. Jangan simpan wilayah/periode
+  di state halaman atau URL; filter lain milik halaman (status, kategori, …) tetap di URL.
+- `PageHeader`: judul + subjudul, tanpa eyebrow.
 - Nama wilayah dari API selalu nama lengkap; pendekkan di web dengan `shortRegion`.
 
 ## Git

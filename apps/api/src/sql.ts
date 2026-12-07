@@ -16,16 +16,34 @@ export type Bucket = "day" | "week" | "month" | "year";
  * Report counts per bucket, zero-filled, oldest first. `base` selects the reports to count
  * (must expose `created_at`); the range starts `days` ago, or at the oldest report.
  */
-export function trendPoints(base: SQL, bucket: Bucket, days: number | null) {
+/** The period a page shows: the last `days` days, or a custom range of WIB dates. */
+export type Period = { days: number | null; from?: string; to?: string };
+
+/** Number of days a period spans, or null for "all time" (no lower bound). */
+export function periodDays(p: Period): number | null {
+  if (p.from) {
+    const end = p.to ? new Date(`${p.to}T00:00:00Z`) : new Date();
+    return Math.max(
+      1,
+      Math.floor((end.getTime() - new Date(`${p.from}T00:00:00Z`).getTime()) / 86_400_000) + 1,
+    );
+  }
+  return p.to ? null : p.days;
+}
+
+export function trendPoints(base: SQL, bucket: Bucket, period: Period) {
   const unit = sql.raw(`'${bucket}'`);
   const step = sql.raw(`'1 ${bucket}'`);
   const local = (col: SQL) => sql`(${col} at time zone ${TZ})`;
-  const first = days
-    ? sql`${local(sql`now()`)} - make_interval(days => ${days - 1})`
-    : sql`coalesce((select min(${local(sql`created_at`)}) from base), ${local(sql`now()`)})`;
+  const first = period.from
+    ? sql`${period.from}::date::timestamp`
+    : period.days && !period.to
+      ? sql`${local(sql`now()`)} - make_interval(days => ${period.days - 1})`
+      : sql`coalesce((select min(${local(sql`created_at`)}) from base), ${local(sql`now()`)})`;
+  const last = period.to ? sql`${period.to}::date::timestamp` : local(sql`now()`);
   return rows<{ start: string; count: number; accepted: number }>(sql`
     with base as (${base}),
-    bounds as (select date_trunc(${unit}, ${first}) as first, date_trunc(${unit}, ${local(sql`now()`)}) as last),
+    bounds as (select date_trunc(${unit}, ${first}) as first, date_trunc(${unit}, ${last}) as last),
     counts as (
       select date_trunc(${unit}, ${local(sql`created_at`)}) as start, count(*)::int as count,
         count(*) filter (where status = 'accepted')::int as accepted

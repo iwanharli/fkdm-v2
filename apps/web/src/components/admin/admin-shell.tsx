@@ -23,6 +23,7 @@ import { orpc } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
+import { GlobalFiltersProvider } from "./global-filters";
 import { NAV } from "./nav";
 
 type Me = CurrentUser;
@@ -154,7 +155,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             }}
             className="scroll-quiet scroll-under-topbar relative px-4 py-6 sm:px-8 lg:h-full lg:overflow-y-auto lg:px-10 lg:pt-[calc(var(--topbar-h)+1.5rem)]"
           >
-            <TopbarSlot.Provider value={topbar}>{children}</TopbarSlot.Provider>
+            <TopbarSlot.Provider value={topbar}>
+              <GlobalFiltersProvider>{children}</GlobalFiltersProvider>
+            </TopbarSlot.Provider>
           </main>
         </div>
       </div>

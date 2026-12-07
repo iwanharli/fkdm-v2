@@ -157,8 +157,13 @@ export const reportSummary = z.object({
 });
 
 /** Dashboard period in days; null = all time. */
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD");
+
 export const dashboardInput = z.object({
   days: z.number().int().min(1).max(3660).nullable(),
+  /** Custom range of report dates (WIB), inclusive; used instead of `days`. */
+  from: isoDate.optional(),
+  to: isoDate.optional(),
   /** Narrows the dashboard to a region inside the staff member's own scope. */
   regionCode: regionCode.optional(),
 });
@@ -214,8 +219,6 @@ export const reportSortFields = [
   "status",
   "urgency",
 ] as const;
-
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD");
 
 export const reportsListInput = z.object({
   q: z.string().trim().max(100).optional(),
@@ -350,6 +353,8 @@ export const mapPointsInput = reportsListInput.pick({
   categoryId: true,
   regionCode: true,
   days: true,
+  from: true,
+  to: true,
 });
 
 export const mapPoint = z.object({
@@ -365,6 +370,8 @@ export const mapPoint = z.object({
 
 export const analysisInput = z.object({
   days: z.number().int().min(1).max(3660).nullable(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
   regionCode: regionCode.optional(),
   granularity: z.enum(["day", "week", "month", "year"]).default("day"),
 });

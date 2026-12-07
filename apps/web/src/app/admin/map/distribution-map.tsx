@@ -1,14 +1,13 @@
 "use client";
 
 import type { RegionShape } from "@fkdm/shared";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Building2,
   ChevronRight,
   ExternalLink,
   Landmark,
-  MapPinned,
   Paperclip,
   Siren,
   X,
@@ -17,7 +16,8 @@ import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { PeriodOptions } from "@/components/admin/period-picker";
+import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
+import { PageHeader } from "@/components/admin/page-header";
 import { AttachmentImage } from "@/components/report/parts";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Spinner } from "@/components/ui/form";
@@ -25,7 +25,6 @@ import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
 import { dateTime, nf, shortRegion } from "@/lib/format";
-import type { PeriodDays } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
 const MapCanvas = dynamic(() => import("./map-canvas"), { ssr: false });
@@ -33,12 +32,32 @@ const MapCanvas = dynamic(() => import("./map-canvas"), { ssr: false });
 const JAKARTA = { code: "31", name: "DKI Jakarta" };
 type Crumb = { code: string; name: string; shape?: RegionShape };
 
-const FILTER_CLASS = "w-auto py-2 pl-3 shadow-lg";
+const FILTER_CLASS = "w-auto bg-white py-2 pl-3 shadow-lg";
+
+/** Parent code of a region: Jakarta for a city, the city for a district, the district for a village. */
+const parentOf = (code: string) =>
+  code.length === 5 ? "31" : code.slice(0, code.length === 8 ? 5 : 8);
 
 export function DistributionMap() {
+  // Region and period are the global top-bar filters: drilling into the map changes them, and
+  // choosing a region in the top bar drills the map.
+  const filters = useGlobalFilters();
+  const region = filters.region;
+  const levels = [5, 8, 13].filter((l) => region.length >= l).map((l) => region.slice(0, l));
+  const ancestorShapes = useQueries({
+    queries: levels.map((code) => ({
+      ...orpc.regions.shapes.queryOptions({ input: { parentCode: parentOf(code) } }),
+      staleTime: Number.POSITIVE_INFINITY,
+    })),
+  });
   // Breadcrumb: DKI Jakarta › Kota › Kecamatan › Kelurahan (as in v1).
-  const [trail, setTrail] = useState<Crumb[]>([JAKARTA]);
-  const [days, setDays] = useState<PeriodDays>(30);
+  const trail: Crumb[] = [
+    JAKARTA,
+    ...levels.map((code, i) => {
+      const shape = ancestorShapes[i]?.data?.find((s) => s.code === code);
+      return { code, name: shape?.name ?? code, shape };
+    }),
+  ];
   const [status, setStatus] = useState("");
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [openCode, setOpenCode] = useState<string | null>(null);
@@ -56,7 +75,9 @@ export function DistributionMap() {
   const points = useQuery({
     ...orpc.admin.mapPoints.queryOptions({
       input: {
-        days,
+        days: filters.query.days,
+        from: filters.query.from,
+        to: filters.query.to,
         status: (status || undefined) as "submitted" | "accepted" | "rejected" | undefined,
         urgency: urgentOnly ? "high" : undefined,
         regionCode: current.code === "31" ? undefined : current.code,
@@ -72,148 +93,143 @@ export function DistributionMap() {
 
   function onRegionClick(shape: RegionShape) {
     setOpenCode(null);
-    setTrail((t) => {
-      const base = isVillage ? t.slice(0, -1) : t;
-      return [...base, { code: shape.code, name: shape.name, shape }];
-    });
+    filters.setRegion(shape.code);
   }
 
   const loading = !shapes.data || !points.data;
 
   return (
-    // Full-bleed: cancel the admin page padding.
-    <div className="relative -mx-4 -my-8 h-[calc(100dvh-4rem)] overflow-hidden sm:-mx-8 lg:-mx-10 lg:h-dvh">
-      <MapCanvas
-        shapes={shapes.data ?? []}
-        selectedCode={isVillage ? current.code : null}
-        points={points.data ?? []}
-        activeCode={openCode}
-        fitTo={current.shape ?? null}
-        onRegionClick={onRegionClick}
-        onPointClick={setOpenCode}
+    <>
+      <PageHeader
+        title="Peta sebaran"
+        subtitle={`${nf.format(counts.total)} laporan di peta${counts.urgent ? `, ${nf.format(counts.urgent)} mendesak` : ""}`}
+        actions={<GlobalFilters />}
       />
+      {/* Full-bleed below the top bar: cancel the admin page padding. */}
+      <div className="relative -mx-4 -my-6 h-[calc(100dvh-4rem)] overflow-hidden sm:-mx-8 lg:-mx-10 lg:h-[calc(100dvh-var(--topbar-h))]">
+        <MapCanvas
+          shapes={shapes.data ?? []}
+          selectedCode={isVillage ? current.code : null}
+          points={points.data ?? []}
+          activeCode={openCode}
+          fitTo={current.shape ?? null}
+          onRegionClick={onRegionClick}
+          onPointClick={setOpenCode}
+        />
 
-      {/* Title and breadcrumb */}
-      <div className="pointer-events-none absolute top-4 left-14 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-2">
-        <span className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-ondel to-ondel-2 px-4 py-2 text-sm font-extrabold text-white shadow-lg">
-          <MapPinned className="size-4" aria-hidden="true" /> Peta Sebaran
-        </span>
-        <nav
-          aria-label="Wilayah"
-          className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-full bg-white/95 px-2 py-1 shadow-lg backdrop-blur"
-        >
-          {trail.map((c, i) => {
-            const last = i === trail.length - 1;
-            const Icon = i === 0 ? Landmark : Building2;
-            return (
-              <span key={c.code} className="flex items-center gap-1">
-                {i > 0 && <ChevronRight className="size-3.5 text-tinta/35" aria-hidden="true" />}
-                <button
-                  type="button"
-                  disabled={last}
-                  onClick={() => {
-                    setOpenCode(null);
-                    setTrail(trail.slice(0, i + 1));
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold transition",
-                    last ? "bg-malam text-white" : "text-malam hover:bg-malam/5",
-                  )}
-                >
-                  <Icon className="size-3.5" aria-hidden="true" /> {shortRegion(c.name)}
-                </button>
-              </span>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Filters */}
-      <div className="absolute top-16 left-14 z-10 flex flex-wrap gap-2 sm:top-4 sm:right-4 sm:left-auto">
-        <Select
-          aria-label="Periode"
-          className={FILTER_CLASS}
-          value={days ?? ""}
-          onChange={(e) => setDays(e.target.value ? (Number(e.target.value) as PeriodDays) : null)}
-        >
-          <PeriodOptions />
-        </Select>
-        <Select
-          aria-label="Status"
-          className={FILTER_CLASS}
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          {STATUS_FILTERS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.value ? s.label : "Semua status"}
-            </option>
-          ))}
-        </Select>
-        <button
-          type="button"
-          aria-pressed={urgentOnly}
-          onClick={() => setUrgentOnly((u) => !u)}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold shadow-lg ring-1 transition",
-            urgentOnly ? "bg-ondel text-white ring-ondel" : "bg-white text-malam ring-malam/15",
-          )}
-        >
-          <Siren className="size-4" aria-hidden="true" /> Mendesak
-        </button>
-      </div>
-
-      {/* Summary and legend */}
-      <div className="absolute bottom-6 left-4 z-10 rounded-2xl bg-white/95 p-4 shadow-xl ring-1 ring-malam/10 backdrop-blur sm:w-64">
-        <p className="text-xs font-bold tracking-wide text-tinta/50 uppercase">Di peta</p>
-        <p className="mt-1 text-2xl font-extrabold text-malam tabular-nums">
-          {nf.format(counts.total)}{" "}
-          <span className="text-sm font-semibold text-tinta/55">laporan</span>
-        </p>
-        {counts.urgent > 0 && (
-          <p className="text-sm font-semibold text-ondel-2">{nf.format(counts.urgent)} mendesak</p>
-        )}
-        <ul className="mt-3 hidden space-y-1.5 border-t border-malam/10 pt-3 text-xs text-tinta/70 sm:block">
-          <li className="flex items-center gap-2">
-            <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-[9px] font-bold text-white shadow">
-              n
-            </span>
-            Kelompok laporan, klik untuk memperbesar
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#dc2626] text-[9px] text-white shadow">
-              ⚠
-            </span>
-            Ada laporan mendesak
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="size-5 rounded-full border-[3px] border-white bg-[#16a34a] shadow" />
-            Laporan, warna menurut bidang
-          </li>
-        </ul>
-        <p className="mt-3 hidden text-[11px] leading-relaxed text-tinta/45 sm:block">
-          Klik wilayah untuk menelusuri kota → kecamatan → kelurahan.
-        </p>
-      </div>
-
-      <AnimatePresence>
-        {loading && (
-          <motion.div
-            className="absolute inset-0 z-20 flex items-center justify-center bg-krem/60 backdrop-blur-sm"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+        {/* Title and breadcrumb */}
+        <div className="pointer-events-none absolute top-4 left-14 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-2">
+          <nav
+            aria-label="Wilayah"
+            className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-full bg-white/95 px-2 py-1 shadow-lg backdrop-blur"
           >
-            <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-3 font-semibold text-malam shadow-xl">
-              <Spinner /> Memuat Peta Sebaran…
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {trail.map((c, i) => {
+              const last = i === trail.length - 1;
+              const Icon = i === 0 ? Landmark : Building2;
+              return (
+                <span key={c.code} className="flex items-center gap-1">
+                  {i > 0 && <ChevronRight className="size-3.5 text-tinta/35" aria-hidden="true" />}
+                  <button
+                    type="button"
+                    disabled={last}
+                    onClick={() => {
+                      setOpenCode(null);
+                      filters.setRegion(i === 0 ? "" : c.code);
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold transition",
+                      last ? "bg-malam text-white" : "text-malam hover:bg-malam/5",
+                    )}
+                  >
+                    <Icon className="size-3.5" aria-hidden="true" /> {shortRegion(c.name)}
+                  </button>
+                </span>
+              );
+            })}
+          </nav>
+        </div>
 
-      <AnimatePresence>
-        {openCode && <IssuePanel code={openCode} onClose={() => setOpenCode(null)} />}
-      </AnimatePresence>
-    </div>
+        {/* Filters */}
+        <div className="absolute top-16 left-14 z-10 flex flex-wrap gap-2 sm:top-4 sm:right-4 sm:left-auto">
+          <Select
+            aria-label="Status"
+            className={FILTER_CLASS}
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {STATUS_FILTERS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.value ? s.label : "Semua status"}
+              </option>
+            ))}
+          </Select>
+          <button
+            type="button"
+            aria-pressed={urgentOnly}
+            onClick={() => setUrgentOnly((u) => !u)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold shadow-lg ring-1 transition",
+              urgentOnly ? "bg-ondel text-white ring-ondel" : "bg-white text-malam ring-malam/15",
+            )}
+          >
+            <Siren className="size-4" aria-hidden="true" /> Mendesak
+          </button>
+        </div>
+
+        {/* Summary and legend */}
+        <div className="absolute bottom-6 left-4 z-10 rounded-2xl bg-white/95 p-4 shadow-xl ring-1 ring-malam/10 backdrop-blur sm:w-64">
+          <p className="text-xs font-bold tracking-wide text-tinta/50 uppercase">Di peta</p>
+          <p className="mt-1 text-2xl font-extrabold text-malam tabular-nums">
+            {nf.format(counts.total)}{" "}
+            <span className="text-sm font-semibold text-tinta/55">laporan</span>
+          </p>
+          {counts.urgent > 0 && (
+            <p className="text-sm font-semibold text-ondel-2">
+              {nf.format(counts.urgent)} mendesak
+            </p>
+          )}
+          <ul className="mt-3 hidden space-y-1.5 border-t border-malam/10 pt-3 text-xs text-tinta/70 sm:block">
+            <li className="flex items-center gap-2">
+              <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-[9px] font-bold text-white shadow">
+                n
+              </span>
+              Kelompok laporan, klik untuk memperbesar
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#dc2626] text-[9px] text-white shadow">
+                ⚠
+              </span>
+              Ada laporan mendesak
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="size-5 rounded-full border-[3px] border-white bg-[#16a34a] shadow" />
+              Laporan, warna menurut bidang
+            </li>
+          </ul>
+          <p className="mt-3 hidden text-[11px] leading-relaxed text-tinta/45 sm:block">
+            Klik wilayah untuk menelusuri kota → kecamatan → kelurahan.
+          </p>
+        </div>
+
+        <AnimatePresence>
+          {loading && (
+            <motion.div
+              className="absolute inset-0 z-20 flex items-center justify-center bg-krem/60 backdrop-blur-sm"
+              initial={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-3 font-semibold text-malam shadow-xl">
+                <Spinner /> Memuat Peta Sebaran…
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {openCode && <IssuePanel code={openCode} onClose={() => setOpenCode(null)} />}
+        </AnimatePresence>
+      </div>
+    </>
   );
 }
 

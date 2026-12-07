@@ -4,16 +4,13 @@ import type { Analysis } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Bot, CircleCheck, CircleX, Clock, Siren } from "lucide-react";
 import { useState } from "react";
-import { useStaff } from "@/components/admin/admin-shell";
 import { BAR, RankedBars, SegmentBar, TrendChart } from "@/components/admin/charts";
+import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
-import { PeriodPicker } from "@/components/admin/period-picker";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
-import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
 import { nf, shortRegion } from "@/lib/format";
-import type { PeriodDays } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
 const GRANULARITY = [
@@ -31,54 +28,26 @@ const STATUS = { submitted: "#fbb315", accepted: "#0aac23", rejected: "#dc3c3d" 
 const NEUTRAL = "#b8bcc6";
 
 export function AnalysisView() {
-  const me = useStaff();
-  const [days, setDays] = useState<PeriodDays>(30);
-  const [regionCode, setRegionCode] = useState("");
+  const filters = useGlobalFilters();
   const [granularity, setGranularity] = useState<Granularity>("day");
 
-  // Staff tied to a region choose among its children; others among Jakarta's cities.
-  const parent = me.role !== "superadmin" && me.regionCode ? me.regionCode : "31";
-  const regions = useQuery({
-    ...orpc.regions.children.queryOptions({ input: { parentCode: parent } }),
-    staleTime: Infinity,
-  });
-
   const query = useQuery({
-    ...orpc.admin.analysis.queryOptions({
-      input: { days, regionCode: regionCode || undefined, granularity },
-    }),
+    ...orpc.admin.analysis.queryOptions({ input: { ...filters.query, granularity } }),
     placeholderData: keepPreviousData,
   });
   const data = query.data;
 
   return (
     <>
-      <PageHeader title="Analisis laporan" scope={data?.scope.name} />
-
-      {/* Filters scope everything below them. */}
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <PeriodPicker value={days} onChange={setDays} />
-        <div>
-          <Select
-            aria-label="Wilayah"
-            value={regionCode}
-            onChange={(e) => setRegionCode(e.target.value)}
-            className="w-auto py-2"
-          >
-            <option value="">Semua wilayah</option>
-            {regions.data?.map((r) => (
-              <option key={r.code} value={r.code}>
-                {shortRegion(r.name)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {data && (
-          <p className="text-sm text-tinta/60">
-            <b className="text-malam">{nf.format(data.total)}</b> laporan
-          </p>
-        )}
-      </div>
+      <PageHeader
+        title="Analisis laporan"
+        subtitle={
+          data
+            ? `${nf.format(data.total)} laporan di ${shortRegion(data.scope.name)} pada periode ini`
+            : "Pendalaman tren, komposisi, dan wilayah laporan"
+        }
+        actions={<GlobalFilters />}
+      />
 
       {!data ? (
         <div className="flex h-80 items-center justify-center text-malam/60">

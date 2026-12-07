@@ -12,7 +12,8 @@ export function PeriodPicker({
   onChange,
   tone = "light",
 }: {
-  value: PeriodDays;
+  /** undefined = none selected (e.g. a custom date range is active). */
+  value: PeriodDays | undefined;
   onChange: (days: PeriodDays) => void;
   tone?: "light" | "navy";
 }) {

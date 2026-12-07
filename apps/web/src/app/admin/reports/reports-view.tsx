@@ -6,9 +6,8 @@ import { Inbox, Search, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
-import { PeriodMenu } from "@/components/admin/header-controls";
+import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
-import { RegionSelects } from "@/components/admin/region-selects";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { PagerBar } from "@/components/ui/pagination";
@@ -19,7 +18,7 @@ import { ago, nf, shortRegion } from "@/lib/format";
 import type { PeriodDays } from "@/lib/periods";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
-import { activeChips, FILTER_KEYS } from "./filter-chips";
+import { activeChips, FILTER_KEYS, LEGACY_GLOBAL_KEYS } from "./filter-chips";
 import { MoreFilters } from "./more-filters";
 import { ReportTable } from "./report-table";
 
@@ -40,7 +39,20 @@ export function ReportsView() {
     return () => clearTimeout(t);
   }, [q]);
 
-  const rangeSet = !!get("from") || !!get("to");
+  const filters = useGlobalFilters();
+
+  // Older links (and dashboard bookmarks) carry region/period in the URL: move them into the
+  // global filters once, then drop them from the URL.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on arrival
+  useEffect(() => {
+    if (!LEGACY_GLOBAL_KEYS.some((k) => get(k))) return;
+    const region = get("village") || get("district") || get("city");
+    if (region) filters.setRegion(region);
+    if (get("from") || get("to")) filters.setRange(get("from"), get("to"));
+    else if (get("days")) filters.setPeriod(Number(get("days")) as PeriodDays);
+    set(Object.fromEntries(LEGACY_GLOBAL_KEYS.map((k) => [k, ""])));
+  }, []);
+
   // Column sort from the URL; unknown values (e.g. old links) fall back to newest first.
   const sort = (reportSortFields as readonly string[]).includes(get("sort"))
     ? (get("sort") as (typeof reportSortFields)[number])
@@ -51,11 +63,8 @@ export function ReportsView() {
     status: (get("status") || undefined) as ReportsListInput["status"],
     urgency: get("urgency") === "high" ? "high" : undefined,
     categoryId: get("category") || undefined,
-    regionCode: get("village") || get("district") || get("city") || undefined,
-    // A custom date range replaces the preset period.
-    days: get("days") && !rangeSet ? Number(get("days")) : null,
-    from: get("from") || undefined,
-    to: get("to") || undefined,
+    // Region and period come from the global top-bar filters.
+    ...filters.query,
     dateField: get("date") === "occurred" ? "occurred" : "created",
     waitingDays: Number(get("wait")) || undefined,
     reviewer: get("reviewer") || undefined,
@@ -75,20 +84,6 @@ export function ReportsView() {
     placeholderData: keepPreviousData,
   });
   const categories = useQuery({ ...orpc.categories.list.queryOptions(), staleTime: 5 * 60_000 });
-  const cities = useQuery({
-    ...orpc.regions.children.queryOptions({ input: { parentCode: "31" } }),
-    staleTime: Infinity,
-  });
-  const districts = useQuery({
-    ...orpc.regions.children.queryOptions({ input: { parentCode: get("city") || "31" } }),
-    enabled: !!get("city"),
-    staleTime: Infinity,
-  });
-  const villages = useQuery({
-    ...orpc.regions.children.queryOptions({ input: { parentCode: get("district") || "31" } }),
-    enabled: !!get("district"),
-    staleTime: Infinity,
-  });
   const reviewers = useQuery({
     ...orpc.admin.reports.reviewers.queryOptions(),
     staleTime: 5 * 60_000,
@@ -110,19 +105,12 @@ export function ReportsView() {
   const chips = activeChips({
     get,
     categoryName: (id) => categories.data?.find((c) => c.id === id)?.name,
-    regionName: (code, regions) => regions?.find((r) => r.code === code)?.name,
-    cities: cities.data,
-    districts: districts.data,
-    villages: villages.data,
     reviewerName: (id) => reviewers.data?.find((r) => r.id === id)?.name,
     reporterName,
   });
   const clearAll = () => {
     setQ("");
     set(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])));
-  };
-  const setPeriod = (days: PeriodDays) => {
-    set({ days: days ? String(days) : "", from: "", to: "" });
   };
   const counts = data?.statusCounts;
   const countFor = (v: string) =>
@@ -138,26 +126,7 @@ export function ReportsView() {
       <PageHeader
         title="Semua laporan"
         subtitle="Kelola dan pantau seluruh laporan masyarakat"
-        actions={
-          <>
-            <RegionSelects
-              value={get("village") || get("district") || get("city")}
-              onChange={(code) =>
-                set({
-                  city: code.slice(0, 5),
-                  district: code.length >= 8 ? code.slice(0, 8) : "",
-                  village: code.length >= 13 ? code : "",
-                })
-              }
-            />
-            <PeriodMenu
-              value={get("days") && !rangeSet ? (Number(get("days")) as PeriodDays) : null}
-              onChange={setPeriod}
-              range={{ from: get("from"), to: get("to") }}
-              onRangeChange={(from, to) => set({ from, to, days: "" })}
-            />
-          </>
-        }
+        actions={<GlobalFilters />}
       />
 
       {/* One filter bar: status (segmented), urgency toggle, search and category. */}

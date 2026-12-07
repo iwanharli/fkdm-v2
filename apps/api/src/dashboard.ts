@@ -4,7 +4,7 @@ import { schema } from "@fkdm/db";
 import type { Dashboard, ReportSummary } from "@fkdm/shared";
 import { type SQL, sql } from "drizzle-orm";
 import { reportFilters } from "./reports.ts";
-import { rows, scopeLabel, trendPoints } from "./sql.ts";
+import { type Period, periodDays, rows, scopeLabel, TZ, trendPoints } from "./sql.ts";
 
 export function bucketFor(days: number | null): Dashboard["trend"]["bucket"] {
   if (days === null) return "month";
@@ -34,25 +34,30 @@ const totalsOf = (base: SQL) => sql`
 
 export async function getDashboard(
   scopeCode: string | null,
-  days: number | null,
+  period: Period,
   regionCode?: string,
 ): Promise<Dashboard> {
   // The access check keeps a chosen region inside the staff member's own scope.
-  const where = reportFilters({ scopeCode }, { days, regionCode });
+  const where = reportFilters({ scopeCode }, { ...period, regionCode });
+  const days = periodDays(period);
   const shown = regionCode ?? scopeCode;
   const base = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code where ${where}`;
   const bucket = bucketFor(days);
 
-  // The equally long period just before, for the change shown on each KPI.
+  // The equally long period just before, for the change shown on each KPI: the previous
+  // `days` days, or the same number of days right before a custom range.
+  const window = period.from
+    ? sql`r.created_at >= (${period.from}::date - ${days ?? 0}::int)::timestamp at time zone ${TZ}
+        and r.created_at < (${period.from}::date)::timestamp at time zone ${TZ}`
+    : sql`r.created_at >= now() - make_interval(days => ${(days ?? 0) * 2})
+        and r.created_at < now() - make_interval(days => ${days ?? 0})`;
   const before = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
-    where ${reportFilters({ scopeCode }, { days: null, regionCode })}
-      and r.created_at >= now() - make_interval(days => ${(days ?? 0) * 2})
-      and r.created_at < now() - make_interval(days => ${days ?? 0})`;
+    where ${reportFilters({ scopeCode }, { days: null, regionCode })} and ${window}`;
 
   const [[totals], [previous], points, byField, latest, activity, scope] = await Promise.all([
     rows<Dashboard["totals"]>(totalsOf(base)),
     days ? rows<Dashboard["totals"]>(totalsOf(before)) : [null],
-    trendPoints(base, bucket, days),
+    trendPoints(base, bucket, period),
     // "Field" (bidang/seksi): the child of the root for the current taxonomy (IA, LK);
     // retired v1 categories are grouped by their root.
     rows<Dashboard["byField"][number]>(sql`

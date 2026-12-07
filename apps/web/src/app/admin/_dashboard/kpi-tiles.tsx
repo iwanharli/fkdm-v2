@@ -129,21 +129,20 @@ function Change({
   );
 }
 
-/** Five KPIs; each opens the report list filtered the same way, for the same period and region. */
+/** Five KPIs; each opens the report list filtered the same way (region and period are global). */
 export function KpiTiles({
   totals,
   previous,
-  params,
 }: {
   totals: Dashboard["totals"];
   previous: Dashboard["previous"];
-  params: string[];
 }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
       {TILES.map((t, i) => {
         const Icon = t.icon;
-        const query = [t.filter, ...params].filter(Boolean).join("&");
+        // Region and period are global, so the list opens with the same ones already applied.
+        const query = t.filter;
         return (
           <MotionLink
             key={t.key}

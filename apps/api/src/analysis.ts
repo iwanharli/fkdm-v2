@@ -9,12 +9,15 @@ export async function getAnalysis(
   scopeCode: string | null,
   input: z.output<typeof analysisInput>,
 ): Promise<Analysis> {
-  const where = reportFilters({ scopeCode }, { days: input.days, regionCode: input.regionCode });
+  const where = reportFilters(
+    { scopeCode },
+    { days: input.days, from: input.from, to: input.to, regionCode: input.regionCode },
+  );
   const base = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code where ${where}`;
 
   const [points, [summary], reportType, [gender], subCategories, districts, [ai], scope] =
     await Promise.all([
-      trendPoints(base, input.granularity, input.days),
+      trendPoints(base, input.granularity, input),
       rows<{
         total: number;
         submitted: number;
