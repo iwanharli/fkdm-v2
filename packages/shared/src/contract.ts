@@ -229,6 +229,14 @@ export const reportsListInput = z.object({
   /** Custom range of report dates (WIB), inclusive; used instead of `days`. */
   from: isoDate.optional(),
   to: isoDate.optional(),
+  /** Which date the period applies to: when the report came in, or when the incident happened. */
+  dateField: z.enum(["created", "occurred"]).default("created"),
+  /** Only reports still waiting for review after this many days. */
+  waitingDays: z.number().int().min(1).max(365).optional(),
+  /** Reviewed by the signed-in staff member ("me") or by a given staff member. */
+  reviewer: z.union([z.literal("me"), z.uuid()]).optional(),
+  /** With or without attached photos/files. */
+  attachments: z.enum(["with", "without"]).optional(),
   sort: z.enum(reportSortFields).default("createdAt"),
   desc: z.boolean().default(true),
   page: z.number().int().min(1).default(1),
@@ -490,6 +498,8 @@ export const contract = {
       list: oc.input(reportsListInput).output(reportsList),
       get: oc.input(z.object({ code: z.string() })).output(reportDetail),
       review: oc.input(reviewReportInput).output(z.object({ status: z.enum(reportStatuses) })),
+      /** Staff who have reviewed reports in the caller's region, for the "Ditinjau oleh" filter. */
+      reviewers: oc.output(z.array(z.object({ id: z.uuid(), name: z.string() }))),
     },
   },
 };

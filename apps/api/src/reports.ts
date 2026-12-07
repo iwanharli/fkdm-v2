@@ -33,10 +33,22 @@ export const staffScope = (user: { role: string; regionCode?: string | null }): 
 const accessCondition = (access: Access) =>
   "reporterId" in access ? sql`r.reporter_id = ${access.reporterId}` : inScope(access.scopeCode);
 
-type FilterInput = Pick<ListInput, "q" | "urgency" | "regionCode" | "days" | "categoryId"> & {
-  from?: string;
-  to?: string;
-};
+type FilterInput = Partial<
+  Pick<
+    ListInput,
+    | "q"
+    | "urgency"
+    | "regionCode"
+    | "days"
+    | "categoryId"
+    | "from"
+    | "to"
+    | "dateField"
+    | "waitingDays"
+    | "reviewer"
+    | "attachments"
+  >
+>;
 
 /**
  * Report filters shared by the list and the map: every filter except status
@@ -50,18 +62,35 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
     filters.push(sql`(
       r.code ilike ${`${q}%`} or r.legacy_code ilike ${`${q}%`} or r.title ilike ${`%${q}%`}
       or r.search @@ websearch_to_tsquery('simple', ${q})
+      or exists (
+        select 1 from ${schema.users} ru
+        where ru.id = r.reporter_id and (ru.name ilike ${`%${q}%`} or ru.code ilike ${`${q}%`})
+      )
     )`);
   }
   if (input.urgency) filters.push(sql`r.urgency = ${input.urgency}`);
   if (input.regionCode) filters.push(sql`g.path <@ ${input.regionCode}::ltree`);
+  const date = input.dateField === "occurred" ? sql`r.occurred_at` : sql`r.created_at`;
   if (input.from || input.to) {
     // Whole days in Jakarta time; `to` is inclusive.
     if (input.from)
-      filters.push(sql`r.created_at >= (${input.from}::date)::timestamp at time zone ${TZ}`);
+      filters.push(sql`${date} >= (${input.from}::date)::timestamp at time zone ${TZ}`);
     if (input.to)
-      filters.push(sql`r.created_at < (${input.to}::date + 1)::timestamp at time zone ${TZ}`);
+      filters.push(sql`${date} < (${input.to}::date + 1)::timestamp at time zone ${TZ}`);
   } else if (input.days) {
-    filters.push(sql`r.created_at >= now() - make_interval(days => ${input.days})`);
+    filters.push(sql`${date} >= now() - make_interval(days => ${input.days})`);
+  }
+  if (input.waitingDays) {
+    filters.push(
+      sql`r.status = 'submitted' and r.created_at < now() - make_interval(days => ${input.waitingDays})`,
+    );
+  }
+  // "me" is resolved to the caller's id by the router before it gets here.
+  if (input.reviewer && input.reviewer !== "me")
+    filters.push(sql`r.reviewed_by = ${input.reviewer}`);
+  if (input.attachments) {
+    const has = sql`exists (select 1 from ${schema.reportAttachments} a where a.report_id = r.id)`;
+    filters.push(input.attachments === "with" ? has : sql`not ${has}`);
   }
   if (input.categoryId) {
     filters.push(sql`r.category_id in (
@@ -72,6 +101,18 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
     )`);
   }
   return sql.join(filters, sql` and `);
+}
+
+/** Staff who reviewed reports the caller can see, by name. */
+export async function listReviewers(access: Access) {
+  return rows<{ id: string; name: string }>(sql`
+    select distinct u.id, u.name
+    from ${schema.reports} r
+    join ${schema.regions} g on g.code = r.region_code
+    join ${schema.users} u on u.id = r.reviewed_by
+    where r.deleted_at is null and ${accessCondition(access)}
+    order by u.name
+  `);
 }
 
 const REPORT_SORT: Record<ListInput["sort"], SQL> = {

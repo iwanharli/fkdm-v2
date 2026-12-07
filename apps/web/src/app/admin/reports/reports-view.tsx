@@ -19,6 +19,7 @@ import type { PeriodDays } from "@/lib/periods";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
 import { activeChips, FILTER_KEYS } from "./filter-chips";
+import { MoreFilters } from "./more-filters";
 import { ReportTable } from "./report-table";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -54,6 +55,13 @@ export function ReportsView() {
     days: get("days") && !rangeSet ? Number(get("days")) : null,
     from: get("from") || undefined,
     to: get("to") || undefined,
+    dateField: get("date") === "occurred" ? "occurred" : "created",
+    waitingDays: Number(get("wait")) || undefined,
+    reviewer: get("reviewer") || undefined,
+    attachments: (["with", "without"].includes(get("att")) ? get("att") : undefined) as
+      | "with"
+      | "without"
+      | undefined,
     sort,
     desc,
     page: Math.max(1, Number(get("page")) || 1),
@@ -74,11 +82,14 @@ export function ReportsView() {
     enabled: !!get("city"),
     staleTime: Infinity,
   });
-  // Only to name a village chip (a village filter comes from dashboard links).
   const villages = useQuery({
     ...orpc.regions.children.queryOptions({ input: { parentCode: get("district") || "31" } }),
-    enabled: !!get("village") && !!get("district"),
+    enabled: !!get("district"),
     staleTime: Infinity,
+  });
+  const reviewers = useQuery({
+    ...orpc.admin.reports.reviewers.queryOptions(),
+    staleTime: 5 * 60_000,
   });
 
   // Field-level categories (children of the IA/LK roots), grouped under their root.
@@ -97,6 +108,7 @@ export function ReportsView() {
     cities: cities.data,
     districts: districts.data,
     villages: villages.data,
+    reviewerName: (id) => reviewers.data?.find((r) => r.id === id)?.name,
   });
   const clearAll = () => {
     setQ("");
@@ -149,6 +161,20 @@ export function ReportsView() {
                 </option>
               ))}
             </Select>
+            <Select
+              aria-label="Kelurahan"
+              value={get("village")}
+              disabled={!get("district")}
+              onChange={(e) => set({ village: e.target.value })}
+              className="w-60 rounded-xl py-2.5 shadow-sm"
+            >
+              <option value="">Semua kelurahan</option>
+              {villages.data?.map((v) => (
+                <option key={v.code} value={v.code}>
+                  {v.name}
+                </option>
+              ))}
+            </Select>
             <PeriodMenu
               value={get("days") && !rangeSet ? (Number(get("days")) as PeriodDays) : null}
               onChange={setPeriod}
@@ -160,7 +186,7 @@ export function ReportsView() {
       />
 
       {/* One filter bar: status (segmented), urgency toggle, search and category. */}
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
         <fieldset className="flex shrink-0 gap-1 rounded-xl bg-krem/70 p-1">
           <legend className="sr-only">Status</legend>
           {STATUS_FILTERS.map((t) => {
@@ -216,7 +242,7 @@ export function ReportsView() {
             </span>
           )}
         </button>
-        <label className="relative block min-w-44 flex-1">
+        <label className="relative block min-w-40 flex-1">
           <span className="sr-only">Cari laporan</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
@@ -249,6 +275,7 @@ export function ReportsView() {
             ))}
           </Select>
         </div>
+        <MoreFilters get={get} set={set} reviewers={reviewers.data} />
       </div>
 
       {chips.length > 0 && (

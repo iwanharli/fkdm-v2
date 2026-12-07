@@ -29,12 +29,12 @@ export function PageHeader({
   const slot = useTopbarSlot();
   if (!slot) return null;
   return createPortal(
-    <div className="relative isolate flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:flex-nowrap">
+    <div className="relative isolate flex flex-wrap items-center justify-between gap-x-6 gap-y-3 min-[1600px]:flex-nowrap">
       <Skyline
         id="page-header-city"
         className="pointer-events-none absolute -inset-y-4 right-0 -z-10 h-auto w-full max-w-3xl opacity-[0.05] [mask-image:linear-gradient(to_right,transparent,black_35%,black_85%,transparent)]"
       />
-      <div className="min-w-0 lg:flex-1">
+      <div className="min-w-0 min-[1600px]:flex-1">
         {eyebrow && (
           <p className="text-[11px] font-bold tracking-[0.18em] text-ondel uppercase">{eyebrow}</p>
         )}
@@ -49,7 +49,7 @@ export function PageHeader({
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0 lg:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-2.5 min-[1600px]:shrink-0 min-[1600px]:flex-nowrap">
         {actions}
         <HeaderControls />
       </div>

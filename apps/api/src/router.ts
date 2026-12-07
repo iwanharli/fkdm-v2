@@ -19,7 +19,14 @@ import {
 } from "./management.ts";
 import { getMapPoints, getRegionShapes } from "./map.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
-import { createReport, getReport, listReports, reviewReport, staffScope } from "./reports.ts";
+import {
+  createReport,
+  getReport,
+  listReports,
+  listReviewers,
+  reviewReport,
+  staffScope,
+} from "./reports.ts";
 import { importUsers, regionOptions } from "./user-import.ts";
 
 export type Context = { session: Session | null };
@@ -214,7 +221,19 @@ export const router = os.router({
       list: os.admin.reports.list
         .use(authed)
         .use(staff)
-        .handler(({ input, context }) => listReports({ scopeCode: context.scopeCode }, input)),
+        .handler(({ input, context }) =>
+          listReports(
+            { scopeCode: context.scopeCode },
+            {
+              ...input,
+              reviewer: input.reviewer === "me" ? context.session.user.id : input.reviewer,
+            },
+          ),
+        ),
+      reviewers: os.admin.reports.reviewers
+        .use(authed)
+        .use(staff)
+        .handler(({ context }) => listReviewers({ scopeCode: context.scopeCode })),
       get: os.admin.reports.get
         .use(authed)
         .use(staff)

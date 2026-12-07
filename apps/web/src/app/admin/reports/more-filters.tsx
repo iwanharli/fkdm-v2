@@ -1,0 +1,150 @@
+"use client";
+
+import { SlidersHorizontal } from "lucide-react";
+import { Popover } from "@/components/ui/popover";
+import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import { MORE_FILTER_KEYS, WAIT_OPTIONS } from "./filter-chips";
+
+/** Two or three mutually exclusive choices as a compact segmented control. */
+function Segmented({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-xs font-bold text-tinta/60">{label}</legend>
+      <div className="flex gap-1 rounded-xl bg-krem/70 p-1">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "flex-1 rounded-lg px-2 py-1.5 text-xs font-bold whitespace-nowrap transition",
+              value === o.value
+                ? "bg-malam text-white shadow-sm"
+                : "text-malam/70 hover:text-malam",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Less-used filters behind one button, with a badge counting the active ones. */
+export function MoreFilters({
+  get,
+  set,
+  reviewers,
+}: {
+  get: (k: string) => string;
+  set: (patch: Record<string, string>) => void;
+  reviewers?: { id: string; name: string }[];
+}) {
+  const active = MORE_FILTER_KEYS.filter((k) => get(k)).length;
+  return (
+    <Popover
+      label={active ? `Filter lainnya, ${active} aktif` : "Filter lainnya"}
+      className="w-80 p-4"
+      button={(open) => (
+        <span
+          className={cn(
+            "inline-flex h-[42px] items-center gap-2 rounded-xl px-3.5 text-sm font-bold whitespace-nowrap text-malam ring-1 ring-malam/15 transition hover:bg-malam/5",
+            (open || active > 0) && "ring-malam/40",
+          )}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          {/* Icon only on narrower desktops so the filter bar stays one row; the button keeps its label. */}
+          <span className="hidden min-[1600px]:inline">Filter lainnya</span>
+          {active > 0 && (
+            <span className="flex size-5 items-center justify-center rounded-full bg-malam text-[11px] text-white">
+              {active}
+            </span>
+          )}
+        </span>
+      )}
+    >
+      {() => (
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="mf-wait" className="mb-1.5 block text-xs font-bold text-tinta/60">
+              Lama menunggu
+            </label>
+            <Select
+              id="mf-wait"
+              value={get("wait")}
+              onChange={(e) => set({ wait: e.target.value })}
+              className="py-2 text-sm"
+            >
+              <option value="">Semua laporan</option>
+              {WAIT_OPTIONS.map((d) => (
+                <option key={d} value={d}>
+                  Menunggu lebih dari {d} hari
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label htmlFor="mf-reviewer" className="mb-1.5 block text-xs font-bold text-tinta/60">
+              Ditinjau oleh
+            </label>
+            <Select
+              id="mf-reviewer"
+              value={get("reviewer")}
+              onChange={(e) => set({ reviewer: e.target.value })}
+              className="py-2 text-sm"
+            >
+              <option value="">Siapa saja</option>
+              <option value="me">Saya</option>
+              {reviewers?.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <Segmented
+            label="Lampiran"
+            value={get("att")}
+            onChange={(att) => set({ att })}
+            options={[
+              { value: "", label: "Semua" },
+              { value: "with", label: "Ada" },
+              { value: "without", label: "Tanpa" },
+            ]}
+          />
+          <Segmented
+            label="Periode dihitung dari"
+            value={get("date")}
+            onChange={(date) => set({ date })}
+            options={[
+              { value: "", label: "Tanggal masuk" },
+              { value: "occurred", label: "Tanggal kejadian" },
+            ]}
+          />
+          {active > 0 && (
+            <button
+              type="button"
+              onClick={() => set(Object.fromEntries(MORE_FILTER_KEYS.map((k) => [k, ""])))}
+              className="w-full rounded-xl py-2 text-sm font-semibold text-ondel hover:bg-ondel/5"
+            >
+              Reset filter lainnya
+            </button>
+          )}
+        </div>
+      )}
+    </Popover>
+  );
+}
