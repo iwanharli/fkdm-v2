@@ -13,7 +13,6 @@ import {
   IdCard,
   MapPinned,
   MessageSquare,
-  PhoneCall,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -272,10 +271,6 @@ export function MemberHome() {
               </p>
             </div>
           )}
-          <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-ondel/[0.06] px-3 py-2 text-xs text-ondel">
-            <PhoneCall className="size-3.5 shrink-0" aria-hidden="true" />
-            Keadaan darurat? Hubungi <b>112</b> lebih dulu, lalu laporkan di sini.
-          </p>
         </Panel>
       </div>
     </div>
