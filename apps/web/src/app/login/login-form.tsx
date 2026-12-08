@@ -1,9 +1,10 @@
 "use client";
 
-import { Eye, EyeOff, IdCard, LockKeyhole, TriangleAlert } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { Eye, EyeOff, IdCard, LockKeyhole } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { AuthCard, submitClass } from "@/components/auth-card";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { api } from "@/lib/api";
 import { homeFor, signIn } from "@/lib/auth";
@@ -45,30 +46,7 @@ export function LoginForm() {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-[2rem] border border-malam/10 bg-white/90 p-7 shadow-[0_30px_80px_-40px_rgba(11,23,54,0.55)] backdrop-blur sm:p-10"
-    >
-      <h1 className="text-3xl font-extrabold tracking-tight text-malam">Masuk</h1>
-      <p className="mt-2 text-tinta/60">Untuk relawan dan petugas FKDM Jakarta.</p>
-
-      <AnimatePresence>
-        {error && (
-          <motion.p
-            role="alert"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mt-6 flex items-start gap-3 overflow-hidden rounded-xl border border-ondel/25 bg-ondel/[0.07] px-4 py-3 text-sm font-medium text-ondel-2"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {error}
-          </motion.p>
-        )}
-      </AnimatePresence>
-
+    <AuthCard title="Masuk" description="Untuk relawan dan petugas FKDM Jakarta." error={error}>
       <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate>
         <Field
           label="ID Anggota atau email"
@@ -134,19 +112,20 @@ export function LoginForm() {
             />
             Tetap masuk
           </label>
-          <span className="text-right text-tinta/50">Lupa sandi? Hubungi koordinator.</span>
+          <Link
+            href="/forgot-password"
+            className="font-semibold text-malam underline-offset-4 hover:text-ondel hover:underline"
+          >
+            Lupa kata sandi?
+          </Link>
         </div>
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-malam py-3.5 font-bold text-white shadow-[0_14px_30px_-14px_rgba(11,23,54,0.8)] transition hover:bg-malam-2 disabled:cursor-wait disabled:opacity-80"
-        >
+        <button type="submit" disabled={pending} className={submitClass}>
           <span className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emas via-ondel to-emas" />
           {pending ? <Spinner /> : null}
           {pending ? "Memeriksa…" : "Masuk"}
         </button>
       </form>
-    </motion.div>
+    </AuthCard>
   );
 }

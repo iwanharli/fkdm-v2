@@ -10,6 +10,8 @@ import {
   createUserInput,
   importUsersInput,
   importUsersResult,
+  profile,
+  profileInput,
   resetPasswordInput,
   updateCategoryInput,
   updateUserInput,
@@ -431,6 +433,12 @@ export const contract = {
     .output(z.object({ message: z.string(), at: z.iso.datetime() })),
 
   me: oc.output(currentUser),
+
+  /** The signed-in account's own profile. */
+  profile: {
+    get: oc.output(profile),
+    update: oc.input(profileInput).output(z.object({ ok: z.literal(true) })),
+  },
 
   categories: {
     /** Active categories as a flat list; build the tree with parentId. */

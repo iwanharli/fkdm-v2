@@ -5,6 +5,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { auth } from "./auth.ts";
+import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
 import { canOpenAttachment } from "./reports.ts";
 import { router } from "./router.ts";
 import { signIn } from "./sign-in.ts";
@@ -18,8 +19,11 @@ app.use("*", cors({ origin: process.env.WEB_URL ?? "http://localhost:3000", cred
 
 app.get("/health", (c) => c.json({ status: "ok" }));
 
-// Unified sign-in (member code or email); other Better Auth endpoints stay under /api/auth.
+// Unified sign-in and password reset request (member code or email); other Better Auth
+// endpoints (reset-password, change-password, sessions) stay under /api/auth.
 app.route("/auth/sign-in", signIn);
+app.route("/auth/forgot-password", forgotPassword);
+app.route("/auth/reset-password-status", resetPasswordStatus);
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 // Report attachments: only the reporter or staff responsible for the report's region.

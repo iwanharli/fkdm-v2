@@ -22,7 +22,12 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
 - API (`apps/api/src`): `router.ts` hanya menyambungkan kontrak ke fungsi. Logika per domain di
   `reports.ts` (buat/daftar/detail/tinjau, akses petugas vs pelapor, `reportFilters`), `dashboard.ts`,
   `analysis.ts`, `map.ts`, `notifications.ts`, `management.ts` (pengguna & kategori, superadmin),
-  `user-import.ts` (impor Excel). Helper SQL (`rows`, `trendPoints`, `scopeLabel`, `TZ`) di `sql.ts`.
+  `user-import.ts` (impor Excel), `profile.ts` (profil sendiri), `forgot-password.ts` (lupa sandi via ID
+  Anggota/email). Helper SQL (`rows`, `trendPoints`, `scopeLabel`, `TZ`) di `sql.ts`. `rate-limit.ts` untuk
+  batas percobaan. Pekerjaan latar ke worker lewat `queue.ts` (`sendEmail`); job & payload di `@fkdm/shared`
+  (`jobs.ts`). Hook keamanan (reset/ganti sandi: audit + email, cabut sesi) di `auth.ts`.
+- Worker (`apps/worker/src`): `index.ts` memetakan nama job ke handler; email di `mail/` (template HTML +
+  teks, `nodemailer` dari `SMTP_URL`).
 - Peran: `staffRoles`/`isStaff` di `@fkdm/shared`; cakupan wilayah petugas lewat `staffScope` (`reports.ts`).
   `randomPassword` juga di `@fkdm/shared` (dipakai web dan API).
 - Web bersama:
@@ -35,6 +40,8 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
     `PageHeader` (dirender ke topbar lewat portal; berisi `HeaderControls`: notifikasi & akun),
     `header-controls.tsx` (`PeriodMenu`, bisa dengan rentang tanggal), `RegionSelects` (kota → kecamatan →
     kelurahan untuk topbar; mengunci wilayah petugas), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
+  - `components/account` (`ProfileForm`, `ChangePasswordCard`, `SessionsCard`, dipakai admin & relawan),
+    `components/auth-layout.tsx` + `auth-card.tsx` (login, lupa & reset sandi), `ui/password-input.tsx`.
   - `components/report` (badge status + `STATUS_LABEL`, bagian detail laporan), `components/map`,
     `components/landing` (termasuk `Skyline`/`Monas`, beri `id` unik bila dipakai lebih dari sekali).
 - Halaman admin: komponen khusus satu halaman di folder rute (`users/`, `categories/`); dashboard di

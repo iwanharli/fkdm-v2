@@ -19,6 +19,7 @@ import {
 } from "./management.ts";
 import { getMapPoints, getRegionShapes } from "./map.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
+import { getProfile, updateProfile } from "./profile.ts";
 import {
   createReport,
   getReport,
@@ -66,6 +67,13 @@ export const router = os.router({
     message: `pong${input.name ? `, ${input.name}` : ""}`,
     at: new Date().toISOString(),
   })),
+
+  profile: {
+    get: os.profile.get.use(authed).handler(({ context }) => getProfile(context.session.user.id)),
+    update: os.profile.update
+      .use(authed)
+      .handler(({ input, context }) => updateProfile(context.session.user.id, input)),
+  },
 
   me: os.me.use(authed).handler(({ context }) => {
     const { id, code, name, email, role, regionCode } = context.session.user;

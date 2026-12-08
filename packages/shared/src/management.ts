@@ -61,6 +61,22 @@ const userFields = z.object({
 });
 
 export const createUserInput = userFields.extend({ password });
+
+/** What people may change about themselves; email, role and region are set by a superadmin. */
+export const profileInput = userFields.pick({ name: true, phone: true });
+
+export const profile = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+  role: z.enum(userRoles),
+  regionCode: z.string().nullable(),
+  /** Full name of the assigned region, city first ("Jakarta Selatan › Setiabudi"). */
+  regionName: z.string().nullable(),
+  createdAt: z.date(),
+});
 export const updateUserInput = userFields.extend({ id: z.uuid(), status: z.enum(userStatuses) });
 /** One imported row after its role label and region code are resolved; empty password means generate. */
 export const importedUser = userFields.extend({ password: password.optional().or(z.literal("")) });
@@ -107,6 +123,8 @@ export const createCategoryInput = categoryFields;
 export const updateCategoryInput = categoryFields.extend({ id: z.uuid() });
 
 export type UserRow = z.infer<typeof userRow>;
+export type Profile = z.infer<typeof profile>;
+export type ProfileInput = z.input<typeof profileInput>;
 export type UsersListInput = z.input<typeof usersListInput>;
 export type CategoryRow = z.infer<typeof categoryRow>;
 export type CreateUserInput = z.input<typeof createUserInput>;

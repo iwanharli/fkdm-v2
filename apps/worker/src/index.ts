@@ -1,21 +1,37 @@
-import { Queue, Worker } from "bullmq";
+import { JOB_QUEUE } from "@fkdm/shared";
+import { Worker } from "bullmq";
 import IORedis from "ioredis";
+import { sendEmailJob } from "./mail/send.ts";
 
-// Background jobs: email, push, AI summaries, PDF/Excel export, thumbnails.
+// Background jobs from the API (apps/api/src/queue.ts). Later: push, AI summaries, exports.
 const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379", {
   maxRetriesPerRequest: null,
 });
 
-export const QUEUE = "default";
-export const queue = new Queue(QUEUE, { connection });
+const handlers: Record<string, (data: unknown) => Promise<unknown>> = {
+  email: sendEmailJob,
+};
 
 const worker = new Worker(
-  QUEUE,
+  JOB_QUEUE,
   async (job) => {
-    console.log(`job ${job.name} #${job.id}`, job.data);
+    const handle = handlers[job.name];
+    if (!handle) throw new Error(`Unknown job "${job.name}"`);
+    return handle(job.data);
   },
-  { connection },
+  { connection, prefix: process.env.QUEUE_PREFIX ?? "bull", concurrency: 5 },
 );
 
-worker.on("ready", () => console.log(`Worker listening on queue "${QUEUE}"`));
-worker.on("failed", (job, err) => console.error(`job ${job?.name} #${job?.id} failed`, err));
+worker.on("ready", () => console.log(`Worker listening on queue "${JOB_QUEUE}"`));
+worker.on("completed", (job) => console.log(`job ${job.name} #${job.id} done`));
+worker.on("failed", (job, err) =>
+  console.error(`job ${job?.name} #${job?.id} failed (attempt ${job?.attemptsMade})`, err.message),
+);
+
+// Finish the jobs in hand before exiting on deploy/restart.
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, async () => {
+    await worker.close();
+    process.exit(0);
+  });
+}

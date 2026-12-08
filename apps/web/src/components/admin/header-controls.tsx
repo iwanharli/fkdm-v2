@@ -2,7 +2,16 @@
 
 import type { Notification } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarDays, Check, CheckCheck, ChevronDown, LogOut } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  LogOut,
+  UserRound,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
@@ -246,6 +255,12 @@ function AccountMenu() {
             </p>
             <p className="truncate text-xs text-tinta/55">{me.email}</p>
           </div>
+          <Link
+            href="/admin/profile"
+            className="flex w-full items-center gap-2 px-4 py-3 text-sm font-semibold text-malam hover:bg-krem/60"
+          >
+            <UserRound className="size-4" aria-hidden="true" /> Profil & keamanan
+          </Link>
           <button
             type="button"
             onClick={signOut}

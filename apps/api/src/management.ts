@@ -19,7 +19,7 @@ import { rows } from "./sql.ts";
 
 type Actor = { id: string };
 
-async function audit(
+export async function audit(
   actor: Actor,
   action: string,
   entityType: string,
@@ -32,7 +32,7 @@ async function audit(
 }
 
 /** Turns unique-constraint violations into a readable conflict. */
-function rethrowConflict(error: unknown): never {
+export function rethrowConflict(error: unknown): never {
   const e = error as {
     code?: string;
     constraint_name?: string;
@@ -53,7 +53,7 @@ function rethrowConflict(error: unknown): never {
   throw error;
 }
 
-const blank = (v: string | undefined) => (v?.trim() ? v.trim() : null);
+export const blank = (v: string | undefined) => (v?.trim() ? v.trim() : null);
 
 // ---------------- Users ----------------
 

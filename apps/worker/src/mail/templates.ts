@@ -1,0 +1,105 @@
+// Email templates: table layout with inline styles, which mail clients render reliably.
+// Every email also has a plain-text part. Values are escaped; only `url`s become links.
+import type { EmailJob } from "@fkdm/shared";
+
+const WEB_URL = process.env.WEB_URL ?? "http://localhost:3000";
+const NAVY = "#0b1736";
+const GOLD = "#f5b82e";
+const RED = "#d62839";
+
+const esc = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c,
+  );
+
+type Rendered = { subject: string; html: string; text: string };
+
+/** Branded frame: navy header with the logo, white card, quiet footer. */
+function layout({ preview, body }: { preview: string; body: string }) {
+  return `<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>FKDM Jakarta</title></head>
+<body style="margin:0;padding:0;background:#f6f1e6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1b1b2f">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preview)}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f1e6;padding:32px 12px">
+<tr><td align="center">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px">
+    <tr><td style="background:${NAVY};border-radius:16px 16px 0 0;padding:22px 28px;border-bottom:4px solid ${GOLD}">
+      <table role="presentation" cellspacing="0" cellpadding="0"><tr>
+        <td style="padding-right:12px"><img src="${WEB_URL}/logo-fkdm-dki.png" width="40" height="40" alt="FKDM" style="display:block;border:0"></td>
+        <td style="color:#ffffff;font-size:17px;font-weight:800;letter-spacing:.2px">FKDM <span style="color:${GOLD}">Jakarta</span>
+          <div style="color:rgba(255,255,255,.6);font-size:12px;font-weight:500;margin-top:2px">Forum Kewaspadaan Dini Masyarakat</div></td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:32px 28px;font-size:15px;line-height:1.6">
+      ${body}
+    </td></tr>
+    <tr><td style="padding:20px 8px;text-align:center;color:#8a8a99;font-size:12px;line-height:1.6">
+      Email ini dikirim otomatis oleh sistem pelaporan FKDM DKI Jakarta. Mohon tidak membalas email ini.
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
+const button = (url: string, label: string) =>
+  `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0"><tr>
+  <td style="background:${NAVY};border-radius:12px"><a href="${esc(url)}" style="display:inline-block;padding:14px 26px;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">${esc(label)}</a></td>
+</tr></table>`;
+
+const note = (html: string) =>
+  `<p style="margin:24px 0 0;padding:14px 16px;background:#fbf3e4;border-radius:12px;font-size:13px;color:#5b5b6b">${html}</p>`;
+
+export function renderEmail(job: EmailJob): Rendered {
+  switch (job.template) {
+    case "reset-password": {
+      const { name, url, expiresInMinutes } = job.data;
+      return {
+        subject: "Buat kata sandi baru — FKDM Jakarta",
+        html: layout({
+          preview: "Tautan untuk membuat kata sandi baru akun FKDM Anda.",
+          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Buat kata sandi baru</h1>
+<p style="margin:0">Halo ${esc(name)},</p>
+<p style="margin:12px 0 0">Kami menerima permintaan untuk mengatur ulang kata sandi akun FKDM Anda. Klik tombol di bawah untuk membuat kata sandi baru.</p>
+${button(url, "Buat kata sandi baru")}
+<p style="margin:0;font-size:13px;color:#5b5b6b">Tautan berlaku <b>${expiresInMinutes} menit</b> dan hanya bisa dipakai sekali. Jika tombol tidak berfungsi, salin alamat ini ke browser:<br>
+<a href="${esc(url)}" style="color:${NAVY};word-break:break-all">${esc(url)}</a></p>
+${note(`<b style="color:${RED}">Bukan Anda yang meminta?</b> Abaikan email ini. Kata sandi Anda tidak berubah sampai tautan di atas dipakai.`)}`,
+        }),
+        text: `Halo ${name},
+
+Kami menerima permintaan untuk mengatur ulang kata sandi akun FKDM Anda.
+Buka tautan berikut untuk membuat kata sandi baru (berlaku ${expiresInMinutes} menit, sekali pakai):
+
+${url}
+
+Bukan Anda yang meminta? Abaikan email ini. Kata sandi Anda tidak berubah.
+
+— FKDM DKI Jakarta`,
+      };
+    }
+    case "password-changed": {
+      const { name, at, how } = job.data;
+      const what =
+        how === "reset" ? "diatur ulang lewat tautan email" : "diubah dari halaman profil";
+      return {
+        subject: "Kata sandi akun Anda telah diubah — FKDM Jakarta",
+        html: layout({
+          preview: `Kata sandi akun FKDM Anda ${what} pada ${at}.`,
+          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Kata sandi telah diubah</h1>
+<p style="margin:0">Halo ${esc(name)},</p>
+<p style="margin:12px 0 0">Kata sandi akun FKDM Anda ${what} pada <b>${esc(at)}</b>.${how === "reset" ? " Semua perangkat yang sebelumnya masuk telah dikeluarkan." : ""}</p>
+${note(`<b style="color:${RED}">Bukan Anda?</b> Segera <a href="${WEB_URL}/forgot-password" style="color:${NAVY};font-weight:700">atur ulang kata sandi</a> dan hubungi koordinator wilayah Anda.`)}`,
+        }),
+        text: `Halo ${name},
+
+Kata sandi akun FKDM Anda ${what} pada ${at}.
+
+Bukan Anda? Segera atur ulang kata sandi di ${WEB_URL}/forgot-password dan hubungi koordinator wilayah Anda.
+
+— FKDM DKI Jakarta`,
+      };
+    }
+  }
+}

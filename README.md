@@ -54,11 +54,13 @@ Halaman web:
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                     | Landing page                                                                                                                           |
 | `/login`                | Login relawan (ID Anggota) dan petugas (email)                                                                                         |
+| `/forgot-password`      | Lupa kata sandi: ID Anggota atau email, tautan reset dikirim ke email terdaftar                                                        |
+| `/reset-password`       | Buat kata sandi baru dari tautan email (60 menit, sekali pakai)                                                                        |
 | `/reports/new`          | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor                   |
 | `/reports`              | Laporan saya: status dan tindak lanjut laporan sendiri                                                                                 |
 | `/reports/[kode]`       | Detail laporan sendiri dengan keputusan dan catatan petugas                                                                            |
 | `/notifications`        | Notifikasi (mis. laporan diterima/ditolak)                                                                                             |
-| `/profile`              | Info akun dan ganti kata sandi                                                                                                         |
+| `/profile`              | Profil relawan: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |
 | `/admin`                | Panel petugas: dashboard ringkasan (admin, superadmin, pemantau; dibatasi wilayah)                                                     |
 | `/admin/reports`        | Daftar laporan: cari, filter (status, kategori, wilayah, periode, mendesak), urutan; filter tersimpan di URL                           |
 | `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat)                           |
@@ -66,6 +68,7 @@ Halaman web:
 | `/admin/analysis`       | Analisis: tren (harian–tahunan), komposisi status/urgensi/jenis/jenis kelamin, sub-kategori & kecamatan teratas, ringkasan AI mingguan |
 | `/admin/users`          | Pengguna (superadmin): tabel sort/filter/paginasi, tambah/ubah, reset sandi, nonaktifkan/hapus, impor Excel massal                     |
 | `/admin/categories`     | Kategori (superadmin): pohon kategori, filter jenis/tingkat/status, tambah sub, ubah, nonaktifkan, hapus bila belum dipakai            |
+| `/admin/profile`        | Profil petugas: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |
 
 URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
 (menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di

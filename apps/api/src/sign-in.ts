@@ -7,6 +7,7 @@ import { Hono } from "hono";
 
 import { auth } from "./auth.ts";
 import { db } from "./db.ts";
+import { clientIp, rateLimiter } from "./rate-limit.ts";
 
 const body = z.object({
   identifier: z.string().trim().min(1).max(200),
@@ -14,21 +15,7 @@ const body = z.object({
   rememberMe: z.boolean().optional(),
 });
 
-// shortcut: in-memory limiter, per API process; move to Redis when the API runs on several instances.
-const WINDOW_MS = 10 * 60_000;
-const MAX_ATTEMPTS = 10;
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
-function tooManyAttempts(key: string): boolean {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt < now) {
-    attempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > MAX_ATTEMPTS;
-}
+const tooManyAttempts = rateLimiter(10, 10 * 60_000);
 
 const invalid = { code: "INVALID_CREDENTIALS", message: "ID Anggota/email atau kata sandi salah" };
 
@@ -37,7 +24,7 @@ export const signIn = new Hono().post("/", async (c) => {
   if (!parsed.success) return c.json(invalid, 400);
   const { identifier, password, rememberMe } = parsed.data;
 
-  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = clientIp(c.req.header("x-forwarded-for"));
   if (tooManyAttempts(`${ip}:${identifier.toLowerCase()}`)) {
     return c.json(
       { code: "TOO_MANY_ATTEMPTS", message: "Terlalu banyak percobaan. Coba lagi dalam 10 menit." },
