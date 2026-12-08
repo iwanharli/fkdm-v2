@@ -27,3 +27,6 @@ ios/
 
 # Copied from node_modules at dev/build time
 apps/web/public/vendor/
+
+# Server details for deploy/deploy.sh (FKDM_HOST=root@<server>)
+/deploy/.env.deploy
