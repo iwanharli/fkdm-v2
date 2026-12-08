@@ -57,6 +57,7 @@ import {
   getReport,
   listReports,
   listReviewers,
+  reviewQueue,
   reviewReport,
   searchReporters,
   staffScope,
@@ -339,6 +340,14 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    queue: os.admin.queue
+      .use(authed)
+      .use(staff)
+      .handler(({ context }) => {
+        // The queue is for those who decide; pemantau read the full list instead.
+        if (context.session.user.role === "viewer") throw new ORPCError("FORBIDDEN");
+        return reviewQueue({ scopeCode: context.scopeCode, seesSensitive: context.seesSensitive });
+      }),
     alerts: {
       list: os.admin.alerts.list
         .use(authed)

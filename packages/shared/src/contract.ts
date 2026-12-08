@@ -864,6 +864,14 @@ export const contract = {
     dashboard: oc.input(dashboardInput).output(dashboard),
     analysis: oc.input(analysisInput).output(analysis),
     /** Release notes: staff read published versions; superadmins also drafts and edit them. */
+    /** Admins and superadmins: reports waiting for review in their region, most pressing first. */
+    queue: oc.output(
+      z.object({
+        urgent: z.array(reportListItem),
+        normal: z.array(reportListItem),
+        counts: z.object({ urgent: z.number(), normal: z.number(), late: z.number() }),
+      }),
+    ),
     /** Admins and superadmins: warnings to the pelapor of their region. */
     alerts: {
       list: oc.output(z.array(areaAlert)),

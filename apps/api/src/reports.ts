@@ -14,6 +14,7 @@ import {
   isStaff,
   locationIssues,
   needsOnSite,
+  REVIEW_SLA_HOURS,
   seesSensitive,
 } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
@@ -307,6 +308,37 @@ export async function findInScope(code: string, access: Access) {
   // Out-of-scope reports look exactly like missing ones.
   if (!found) throw new ORPCError("NOT_FOUND", { message: "Laporan tidak ditemukan" });
   return found;
+}
+
+/**
+ * The review queue: reports waiting in the caller's scope, urgent and ordinary apart, oldest
+ * first (the ones closest to or past their deadline on top), and how many are already late.
+ */
+export async function reviewQueue(access: Access) {
+  const waiting = {
+    status: "submitted" as const,
+    sort: "createdAt" as const,
+    desc: false,
+    page: 1,
+    pageSize: 50,
+    days: null,
+    dateField: "created" as const,
+  };
+  const [urgent, normal, [late]] = await Promise.all([
+    listReports(access, { ...waiting, urgency: "high" }),
+    listReports(access, { ...waiting, urgency: "normal" }),
+    rows<{ late: number }>(sql`
+      select count(*)::int as late
+      from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
+      where ${reportFilters(access, {})} and r.status = 'submitted'
+        and r.created_at < now() - make_interval(hours => case when r.urgency = 'high'
+          then ${REVIEW_SLA_HOURS.high}::int else ${REVIEW_SLA_HOURS.normal}::int end)`),
+  ]);
+  return {
+    urgent: urgent.items,
+    normal: normal.items,
+    counts: { urgent: urgent.total, normal: normal.total, late: late?.late ?? 0 },
+  };
 }
 
 /** A report the viewer may open, with their rights on it. */

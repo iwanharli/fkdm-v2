@@ -43,7 +43,6 @@ export const NAV: { title: string; items: NavItem[] }[] = [
         label: "Perlu Tindakan",
         icon: ClipboardCheck,
         roles: ACTORS,
-        soon: true,
       },
     ],
   },
