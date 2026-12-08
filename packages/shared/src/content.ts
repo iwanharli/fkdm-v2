@@ -49,7 +49,7 @@ export const DEFAULT_FAQ: FaqItem[] = [
   {
     question: "Kenapa lokasi harus dari GPS perangkat?",
     answer:
-      "Agar petugas tahu titik kejadian yang sebenarnya. Titik kejadian boleh digeser paling jauh 50 meter dari posisi Anda saat melapor. Aktifkan izin lokasi di browser bila diminta.",
+      "Agar petugas tahu titik kejadian yang sebenarnya. Titik kejadian boleh digeser paling jauh 300 meter dari posisi Anda saat melapor, dan posisi Anda harus diperbarui paling lama 2 menit sebelum laporan dikirim. Aktifkan izin lokasi di browser bila diminta.",
   },
   {
     question: "Lampiran apa saja yang bisa dikirim?",

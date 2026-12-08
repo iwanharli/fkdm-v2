@@ -494,7 +494,7 @@ export async function createReport(
   if (child)
     throw new ORPCError("BAD_REQUEST", { message: "Pilih sub-kategori yang paling spesifik" });
 
-  // The schema already enforced GPS accuracy, freshness and the 50 m rule.
+  // The schema already enforced GPS accuracy, freshness and the distance rule.
   const { location, reporterLocation } = input;
   if (!location || !reporterLocation)
     throw new ORPCError("BAD_REQUEST", { message: "Lokasi wajib diisi" });

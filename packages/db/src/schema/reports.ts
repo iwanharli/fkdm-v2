@@ -36,7 +36,7 @@ export const reports = pgTable(
     location: point(),
     // v1 reports only: how trustworthy the point is (see locationQualities); null = checked.
     locationQuality: locationQuality(),
-    // Volunteer's device GPS when reporting; the incident must be within 50 m of it.
+    // Volunteer's device GPS when reporting; the incident must be within MAX_INCIDENT_DISTANCE_M of it.
     reporterLocation: point(),
     reporterLocationAccuracy: real(),
     reporterLocatedAt: timestamp({ withTimezone: true }),

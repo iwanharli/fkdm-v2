@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import MapView, { type MapRef, Marker, NavigationControl } from "react-map-gl/maplibre";
 import { IncidentPin, MAP_STYLE, PersonDot, RadiusCircle } from "./base";
 
-/** Read-only map of a report: incident pin, reporter's GPS position and the 50 m circle. */
+/** Read-only map of a report: incident pin, reporter's GPS position and the allowed-distance circle. */
 export default function ReportMap({
   incident,
   reporter,

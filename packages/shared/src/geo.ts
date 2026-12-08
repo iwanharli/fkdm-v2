@@ -1,4 +1,4 @@
-// Small spherical-earth helpers shared by web, mobile and API (accurate to well under 1 m at 50 m).
+// Small spherical-earth helpers shared by web, mobile and API (accurate to well under 1 m at a few hundred metres).
 export type LatLng = { lat: number; lng: number };
 
 const R = 6_371_008.8; // mean Earth radius, metres

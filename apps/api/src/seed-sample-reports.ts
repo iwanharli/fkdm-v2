@@ -182,7 +182,7 @@ for (const [i, s] of SAMPLES.entries()) {
       occurredAt: new Date(createdAt.getTime() - s.occurredHoursBefore * 3_600_000),
       locationText: s.locationText,
       location: s.at,
-      // Reporter stood a few metres from the incident, as the 50 m rule requires.
+      // Reporter stood a few metres from the incident, as the distance rule requires.
       reporterLocation: { x: s.at.x + 0.0002, y: s.at.y + 0.0001 },
       reporterLocationAccuracy: 12,
       reporterLocatedAt: createdAt,

@@ -23,16 +23,16 @@ const messages = (input: unknown) => {
   return r.success ? [] : r.error.issues.map((i) => i.message);
 };
 
-test("accepts an incident point within 50 m of a fresh, precise fix", () => {
-  expect(messages({ ...base, reporterLocation: fix(), location: destination(me, 90, 45) })).toEqual(
-    [],
-  );
+test("accepts an incident point within 300 m of a fresh, precise fix", () => {
+  expect(
+    messages({ ...base, reporterLocation: fix(), location: destination(me, 90, 290) }),
+  ).toEqual([]);
 });
 
-test("rejects points further than 50 m", () => {
-  expect(messages({ ...base, reporterLocation: fix(), location: destination(me, 90, 60) })).toEqual(
-    ["Titik kejadian maksimal 50 m dari posisi Anda."],
-  );
+test("rejects points further than 300 m", () => {
+  expect(
+    messages({ ...base, reporterLocation: fix(), location: destination(me, 90, 320) }),
+  ).toEqual(["Titik kejadian maksimal 300 m dari posisi Anda."]);
 });
 
 test("rejects imprecise or stale GPS and missing locations", () => {
@@ -42,10 +42,10 @@ test("rejects imprecise or stale GPS and missing locations", () => {
   expect(
     messages({
       ...base,
-      reporterLocation: fix({ capturedAt: new Date(Date.now() - 31 * 60_000) }),
+      reporterLocation: fix({ capturedAt: new Date(Date.now() - 3 * 60_000) }),
       location: me,
     })[0],
-  ).toMatch(/lebih dari 30 menit/);
+  ).toMatch(/lebih dari 2 menit/);
   expect(messages({ ...base, reporterLocation: null, location: me })).toContain(
     "Aktifkan lokasi perangkat Anda",
   );

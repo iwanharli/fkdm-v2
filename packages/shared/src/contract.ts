@@ -108,11 +108,11 @@ export const ATTACHMENT_TYPES = [
 ] as const;
 
 /** The incident point must be within this distance of the volunteer's own GPS position. */
-export const MAX_INCIDENT_DISTANCE_M = 50;
-/** GPS fixes less precise than this cannot vouch for a 50 m rule (Wi-Fi/IP location on laptops). */
+export const MAX_INCIDENT_DISTANCE_M = 300;
+/** GPS fixes less precise than this cannot vouch for the distance rule (Wi-Fi/IP location on laptops). */
 export const MAX_GPS_ACCURACY_M = 100;
 /** The volunteer's position must be this recent when the report is sent. */
-export const MAX_GPS_AGE_MS = 30 * 60_000;
+export const MAX_GPS_AGE_MS = 2 * 60_000;
 
 const latLng = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 
@@ -179,7 +179,7 @@ export function checkReportLocation(value: LocationFields, ctx: z.RefinementCtx)
     ctx.addIssue({
       code: "custom",
       path: ["reporterLocation"],
-      message: "Posisi Anda sudah lebih dari 30 menit. Perbarui lokasi Anda.",
+      message: `Posisi Anda sudah lebih dari ${MAX_GPS_AGE_MS / 60_000} menit. Perbarui lokasi Anda.`,
     });
   }
   // Small allowance for rounding between the browser and the server.
