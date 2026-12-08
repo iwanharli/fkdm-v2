@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NAV_LINKS } from "./content";
 import { FkdmLogo } from "./logo";
 import { GigiBalang } from "./ornaments";
+import { SectionLink } from "./section-link";
 
 export function SiteFooter() {
   return (
@@ -24,10 +25,10 @@ export function SiteFooter() {
           <p className="text-sm font-bold text-white">Jelajahi</p>
           <ul className="mt-4 space-y-2 text-sm">
             {NAV_LINKS.map((l) => (
-              <li key={l.href}>
-                <a href={l.href} className="transition hover:text-emas">
+              <li key={l.id}>
+                <SectionLink id={l.id} className="transition hover:text-emas">
                   {l.label}
-                </a>
+                </SectionLink>
               </li>
             ))}
           </ul>

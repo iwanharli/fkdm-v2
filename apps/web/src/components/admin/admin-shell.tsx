@@ -2,7 +2,7 @@
 
 import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { LogOut, Menu, PenLine, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -301,14 +301,6 @@ function Sidebar({
             </div>
           );
         })}
-
-        <Link
-          href="/reports/new"
-          onClick={onClose}
-          className="mx-1 flex items-center justify-center gap-2 rounded-xl border border-emas/50 py-2.5 text-sm font-bold text-emas transition hover:bg-emas hover:text-malam"
-        >
-          <PenLine className="size-4" aria-hidden="true" /> Buat laporan
-        </Link>
       </nav>
 
       <div className="m-4 flex items-center gap-3 rounded-2xl bg-malam/70 p-3 ring-1 ring-white/10 backdrop-blur">

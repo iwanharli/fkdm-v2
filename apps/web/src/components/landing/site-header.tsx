@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { NAV_LINKS } from "./content";
 import { FkdmLogo } from "./logo";
+import { SectionLink } from "./section-link";
 
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -48,29 +49,24 @@ export function SiteHeader() {
 
         <ul className="hidden items-center gap-1 xl:flex">
           {NAV_LINKS.map((l) => (
-            <li key={l.href}>
-              <a
-                href={l.href}
+            <li key={l.id}>
+              <SectionLink
+                id={l.id}
                 className="rounded-full px-4 py-2 text-sm font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
               >
                 {l.label}
-              </a>
+              </SectionLink>
             </li>
           ))}
         </ul>
 
         <div className="hidden items-center gap-3 xl:flex">
+          {/* One way in: pelapor file reports and staff open the panel after signing in. */}
           <Link
             href="/login"
-            className="text-sm font-semibold text-white/80 transition hover:text-white"
+            className="rounded-full bg-emas px-6 py-2.5 text-sm font-bold text-malam shadow-[0_8px_24px_-8px_var(--color-emas)] transition hover:-translate-y-0.5 hover:bg-emas-2"
           >
-            Masuk Pelapor
-          </Link>
-          <Link
-            href="/reports/new"
-            className="rounded-full bg-emas px-5 py-2.5 text-sm font-bold text-malam shadow-[0_8px_24px_-8px_var(--color-emas)] transition hover:-translate-y-0.5 hover:bg-emas-2"
-          >
-            Lapor Sekarang
+            Masuk
           </Link>
         </div>
 
@@ -90,31 +86,23 @@ export function SiteHeader() {
         <div id="mobile-menu" className="border-t border-white/10 px-5 pb-6 xl:hidden">
           <ul className="flex flex-col py-3">
             {NAV_LINKS.map((l) => (
-              <li key={l.href}>
-                <a
-                  href={l.href}
-                  onClick={() => setOpen(false)}
+              <li key={l.id}>
+                <SectionLink
+                  id={l.id}
+                  onNavigate={() => setOpen(false)}
                   className="block rounded-lg px-3 py-3 text-base font-medium text-white/85 hover:bg-white/10"
                 >
                   {l.label}
-                </a>
+                </SectionLink>
               </li>
             ))}
           </ul>
-          <div className="flex gap-3">
-            <Link
-              href="/login"
-              className="flex-1 rounded-full border border-white/25 py-3 text-center font-semibold text-white"
-            >
-              Masuk Pelapor
-            </Link>
-            <Link
-              href="/reports/new"
-              className="flex-1 rounded-full bg-emas py-3 text-center font-bold text-malam"
-            >
-              Lapor Sekarang
-            </Link>
-          </div>
+          <Link
+            href="/login"
+            className="block rounded-full bg-emas py-3 text-center font-bold text-malam"
+          >
+            Masuk
+          </Link>
         </div>
       )}
     </header>

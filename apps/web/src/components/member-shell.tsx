@@ -2,15 +2,7 @@
 
 import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bell,
-  FileText,
-  LayoutDashboard,
-  LogOut,
-  MessagesSquare,
-  Plus,
-  UserRound,
-} from "lucide-react";
+import { Bell, FileText, LogOut, MessagesSquare, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
@@ -19,6 +11,7 @@ import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { staffPathFor } from "@/lib/auth";
 import { rememberNext } from "@/lib/stored-state";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
@@ -64,7 +57,13 @@ export function MemberShell({ children }: { children: ReactNode }) {
     }
   }, [me.isError, pathname, router]);
 
-  if (!me.data) {
+  // Staff work in the panel; only pelapor file reports.
+  const staff = !!me.data && isStaff(me.data.role);
+  useEffect(() => {
+    if (staff) router.replace(staffPathFor(pathname));
+  }, [staff, pathname, router]);
+
+  if (!me.data || staff) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-krem text-malam">
         <Spinner className="size-8" />
@@ -116,14 +115,6 @@ export function MemberShell({ children }: { children: ReactNode }) {
             </nav>
 
             <div className="ml-auto flex items-center gap-2">
-              {isStaff(user.role) && (
-                <Link
-                  href="/admin"
-                  className="hidden items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/80 hover:text-white sm:inline-flex"
-                >
-                  <LayoutDashboard className="size-3.5" aria-hidden="true" /> Panel Petugas
-                </Link>
-              )}
               <Link
                 href="/reports/new"
                 className="hidden items-center gap-1.5 rounded-full bg-emas px-4 py-2 text-sm font-bold text-malam transition hover:bg-emas-2 md:inline-flex"

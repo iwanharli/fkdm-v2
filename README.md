@@ -59,7 +59,7 @@ Halaman web:
 | `/halaman/[slug]`       | Halaman statis (Tentang Kami, Kebijakan Privasi, ...), dikelola di Pengaturan                                                          |
 | `/forgot-password`      | Lupa kata sandi: ID Anggota atau email, tautan reset dikirim ke email terdaftar                                                        |
 | `/reset-password`       | Buat kata sandi baru dari tautan email (60 menit, sekali pakai)                                                                        |
-| `/reports/new`          | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor                   |
+| `/reports/new`          | Form laporan 4 langkah (khusus pelapor; petugas dialihkan ke panel). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor                   |
 | `/reports`              | Laporan: milik sendiri, ditandai untuk saya, dan laporan wilayah (koordinator)                                                         |
 | `/reports/[kode]`       | Detail laporan: keputusan, pelapor ditandai, komentar; koordinator bisa menandai pelapor                                               |
 | `/chat`                 | Chat wilayah (Matrix): ruang wilayah + pesan belum dibaca, buka FKDM Web Chat                                                          |

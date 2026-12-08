@@ -60,6 +60,18 @@ export async function verifySecondStep(
   };
 }
 
+/**
+ * Staff do not use the pelapor pages (they cannot file reports): the same thing in the panel.
+ * /reports/FK-1 → /admin/reports/FK-1, /chat → /admin/chat, anything else → /admin.
+ */
+export function staffPathFor(pathname: string): string {
+  const report = /^\/reports\/([^/]+)$/.exec(pathname)?.[1];
+  if (report && report !== "new") return `/admin/reports/${report}`;
+  for (const p of ["/chat", "/notifications", "/profile"])
+    if (pathname === p || pathname.startsWith(`${p}/`)) return `/admin${pathname}`;
+  return "/admin";
+}
+
 /** Where a user lands after signing in. */
 export function homeFor(role: string, next: string | null): string {
   // Only same-site paths; "//x" and "/\x" would send the browser to another host.

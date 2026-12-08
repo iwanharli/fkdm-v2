@@ -79,6 +79,13 @@ const staff = os.$context<{ session: Session }>().middleware(({ context, next })
   return next({ context: { scopeCode: staffScope(user) } });
 });
 
+/** Pelapor only: reports are filed by volunteers; staff review them in the panel. */
+const pelaporOnly = os.$context<{ session: Session }>().middleware(({ context, next }) => {
+  if (context.session.user.role !== "member")
+    throw new ORPCError("FORBIDDEN", { message: "Hanya pelapor yang dapat membuat laporan" });
+  return next();
+});
+
 /** Superadmins only (user and category management). */
 const superadmin = os.$context<{ session: Session }>().middleware(({ context, next }) => {
   if (context.session.user.role !== "superadmin") throw new ORPCError("FORBIDDEN");
@@ -160,6 +167,7 @@ export const router = os.router({
   reports: {
     create: os.reports.create
       .use(authed)
+      .use(pelaporOnly)
       .handler(({ input, context }) => createReport(input, context.session.user.id)),
     mine: os.reports.mine
       .use(authed)

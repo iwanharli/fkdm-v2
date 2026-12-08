@@ -3,6 +3,7 @@ import Link from "next/link";
 import { HERO_TEXT, MARQUEE } from "./content";
 import { DaysToFiveHundred, Parallax, Reveal } from "./motion";
 import { GigiBalang, KembangKelapa, Sparkle } from "./ornaments";
+import { SectionLink } from "./section-link";
 import { Monas, Skyline } from "./skyline";
 
 // Fixed pseudo-random star field (same on server and client).
@@ -101,23 +102,22 @@ export function Hero() {
             <Reveal delay={0.3}>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start short:mt-5">
                 <Link
-                  href="/reports/new"
+                  href="/login"
                   className="group inline-flex items-center gap-2 rounded-full bg-emas px-5 py-3.5 text-[0.95rem] font-bold sm:px-7 sm:py-4 sm:text-base text-malam shadow-[0_12px_40px_-10px_var(--color-emas)] transition hover:-translate-y-0.5 hover:bg-emas-2"
                 >
-                  Lapor Sekarang
+                  Masuk untuk melapor
                   <ArrowRight
                     className="size-5 transition-transform group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </Link>
-                <Link
-                  href="/login"
+                {/* Secondary: learn how before signing in, not a second way into the same page. */}
+                <SectionLink
+                  id="cara-lapor"
                   className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 py-3.5 text-[0.95rem] font-semibold sm:px-7 sm:py-4 sm:text-base text-white backdrop-blur transition hover:border-white/50 hover:bg-white/10"
                 >
-                  <span>
-                    <span className="hidden sm:inline">Masuk </span>Area Pelapor
-                  </span>
-                </Link>
+                  Lihat cara melapor
+                </SectionLink>
               </div>
             </Reveal>
 
