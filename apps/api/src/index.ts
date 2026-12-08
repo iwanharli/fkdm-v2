@@ -5,10 +5,12 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { auth } from "./auth.ts";
+import { displayPhoto } from "./display-photo.ts";
 import { exportsRoute } from "./exports/routes.ts";
 import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
+import { audit } from "./management.ts";
 import { chatOpen, checkCredentials } from "./matrix/routes.ts";
-import { canOpenAttachment } from "./reports.ts";
+import { canDownloadOriginal, canOpenAttachment } from "./reports.ts";
 import { router } from "./router.ts";
 import { signIn } from "./sign-in.ts";
 import { readReportFile } from "./storage.ts";
@@ -50,12 +52,39 @@ app.get("/files/:id", async (c) => {
   const isUuid = /^[0-9a-f-]{36}$/i.test(id);
   const file = isUuid ? await canOpenAttachment(id, session.user) : null;
   if (!file) return c.json({ message: "Not found" }, 404);
+  // Photos are shown watermarked and without metadata; documents as uploaded.
+  const photo = file.mimeType.startsWith("image/");
+  const bytes = photo
+    ? await displayPhoto(id).catch(() => null)
+    : await readReportFile(file.storageKey).catch(() => null);
+  if (!bytes) return c.json({ message: "Not found" }, 404);
+  const name = photo ? `${file.name.replace(/\.[^.]+$/, "")}.webp` : file.name;
+  return c.body(new Uint8Array(bytes), 200, {
+    "content-type": photo ? "image/webp" : file.mimeType,
+    "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
+    "cache-control": "private, max-age=3600",
+    "x-content-type-options": "nosniff",
+  });
+});
+
+// The untouched upload (EXIF included) for admins and superadmins; every download is logged.
+app.get("/files/:id/original", async (c) => {
+  const id = c.req.param("id");
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+  if (session?.user.status !== "active") return c.json({ message: "Unauthorized" }, 401);
+  if (!canDownloadOriginal(session.user.role)) return c.json({ message: "Forbidden" }, 403);
+  const isUuid = /^[0-9a-f-]{36}$/i.test(id);
+  const file = isUuid ? await canOpenAttachment(id, session.user) : null;
+  if (!file) return c.json({ message: "Not found" }, 404);
   const bytes = await readReportFile(file.storageKey).catch(() => null);
   if (!bytes) return c.json({ message: "Not found" }, 404);
+  await audit(session.user, "attachment.download_original", "report_attachment", id, {
+    report: file.reportCode,
+  });
   return c.body(new Uint8Array(bytes), 200, {
     "content-type": file.mimeType,
-    "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`,
-    "cache-control": "private, max-age=3600",
+    "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+    "cache-control": "private, no-store",
     "x-content-type-options": "nosniff",
   });
 });

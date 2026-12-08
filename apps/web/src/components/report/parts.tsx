@@ -1,8 +1,9 @@
 "use client";
 
 // Report detail building blocks shared by the staff and volunteer pages.
-import type { ReportDetail } from "@fkdm/shared";
+import { distanceMeters, photoWarnings, type ReportDetail } from "@fkdm/shared";
 import {
+  Camera,
   CircleCheck,
   CircleX,
   ExternalLink,
@@ -164,15 +165,48 @@ export function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
+type Attachment = ReportDetail["attachments"][number];
+type ReportWhereWhen = Pick<ReportDetail, "location" | "occurredAt" | "createdAt">;
+
+const metres = (m: number) =>
+  m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+
+/**
+ * What the photo's EXIF says, for officers: one line (when, phone, how far from the incident)
+ * and warnings. Undefined for pelapor, who do not get EXIF.
+ */
+export function photoFacts(a: Attachment, report: ReportWhereWhen) {
+  if (a.exif === undefined) return undefined;
+  if (a.exif === null) return { line: "Tanpa data EXIF", warnings: [] };
+  const { takenAt, camera, location } = a.exif;
+  const parts = [
+    takenAt && `Diambil ${dateTime(takenAt)}`,
+    camera,
+    location &&
+      report.location &&
+      `${metres(distanceMeters(location, report.location))} dari titik kejadian`,
+  ].filter(Boolean);
+  return {
+    line: parts.join(" · ") || "EXIF tanpa waktu/lokasi",
+    warnings: photoWarnings(a.exif, report),
+  };
+}
+
 export function Attachments({
   items,
   featured = false,
+  report,
 }: {
   items: ReportDetail["attachments"];
   /** Gallery style: the first photo shown large (pelapor report page). */
   featured?: boolean;
+  /** The report, to compare each photo's EXIF with (officers' page). */
+  report?: ReportWhereWhen;
 }) {
-  const images = items.filter((a) => a.mimeType.startsWith("image/"));
+  const facts = (a: Attachment) => (report ? photoFacts(a, report) : undefined);
+  const images = items
+    .filter((a) => a.mimeType.startsWith("image/"))
+    .map((a) => ({ ...a, facts: facts(a) }));
   const [open, setOpen] = useState<number | null>(null);
 
   if (!items.length) return <p className="text-sm text-tinta/60">Tidak ada lampiran.</p>;
@@ -182,7 +216,8 @@ export function Attachments({
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
         {items.map((a) => {
           const url = API_URL + a.url;
-          const imageIndex = images.indexOf(a);
+          const imageIndex = images.findIndex((i) => i.id === a.id);
+          const info = images[imageIndex]?.facts;
           const big = featured && imageIndex === 0 && items.length > 2;
           return (
             <li key={a.id} className={big ? "col-span-2 row-span-2" : undefined}>
@@ -190,9 +225,18 @@ export function Attachments({
                 <button
                   type="button"
                   onClick={() => setOpen(imageIndex)}
-                  className="group block w-full overflow-hidden rounded-2xl ring-1 ring-malam/10"
+                  className="group relative block w-full overflow-hidden rounded-2xl ring-1 ring-malam/10"
                   aria-label={`Lihat ${a.name}`}
                 >
+                  {!!info?.warnings.length && (
+                    <span
+                      className="absolute top-2 right-2 z-10 flex size-7 items-center justify-center rounded-full bg-emas text-malam shadow-md"
+                      title={info.warnings.join("\n")}
+                    >
+                      <TriangleAlert className="size-4" aria-hidden="true" />
+                      <span className="sr-only">{info.warnings.join(". ")}</span>
+                    </span>
+                  )}
                   <AttachmentImage
                     src={url}
                     alt={a.name}
@@ -216,6 +260,17 @@ export function Attachments({
                 {a.name}
               </p>
               <p className="text-xs text-tinta/60">{fileSize(a.sizeBytes)}</p>
+              {info && (
+                <p
+                  className={cn(
+                    "mt-0.5 flex items-start gap-1 text-xs",
+                    info.warnings.length ? "font-semibold text-[#8a5a00]" : "text-tinta/60",
+                  )}
+                >
+                  <Camera className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="line-clamp-2">{info.warnings[0] ?? info.line}</span>
+                </p>
+              )}
             </li>
           );
         })}

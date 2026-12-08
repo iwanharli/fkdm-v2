@@ -1,6 +1,14 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -66,7 +74,15 @@ export function Lightbox({
   );
 }
 
-type Photo = { id: string; name: string; url: string };
+type Photo = {
+  id: string;
+  name: string;
+  url: string;
+  /** Admins: the untouched upload. */
+  originalUrl?: string;
+  /** Officers: what the EXIF says (see photoFacts in parts.tsx). */
+  facts?: { line: string; warnings: string[] };
+};
 
 /** Photos one at a time, with previous/next (buttons and arrow keys) and a thumbnail strip. */
 export function PhotoViewer({
@@ -102,14 +118,25 @@ export function PhotoViewer({
             </span>
             <span className="max-w-[50vw] truncate">{current.name}</span>
           </div>
-          <a
-            href={API_URL + current.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="absolute top-4 right-16 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
-          >
-            <ExternalLink className="size-4" aria-hidden="true" /> Ukuran asli
-          </a>
+          <div className="absolute top-4 right-16 flex gap-2">
+            {current.originalUrl && (
+              <a
+                href={API_URL + current.originalUrl}
+                className="inline-flex items-center gap-1.5 rounded-full bg-emas px-3.5 py-2 text-sm font-bold text-malam transition hover:bg-emas-2"
+                title="File asli tanpa watermark, dengan EXIF (tercatat di audit log)"
+              >
+                <Download className="size-4" aria-hidden="true" /> Unduh asli
+              </a>
+            )}
+            <a
+              href={API_URL + current.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              <ExternalLink className="size-4" aria-hidden="true" /> Tab baru
+            </a>
+          </div>
           <div className="pointer-events-none flex min-h-0 flex-1 items-center justify-center px-4 pt-16 pb-4 sm:px-20">
             {/* biome-ignore lint/performance/noImgElement: authenticated API file, not a static asset */}
             <motion.img
@@ -121,6 +148,21 @@ export function PhotoViewer({
               className="pointer-events-auto max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
             />
           </div>
+          {current.facts && (
+            <div className="mx-auto flex max-w-3xl shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 pb-3 text-sm text-white/80">
+              <span className="inline-flex items-center gap-1.5">
+                <Camera className="size-4 text-emas" aria-hidden="true" /> {current.facts.line}
+              </span>
+              {current.facts.warnings.map((w) => (
+                <span
+                  key={w}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emas/15 px-2.5 py-1 font-semibold text-emas ring-1 ring-emas/30"
+                >
+                  <TriangleAlert className="size-3.5" aria-hidden="true" /> {w}
+                </span>
+              ))}
+            </div>
+          )}
           {n > 1 && (
             <>
               <button

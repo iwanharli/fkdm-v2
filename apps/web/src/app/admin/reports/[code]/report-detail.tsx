@@ -264,7 +264,7 @@ export function ReportDetailView() {
           <LocationCard report={r} />
 
           <Card icon={Paperclip} title={`Lampiran (${r.attachments.length})`}>
-            <Attachments items={r.attachments} />
+            <Attachments items={r.attachments} report={r} />
           </Card>
         </div>
 

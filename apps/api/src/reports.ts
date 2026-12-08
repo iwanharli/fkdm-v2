@@ -12,6 +12,7 @@ import { isCoordinator, isStaff } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
+import { readExif, sha256 } from "./photos.ts";
 import { notifyReportCreated, notifyReportReviewed, sendOutbox } from "./report-notify.ts";
 import { rows, TZ } from "./sql.ts";
 import { putReportFile, removeFiles, sniffType } from "./storage.ts";
@@ -341,6 +342,7 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
         name: schema.reportAttachments.originalName,
         mimeType: schema.reportAttachments.mimeType,
         sizeBytes: schema.reportAttachments.sizeBytes,
+        exif: schema.reportAttachments.exif,
       })
       .from(schema.reportAttachments)
       .where(eq(schema.reportAttachments.reportId, id))
@@ -405,7 +407,20 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
           reviewedAt: date(r.reviewedAt),
         }
       : null,
-    attachments: attachments.map((a) => ({ ...a, url: `/files/${a.id}` })),
+    attachments: attachments.map(({ exif, ...a }) => ({
+      ...a,
+      url: `/files/${a.id}`,
+      // EXIF (where and when, which phone) is for officers; the untouched file for admins.
+      exif: forMember
+        ? undefined
+        : exif && {
+            takenAt: exif.takenAt ? new Date(exif.takenAt) : null,
+            camera: exif.camera,
+            location:
+              exif.lat !== null && exif.lng !== null ? { lat: exif.lat, lng: exif.lng } : null,
+          },
+      originalUrl: canDownloadOriginal(viewer.role) ? `/files/${a.id}/original` : undefined,
+    })),
     events: events.map(({ actorRole, ...e }) => ({
       ...e,
       actorName: forMember && actorRole && isStaff(actorRole) ? STAFF_NAME : e.actorName,
@@ -460,13 +475,21 @@ export async function reviewReport(
 }
 
 /** Whether a user may open a report's attachments: the reporter, or staff in scope. */
+/** The untouched upload (no watermark, EXIF kept) is for admins and superadmins only. */
+export const canDownloadOriginal = (role: string) => role === "admin" || role === "superadmin";
+
 export async function canOpenAttachment(
   attachmentId: string,
   user: { id: string; role: string; regionCode?: string | null },
-): Promise<{ storageKey: string; mimeType: string; name: string } | null> {
+): Promise<{ storageKey: string; mimeType: string; name: string; reportCode: string } | null> {
   const staff = isStaff(user.role);
-  const [found] = await rows<{ storageKey: string; mimeType: string; name: string }>(sql`
-    select a.storage_key as "storageKey", a.mime_type as "mimeType", a.original_name as name
+  const [found] = await rows<{
+    storageKey: string;
+    mimeType: string;
+    name: string;
+    reportCode: string;
+  }>(sql`
+    select a.storage_key as "storageKey", a.mime_type as "mimeType", a.original_name as name, r.code as "reportCode"
     from ${schema.reportAttachments} a
     join ${schema.reports} r on r.id = a.report_id
     join ${schema.regions} g on g.code = r.region_code
@@ -544,7 +567,8 @@ export async function createReport(
           message: `File "${file.name}" bukan foto atau PDF yang valid`,
         });
       }
-      return { bytes, mimeType, name: file.name.slice(0, 200) };
+      const exif = mimeType.startsWith("image/") ? await readExif(bytes) : null;
+      return { bytes, mimeType, name: file.name.slice(0, 200), sha256: sha256(bytes), exif };
     }),
   );
 
@@ -591,6 +615,8 @@ export async function createReport(
           originalName: f.name,
           mimeType: f.mimeType,
           sizeBytes: f.bytes.byteLength,
+          sha256: f.sha256,
+          exif: f.exif,
         });
       }
       const outbox = await notifyReportCreated(tx, {

@@ -46,3 +46,14 @@ export async function readReportFile(key: string): Promise<Buffer> {
   if (!path.startsWith(ROOT + sep)) throw new Error("Invalid storage key");
   return readFile(path);
 }
+
+/** Reads a derived file (e.g. a watermarked copy) by its key under the storage root. */
+export const readStoredFile = readReportFile;
+
+/** Writes a derived file, replacing an older one with the same key. */
+export async function writeStoredFile(key: string, bytes: Uint8Array) {
+  const path = resolve(ROOT, key);
+  if (!path.startsWith(ROOT + sep)) throw new Error("Invalid storage key");
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, bytes);
+}

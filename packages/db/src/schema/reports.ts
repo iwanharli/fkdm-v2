@@ -3,6 +3,7 @@ import {
   bigint,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -88,6 +89,15 @@ export const reportAttachments = pgTable(
     sizeBytes: bigint({ mode: "number" }).notNull(),
     width: integer(),
     height: integer(),
+    // Hash of the file as uploaded: proof that the stored original is unchanged.
+    sha256: text(),
+    // From the photo's EXIF: { takenAt (ISO), camera, lat, lng }; null when the file has none.
+    exif: jsonb().$type<{
+      takenAt: string | null;
+      camera: string | null;
+      lat: number | null;
+      lng: number | null;
+    }>(),
     createdAt: createdAt(),
   },
   (t) => [index().on(t.reportId)],

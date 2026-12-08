@@ -13,9 +13,9 @@ import { Hono } from "hono";
 import sharp from "sharp";
 import { auth } from "../auth.ts";
 import { db } from "../db.ts";
+import { displayPhoto } from "../display-photo.ts";
 import { audit } from "../management.ts";
 import { getReport, staffScope } from "../reports.ts";
-import { readReportFile } from "../storage.ts";
 import { exportRows, exportSummary } from "./data.ts";
 import { wibText } from "./format.ts";
 import { documentationHtml, esc, type Photo, reportHtml } from "./html.ts";
@@ -41,8 +41,8 @@ async function photosOf(reportIds: string[], width: number, perReport: number) {
   const files = reportIds.length
     ? await db
         .select({
+          id: schema.reportAttachments.id,
           reportId: schema.reportAttachments.reportId,
-          key: schema.reportAttachments.storageKey,
           name: schema.reportAttachments.originalName,
         })
         .from(schema.reportAttachments)
@@ -67,7 +67,12 @@ async function photosOf(reportIds: string[], width: number, perReport: number) {
     const sources = await Promise.all(
       batch.map(
         (f) =>
-          readReportFile(f.key)
+          // The same watermarked copy as on screen, never the original.
+          displayPhoto(f.id)
+            .then((b) => {
+              if (!b) throw new Error("missing");
+              return b;
+            })
             .then((b) =>
               sharp(b)
                 .rotate()

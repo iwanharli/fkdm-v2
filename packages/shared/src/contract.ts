@@ -374,7 +374,19 @@ export const reportDetail = z.object({
       name: z.string(),
       mimeType: z.string(),
       sizeBytes: z.number(),
+      /** Watermarked display version for photos; the file itself for documents. */
       url: z.string(),
+      /** Officers only: what the photo's EXIF says (null when it has none). */
+      exif: z
+        .object({
+          takenAt: z.date().nullable(),
+          camera: z.string().nullable(),
+          location: latLng.nullable(),
+        })
+        .nullable()
+        .optional(),
+      /** Admins and superadmins only: the untouched upload, EXIF included. */
+      originalUrl: z.string().optional(),
     }),
   ),
   events: z.array(
