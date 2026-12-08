@@ -1,9 +1,14 @@
 "use client";
 
 import type { Category } from "@fkdm/shared";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight, ClipboardList, Eye } from "lucide-react";
 import { motion } from "motion/react";
+import { FALLBACK_COLOR, iconForField } from "@/components/report/category-icon";
 import { cn } from "@/lib/utils";
+
+// The two report types have no field icon of their own.
+const iconFor = (c: Category) =>
+  c.parentId ? iconForField(c.code) : c.code.startsWith("IA") ? Eye : ClipboardList;
 
 /** Drill-down picker: root → field → sub-category, until a category without children. */
 export function CategoryStep({
@@ -52,6 +57,7 @@ export function CategoryStep({
             {level.options.map((c) => {
               const selected = path[i] === c.id;
               const hasChildren = childrenOf(c.id).length > 0;
+              const Icon = iconFor(c);
               return (
                 <button
                   key={c.id}
@@ -67,9 +73,17 @@ export function CategoryStep({
                   )}
                 >
                   <span
-                    className={cn("mt-1 size-3 shrink-0 rounded-full", i === 0 && "size-4")}
-                    style={{ background: c.color ?? "#607D8B" }}
-                  />
+                    className={cn(
+                      "flex shrink-0 items-center justify-center rounded-xl",
+                      i === 0 ? "size-12" : "size-10",
+                    )}
+                    style={{
+                      background: `${c.color ?? FALLBACK_COLOR}1a`,
+                      color: c.color ?? FALLBACK_COLOR,
+                    }}
+                  >
+                    <Icon className={i === 0 ? "size-6" : "size-5"} aria-hidden="true" />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span
                       className={cn(

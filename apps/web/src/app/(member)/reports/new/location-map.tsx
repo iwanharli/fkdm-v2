@@ -5,6 +5,16 @@ import { useEffect, useRef } from "react";
 import MapView, { type MapRef, Marker, NavigationControl } from "react-map-gl/maplibre";
 import { IncidentPin, MAP_STYLE, PersonDot, RadiusCircle } from "@/components/map/base";
 
+/** South-west and north-east corners of a square that just holds the circle. */
+const around = (c: LatLng, r: number): [[number, number], [number, number]] => {
+  const dLat = r / 111_320;
+  const dLng = dLat / Math.cos((c.lat * Math.PI) / 180);
+  return [
+    [c.lng - dLng, c.lat - dLat],
+    [c.lng + dLng, c.lat + dLat],
+  ];
+};
+
 export default function LocationMap({
   me,
   radius,
@@ -20,15 +30,15 @@ export default function LocationMap({
 }) {
   const map = useRef<MapRef>(null);
 
-  // Re-centre whenever the GPS position is refreshed.
+  // Show the whole allowed circle, again whenever the GPS position is refreshed.
   useEffect(() => {
-    map.current?.flyTo({ center: [me.lng, me.lat], zoom: 18, duration: 900 });
-  }, [me]);
+    map.current?.fitBounds(around(me, radius), { padding: 24, duration: 900 });
+  }, [me, radius]);
 
   return (
     <MapView
       ref={map}
-      initialViewState={{ latitude: me.lat, longitude: me.lng, zoom: 18 }}
+      initialViewState={{ bounds: around(me, radius), fitBoundsOptions: { padding: 24 } }}
       mapStyle={MAP_STYLE}
       style={{ width: "100%", height: "100%" }}
       cursor="crosshair"

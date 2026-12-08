@@ -1,6 +1,6 @@
 "use client";
 
-import { createReportInput } from "@fkdm/shared";
+import { createReportInput, MAX_GPS_AGE_MS, MAX_INCIDENT_DISTANCE_M } from "@fkdm/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -8,8 +8,15 @@ import {
   ArrowRight,
   Check,
   CircleCheckBig,
+  ClipboardList,
   Copy,
+  FileText,
+  Lightbulb,
+  type LucideIcon,
+  MapPin,
+  Paperclip,
   Send,
+  Tags,
   TriangleAlert,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -18,6 +25,7 @@ import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { KembangKelapa } from "@/components/landing/ornaments";
 import { scrollMemberTop } from "@/components/member-shell";
+import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
@@ -29,6 +37,30 @@ import { nowLocal, type ReportForm, reportFormSchema, STEPS } from "./form-schem
 import { LocationStep } from "./location-step";
 
 const ease = [0.22, 1, 0.36, 1] as const;
+
+/** Per step: its icon, a one-line purpose, and a tip shown beside the form. */
+const STEP_INFO: { icon: LucideIcon; hint: string; tip: string }[] = [
+  {
+    icon: Tags,
+    hint: "Pilih jenis dan bidang laporan",
+    tip: "Pilih bidang yang paling dekat dengan kejadian. Petugas dapat memindahkannya bila perlu.",
+  },
+  {
+    icon: FileText,
+    hint: "Ceritakan apa yang terjadi",
+    tip: "Tulis fakta yang Anda lihat sendiri: apa yang terjadi, siapa yang terlibat, dan kondisinya sekarang.",
+  },
+  {
+    icon: MapPin,
+    hint: "Tandai titik kejadian di peta",
+    tip: `Titik kejadian paling jauh ${MAX_INCIDENT_DISTANCE_M} m dari posisi Anda, dan posisi Anda harus diperbarui paling lama ${MAX_GPS_AGE_MS / 60_000} menit sebelum laporan dikirim.`,
+  },
+  {
+    icon: Paperclip,
+    hint: "Tambahkan bukti, lalu kirim",
+    tip: "Foto yang jelas mempercepat verifikasi. Periksa ringkasan di samping sebelum mengirim.",
+  },
+];
 
 function emptyForm(): ReportForm {
   return {
@@ -114,56 +146,60 @@ export function ReportWizard() {
 
   return (
     <FormProvider {...form}>
-      <div className="mb-10">
-        <p className="text-xs font-bold tracking-[0.3em] text-ondel uppercase">Laporan baru</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-malam sm:text-4xl">
-          Apa yang Anda lihat?
-        </h1>
-        <p className="mt-2 max-w-2xl text-tinta/60">
+      <div className="mb-5">
+        <h1 className="text-2xl font-extrabold tracking-tight text-malam">Buat laporan</h1>
+        <p className="mt-0.5 text-sm text-tinta/60">
           Laporan diteruskan ke petugas wilayah setelah dikirim. Isi sejujur dan sejelas mungkin.
         </p>
       </div>
 
       {/* Stepper */}
-      <ol className="mb-8 grid grid-cols-4 gap-2 sm:gap-3">
+      <ol className="mb-5 grid grid-cols-4 gap-1 rounded-2xl bg-white p-1.5 shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
         {STEPS.map((s, i) => {
           const done = i < step;
           const current = i === step;
+          const Icon = STEP_INFO[i]?.icon ?? FileText;
           return (
-            <li key={s.title}>
+            <li key={s.title} className="min-w-0">
               <button
                 type="button"
                 onClick={() => i < step && goTo(i)}
                 disabled={i > step}
                 aria-current={current ? "step" : undefined}
-                className="group w-full text-left disabled:cursor-default"
+                className={cn(
+                  "flex w-full items-center justify-center gap-3 rounded-xl px-2 py-2.5 text-left transition disabled:cursor-default sm:justify-start sm:px-3",
+                  current ? "bg-malam text-white" : done && "hover:bg-[#eef1f7]",
+                )}
               >
-                <span className="block h-1.5 overflow-hidden rounded-full bg-malam/10">
-                  <motion.span
-                    className="block h-full rounded-full bg-gradient-to-r from-emas to-ondel"
-                    initial={false}
-                    animate={{ width: done || current ? "100%" : "0%" }}
-                    transition={{ duration: 0.5, ease }}
-                  />
+                <span
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-lg transition",
+                    current
+                      ? "bg-emas text-malam"
+                      : done
+                        ? "bg-kelapa/15 text-kelapa"
+                        : "bg-malam/[0.06] text-tinta/50",
+                  )}
+                >
+                  {done ? (
+                    <Check className="size-[18px]" aria-hidden="true" />
+                  ) : (
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                  )}
                 </span>
-                <span className="mt-2.5 flex items-center gap-2">
+                <span className="hidden min-w-0 sm:block">
                   <span
                     className={cn(
-                      "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition",
-                      done
-                        ? "bg-kelapa text-white"
-                        : current
-                          ? "bg-malam text-emas"
-                          : "bg-malam/10 text-tinta/60",
+                      "block text-xs",
+                      current ? "text-white/65" : done ? "text-kelapa" : "text-tinta/55",
                     )}
                   >
-                    {done ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
+                    {done ? "Selesai" : `Langkah ${i + 1}`}
                   </span>
                   <span
                     className={cn(
-                      "hidden text-sm font-bold sm:inline",
-                      current ? "text-malam" : "text-tinta/60",
-                      done && "group-hover:text-malam",
+                      "block truncate text-sm font-bold",
+                      current ? "text-white" : done ? "text-malam" : "text-tinta/60",
                     )}
                   >
                     {s.title}
@@ -175,7 +211,7 @@ export function ReportWizard() {
         })}
       </ol>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -193,10 +229,11 @@ export function ReportWizard() {
           noValidate
           className="min-w-0"
         >
-          <div className="rounded-[2rem] bg-white/80 p-5 shadow-[0_30px_80px_-50px_rgba(11,23,54,0.6)] ring-1 ring-malam/10 backdrop-blur sm:p-8">
-            <h2 className="mb-6 text-xl font-extrabold text-malam">
-              {step + 1}. {STEPS[step]?.title}
-            </h2>
+          <Card
+            title={STEPS[step]?.title ?? ""}
+            subtitle={`Langkah ${step + 1} dari ${STEPS.length} · ${STEP_INFO[step]?.hint ?? ""}`}
+            icon={STEP_INFO[step]?.icon}
+          >
             <AnimatePresence mode="wait" custom={direction}>
               <motion.div
                 key={step}
@@ -249,10 +286,10 @@ export function ReportWizard() {
                 {submitError}
               </p>
             )}
-          </div>
+          </Card>
 
           {/* Navigation: sticky on phones so it stays under the thumb */}
-          <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex items-center justify-between gap-3 border-t border-malam/10 bg-krem/95 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+          <div className="sticky bottom-0 z-10 -mx-5 mt-5 flex items-center justify-between gap-3 border-t border-malam/10 bg-krem/95 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
             <button
               type="button"
               onClick={() => goTo(step - 1)}
@@ -290,33 +327,42 @@ export function ReportWizard() {
 
         {/* Live summary */}
         <aside className="hidden lg:block">
-          <div className="sticky top-6 overflow-hidden rounded-[2rem] bg-malam p-6 text-white">
-            <KembangKelapa className="absolute -right-14 -bottom-14 size-40 animate-spin-slow opacity-20" />
-            <p className="text-xs font-bold tracking-[0.3em] text-emas uppercase">Ringkasan</p>
-            <dl className="relative mt-5 space-y-4 text-sm">
-              <Summary
-                label="Kategori"
-                value={categoryPath
-                  .map((id) => categoryName(id))
-                  .filter(Boolean)
-                  .join(" › ")}
-              />
-              <Summary label="Judul" value={values.title} />
-              <Summary
-                label="Waktu"
-                value={
-                  values.occurredAt
-                    ? new Date(values.occurredAt).toLocaleString("id-ID", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })
-                    : ""
-                }
-              />
-              <Summary label="Urgensi" value={values.urgency === "high" ? "Mendesak" : "Biasa"} />
-              <Summary label="Lokasi" value={values.locationText} />
-              <Summary label="Lampiran" value={files.length ? `${files.length} file` : ""} />
-            </dl>
+          <div className="sticky top-0 space-y-4">
+            <Card title="Ringkasan" icon={ClipboardList}>
+              <dl className="space-y-3.5 text-sm">
+                <Summary
+                  label="Kategori"
+                  value={categoryPath
+                    .map((id) => categoryName(id))
+                    .filter(Boolean)
+                    .join(" › ")}
+                  done={!!values.categoryId}
+                />
+                <Summary label="Judul" value={values.title} />
+                <Summary
+                  label="Waktu"
+                  value={
+                    values.occurredAt
+                      ? new Date(values.occurredAt).toLocaleString("id-ID", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })
+                      : ""
+                  }
+                />
+                <Summary
+                  label="Urgensi"
+                  value={values.urgency === "high" ? "Mendesak" : "Biasa"}
+                  urgent={values.urgency === "high"}
+                />
+                <Summary label="Lokasi" value={values.locationText} />
+                <Summary label="Lampiran" value={files.length ? `${files.length} file` : ""} />
+              </dl>
+            </Card>
+            <p className="flex gap-3 rounded-2xl bg-emas/15 px-4 py-3.5 text-sm leading-relaxed text-malam ring-1 ring-emas/40">
+              <Lightbulb className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+              {STEP_INFO[step]?.tip}
+            </p>
           </div>
         </aside>
       </div>
@@ -324,13 +370,38 @@ export function ReportWizard() {
   );
 }
 
-function Summary({ label, value }: { label: string; value?: string }) {
+function Summary({
+  label,
+  value,
+  done = !!value,
+  urgent = false,
+}: {
+  label: string;
+  value?: string;
+  done?: boolean;
+  urgent?: boolean;
+}) {
   return (
-    <div>
-      <dt className="text-xs text-white/65">{label}</dt>
-      <dd className={cn("mt-0.5 font-semibold break-words", !value && "text-white/65")}>
-        {value || "-"}
-      </dd>
+    <div className="flex gap-3">
+      <span
+        className={cn(
+          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+          done ? "bg-kelapa text-white" : "ring-2 ring-malam/15 ring-inset",
+        )}
+      >
+        {done && <Check className="size-3" aria-hidden="true" />}
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs text-tinta/55">{label}</dt>
+        <dd
+          className={cn(
+            "mt-0.5 font-semibold break-words",
+            !value ? "text-tinta/45" : urgent ? "text-ondel" : "text-malam",
+          )}
+        >
+          {value || "Belum diisi"}
+        </dd>
+      </div>
     </div>
   );
 }

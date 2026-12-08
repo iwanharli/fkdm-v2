@@ -142,7 +142,7 @@ export function LocationStep() {
               Perbarui lokasi
             </button>
           </div>
-          <div className="h-80 bg-krem-2 sm:h-96">
+          <div className="h-96 bg-krem-2 sm:h-[28rem]">
             {me ? (
               <LocationMap
                 me={me}
