@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { expect, test } from "vitest";
-import { readExif, sha256, watermark } from "./photos.ts";
+import { exifTable, readExif, sha256, watermark } from "./photos.ts";
 
 const photo = (exif?: Parameters<ReturnType<typeof sharp>["withExif"]>[0]) => {
   const img = sharp({ create: { width: 1200, height: 900, channels: 3, background: "#7a8fa6" } });
@@ -40,4 +40,22 @@ test("the watermarked copy is a WebP of the same shape, capped at 2000 px", asyn
   expect([meta.width, meta.height]).toEqual([1200, 900]);
   expect(meta.exif).toBeUndefined();
   expect(sha256(new Uint8Array([1, 2, 3]))).toHaveLength(64);
+});
+
+test("the full EXIF table is grouped, labelled and readable", async () => {
+  const groups = await exifTable(
+    await photo({
+      IFD0: { Make: "samsung", Model: "SM-A515F" },
+      IFD2: { ExposureTime: "1/100", FNumber: "18/10", FocalLength: "43/10" },
+      IFD3: { GPSLatitudeRef: "S", GPSLatitude: "6/1 15/1 4200/100" },
+    }),
+  );
+  const all = Object.fromEntries(groups.flatMap((g) => g.rows.map((r) => [r.label, r.value])));
+  expect(groups.map((g) => g.title)).toContain("Lokasi GPS");
+  expect(all.Merek).toBe("samsung");
+  expect(all["Waktu pencahayaan"]).toBe("1/100 s");
+  expect(all.Bukaan).toBe("f/1,8");
+  expect(all["Panjang fokus"]).toBe("4,3 mm");
+  expect(all.Lintang).toBe("-6,2617");
+  expect(await exifTable(await photo())).toEqual([]);
 });

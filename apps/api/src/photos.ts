@@ -118,3 +118,151 @@ export async function watermark(bytes: Uint8Array, label: PhotoLabel): Promise<B
     .webp({ quality: 82 })
     .toBuffer();
 }
+
+/** One EXIF group as shown to admins: an Indonesian title and readable rows. */
+export type ExifGroup = { title: string; rows: { tag: string; label: string; value: string }[] };
+
+const GROUPS: [key: string, title: string][] = [
+  ["Image", "Perangkat & gambar"],
+  ["Photo", "Pengambilan foto"],
+  ["GPSInfo", "Lokasi GPS"],
+  ["Iop", "Interoperabilitas"],
+  ["Thumbnail", "Gambar mini"],
+];
+
+const LABELS: Record<string, string> = {
+  Make: "Merek",
+  Model: "Model",
+  Software: "Perangkat lunak",
+  DateTime: "Waktu diubah",
+  DateTimeOriginal: "Waktu diambil",
+  DateTimeDigitized: "Waktu didigitalkan",
+  OffsetTimeOriginal: "Zona waktu",
+  Orientation: "Orientasi",
+  ColorSpace: "Ruang warna",
+  ExposureProgram: "Program pencahayaan",
+  MeteringMode: "Mode pengukuran cahaya",
+  SceneCaptureType: "Jenis adegan",
+  DigitalZoomRatio: "Zoom digital",
+  ImageUniqueID: "ID gambar",
+  ImageWidth: "Lebar",
+  ImageLength: "Tinggi",
+  PixelXDimension: "Lebar (piksel)",
+  PixelYDimension: "Tinggi (piksel)",
+  ExposureTime: "Waktu pencahayaan",
+  FNumber: "Bukaan",
+  ISOSpeedRatings: "ISO",
+  PhotographicSensitivity: "ISO",
+  FocalLength: "Panjang fokus",
+  FocalLengthIn35mmFilm: "Panjang fokus (setara 35 mm)",
+  Flash: "Lampu kilat",
+  LensMake: "Merek lensa",
+  LensModel: "Lensa",
+  WhiteBalance: "White balance",
+  ExposureBiasValue: "Kompensasi pencahayaan",
+  GPSLatitude: "Lintang",
+  GPSLongitude: "Bujur",
+  GPSAltitude: "Ketinggian",
+  GPSTimeStamp: "Waktu GPS (UTC)",
+  GPSDateStamp: "Tanggal GPS",
+  GPSImgDirection: "Arah kamera",
+  GPSSpeed: "Kecepatan",
+  GPSProcessingMethod: "Metode lokasi",
+};
+
+// File-format bookkeeping that says nothing about the photo itself.
+const HIDDEN = new Set([
+  "ExifTag",
+  "GPSTag",
+  "InteroperabilityTag",
+  "ExifVersion",
+  "FlashpixVersion",
+  "ComponentsConfiguration",
+  "YCbCrPositioning",
+  "XResolution",
+  "YResolution",
+  "ResolutionUnit",
+  "JPEGInterchangeFormat",
+  "JPEGInterchangeFormatLength",
+  "MakerNote",
+]);
+
+const ORIENTATION: Record<number, string> = {
+  1: "Normal",
+  3: "Terbalik (180°)",
+  6: "Diputar 90° searah jarum jam",
+  8: "Diputar 90° berlawanan jarum jam",
+};
+
+const num = (v: number) =>
+  Number.isInteger(v) ? String(v) : String(Number(v.toFixed(4))).replace(".", ",");
+
+function formatTag(
+  group: string,
+  tag: string,
+  v: unknown,
+  tags: Record<string, unknown>,
+): string | null {
+  if (v === null || v === undefined) return null;
+  if (Buffer.isBuffer(v)) {
+    // Some phones store text as bytes; binary blobs (maker notes) are only sized.
+    const text = v
+      .toString("latin1")
+      .replace(/^(ASCII|UNICODE)\0+/, "")
+      .replace(/\0+$/, "");
+    return /^[\x20-\x7e]{1,120}$/.test(text) ? text : `(data biner ${v.length} byte)`;
+  }
+  // EXIF clock times are the phone's local time, read as UTC: show them as written.
+  if (v instanceof Date)
+    return Number.isNaN(v.getTime())
+      ? null
+      : v
+          .toLocaleString("id-ID", { timeZone: "UTC", dateStyle: "medium", timeStyle: "medium" })
+          .replace(",", "");
+  if (
+    group === "GPSInfo" &&
+    (tag === "GPSLatitude" || tag === "GPSLongitude") &&
+    Array.isArray(v)
+  ) {
+    const deg = dms(v as number[], tags[`${tag}Ref`] as string | undefined);
+    return deg === null ? null : num(deg);
+  }
+  if (Array.isArray(v))
+    return v.map((x) => (typeof x === "number" ? num(x) : String(x))).join(", ");
+  if (typeof v === "number") {
+    if (tag === "ExposureTime") return v >= 1 ? `${num(v)} s` : `1/${Math.round(1 / v)} s`;
+    if (tag === "FNumber") return `f/${num(v)}`;
+    if (tag === "FocalLength" || tag === "FocalLengthIn35mmFilm") return `${num(v)} mm`;
+    if (tag === "GPSAltitude") return `${num(v)} m`;
+    if (tag === "Flash") return v & 1 ? "Menyala" : "Tidak menyala";
+    if (tag === "Orientation") return ORIENTATION[v] ?? num(v);
+    if (tag === "ColorSpace") return v === 1 ? "sRGB" : "Tidak dikalibrasi";
+    return num(v);
+  }
+  return String(v).trim() || null;
+}
+
+/** Every EXIF tag of a photo, grouped and readable, for admins; empty when it has none. */
+export async function exifTable(bytes: Uint8Array): Promise<ExifGroup[]> {
+  const meta = await sharp(bytes)
+    .metadata()
+    .catch(() => null);
+  if (!meta?.exif) return [];
+  let parsed: Record<string, Record<string, unknown> | undefined>;
+  try {
+    parsed = exifReader(meta.exif) as unknown as typeof parsed;
+  } catch {
+    return [];
+  }
+  const groups: ExifGroup[] = [];
+  for (const [key, title] of GROUPS) {
+    const tags = parsed[key];
+    if (!tags) continue;
+    const rows = Object.entries(tags)
+      .filter(([tag]) => !HIDDEN.has(tag) && (!tag.endsWith("Ref") || !(tag.slice(0, -3) in tags)))
+      .map(([tag, v]) => ({ tag, label: LABELS[tag] ?? tag, value: formatTag(key, tag, v, tags) }))
+      .filter((r): r is { tag: string; label: string; value: string } => r.value !== null);
+    if (rows.length) groups.push({ title, rows });
+  }
+  return groups;
+}

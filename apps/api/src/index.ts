@@ -10,6 +10,7 @@ import { exportsRoute } from "./exports/routes.ts";
 import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
 import { audit } from "./management.ts";
 import { chatOpen, checkCredentials } from "./matrix/routes.ts";
+import { exifTable } from "./photos.ts";
 import { canDownloadOriginal, canOpenAttachment } from "./reports.ts";
 import { router } from "./router.ts";
 import { signIn } from "./sign-in.ts";
@@ -65,6 +66,21 @@ app.get("/files/:id", async (c) => {
     "cache-control": "private, max-age=3600",
     "x-content-type-options": "nosniff",
   });
+});
+
+// Every EXIF tag of the original photo, for admins and superadmins (same rule as the original).
+app.get("/files/:id/exif", async (c) => {
+  const id = c.req.param("id");
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+  if (session?.user.status !== "active") return c.json({ message: "Unauthorized" }, 401);
+  if (!canDownloadOriginal(session.user.role)) return c.json({ message: "Forbidden" }, 403);
+  const isUuid = /^[0-9a-f-]{36}$/i.test(id);
+  const file = isUuid ? await canOpenAttachment(id, session.user) : null;
+  if (!file?.mimeType.startsWith("image/")) return c.json({ message: "Not found" }, 404);
+  const bytes = await readReportFile(file.storageKey).catch(() => null);
+  if (!bytes) return c.json({ message: "Not found" }, 404);
+  c.header("cache-control", "private, no-store");
+  return c.json({ groups: await exifTable(bytes) });
 });
 
 // The untouched upload (EXIF included) for admins and superadmins; every download is logged.
