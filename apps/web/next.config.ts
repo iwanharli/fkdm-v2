@@ -9,6 +9,16 @@ const nextConfig: NextConfig = {
       { source: "/laporkan", destination: "/reports/new", permanent: true },
       // v1's public report list; reports are only visible after signing in now.
       { source: "/laporan", destination: "/reports", permanent: true },
+      // v1 member area (/profile/...), e.g. links in old emails and bookmarks.
+      { source: "/profile/index", destination: "/reports", permanent: true },
+      { source: "/profile/laporan", destination: "/reports", permanent: true },
+      { source: "/profile/laporan-other", destination: "/reports?view=region", permanent: true },
+      { source: "/profile/laporan/view/:code", destination: "/laporan/view/:code", permanent: true },
+      { source: "/profile/laporan/pdf/:code", destination: "/laporan/view/:code", permanent: true },
+      { source: "/profile/notifikasi", destination: "/notifications", permanent: true },
+      { source: "/profile/inboxchat", destination: "/chat", permanent: true },
+      { source: "/profile/setting", destination: "/profile", permanent: true },
+      { source: "/area-relawan-reset-password", destination: "/forgot-password", permanent: true },
     ];
   },
   cacheComponents: true,

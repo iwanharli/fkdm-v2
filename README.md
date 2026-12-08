@@ -81,7 +81,7 @@ Halaman web:
 | `/admin/notifications`  | Semua notifikasi petugas (laporan baru/mendesak di wilayahnya), per hari                                                               |
 | `/admin/profile`        | Profil petugas: nama & nomor HP, ganti kata sandi, verifikasi dua langkah, perangkat                                                   |
 
-URL v1 `/laporkan`, `/laporan`, dan `/area-relawan` dialihkan permanen ke route baru. Link laporan v1 `/laporan/view/<kode>` (juga QR di PDF v1) meminta login, lalu membuka laporan di panel petugas atau halaman pelapor; detail laporan tidak publik. Login lewat `POST /auth/sign-in` di API
+URL v1 `/laporkan`, `/laporan`, `/area-relawan`, dan area anggota `/profile/...` (laporan, notifikasi, chat, pengaturan) dialihkan permanen ke route baru. Link laporan v1 `/laporan/view/<kode>` (juga QR di PDF v1) meminta login, lalu membuka laporan di panel petugas atau halaman pelapor; detail laporan tidak publik. Login lewat `POST /auth/sign-in` di API
 (menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di
 `storage/` (abaikan oleh git) sampai object storage tersedia.
 
