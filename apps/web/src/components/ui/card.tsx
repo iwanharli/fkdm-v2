@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * White content card. `tone="navy"` gives it the staff panel's navy title bar with an icon;
- * the default plain title is used on volunteer pages.
+ * White content card with a title bar set apart from the body. `tone="navy"`: the staff panel's
+ * navy bar; default: a soft cream bar with the icon in a navy tile (pelapor pages, account).
  */
 export function Card({
   title,
@@ -43,19 +43,27 @@ export function Card({
       <div
         className={cn(
           "relative flex flex-wrap items-center justify-between gap-3",
-          navy ? "min-h-14 bg-malam px-5 py-2.5 text-white" : "px-6 pt-5",
-          !navy && flush && "pb-5",
+          navy
+            ? "min-h-14 bg-malam px-5 py-2.5 text-white"
+            : "min-h-16 border-b border-malam/[0.07] bg-gradient-to-b from-krem/80 to-krem/30 px-6 py-3.5 dark:border-white/10 dark:from-night dark:to-night-2",
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          {Icon && (
-            <Icon
-              className={cn("size-5 shrink-0", navy ? "text-emas" : "text-malam")}
-              aria-hidden="true"
-            />
-          )}
+          {Icon &&
+            (navy ? (
+              <Icon className="size-5 shrink-0 text-emas" aria-hidden="true" />
+            ) : (
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-malam text-emas shadow-sm">
+                <Icon className="size-[18px]" aria-hidden="true" />
+              </span>
+            ))}
           <div className="min-w-0">
-            <h2 className={cn("truncate", navy ? "font-bold" : "font-extrabold text-malam")}>
+            <h2
+              className={cn(
+                "truncate",
+                navy ? "font-bold" : "font-extrabold tracking-tight text-malam dark:text-white",
+              )}
+            >
               {title}
             </h2>
             {subtitle && (
@@ -74,7 +82,7 @@ export function Card({
           </span>
         )}
       </div>
-      <div className={cn("flex-1", flush ? "" : navy ? "p-5" : "p-6 pt-4")}>{children}</div>
+      <div className={cn("flex-1", flush ? "" : navy ? "p-5" : "p-6")}>{children}</div>
     </section>
   );
 }

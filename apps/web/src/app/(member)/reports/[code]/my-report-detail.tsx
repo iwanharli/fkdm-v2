@@ -2,7 +2,17 @@
 
 import type { ReportDetail } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CircleCheck, CircleX, Clock, UserRoundCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  CircleCheck,
+  CircleX,
+  Clock,
+  FileText,
+  History,
+  Paperclip,
+  Tags,
+  UserRoundCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMe } from "@/components/member-shell";
@@ -91,7 +101,7 @@ export function MyReportDetail() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
-          <Card title="Uraian kejadian">
+          <Card title="Uraian kejadian" icon={FileText}>
             <p className="leading-relaxed whitespace-pre-wrap text-tinta/85">{r.description}</p>
             {(r.suggestedAction || r.stakeholder) && (
               <dl className="mt-6 grid gap-4 border-t border-malam/[0.07] pt-5 sm:grid-cols-2">
@@ -100,10 +110,10 @@ export function MyReportDetail() {
               </dl>
             )}
           </Card>
-          <Card title={`Lampiran (${r.attachments.length})`}>
+          <Card title={`Lampiran (${r.attachments.length})`} icon={Paperclip}>
             <Attachments items={r.attachments} />
           </Card>
-          <Card title="Riwayat">
+          <Card title="Riwayat" icon={History}>
             <Timeline events={r.events} />
             {r.canComment && <CommentForm code={r.code} />}
           </Card>
@@ -111,7 +121,7 @@ export function MyReportDetail() {
         <aside className="space-y-6">
           <AssigneesCard report={r} />
           <LocationCard report={r} />
-          <Card title="Kategori">
+          <Card title="Kategori" icon={Tags}>
             <p className="text-sm text-malam">
               {r.categoryPath.length
                 ? r.categoryPath.map((c) => c.name).join(" › ")

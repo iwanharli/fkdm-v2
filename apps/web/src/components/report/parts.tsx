@@ -90,12 +90,7 @@ export function LocationCard({
   tone?: "plain" | "navy";
 }) {
   return (
-    <Card
-      title={tone === "navy" ? "Lokasi kejadian" : "Lokasi"}
-      icon={tone === "navy" ? MapPin : undefined}
-      tone={tone}
-      flush
-    >
+    <Card title={tone === "navy" ? "Lokasi kejadian" : "Lokasi"} icon={MapPin} tone={tone} flush>
       {r.location ? (
         <div className="h-64 overflow-hidden">
           <ReportMap incident={r.location} reporter={r.reporterLocation} />

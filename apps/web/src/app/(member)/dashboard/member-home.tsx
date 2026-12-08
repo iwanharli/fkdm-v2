@@ -11,6 +11,7 @@ import {
   Clock,
   FilePlus2,
   IdCard,
+  type LucideIcon,
   MapPinned,
   MessageSquare,
   Sparkles,
@@ -24,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { useMe } from "@/components/member-shell";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { MemberHomeSkeleton } from "@/components/skeletons";
+import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
@@ -335,29 +337,24 @@ function Stat({
   );
 }
 
+/** Dashboard panel: the shared card, so its title bar matches every other card. */
 function Panel({
   title,
-  icon: Icon,
+  icon,
   action,
   className,
   children,
 }: {
   title: string;
-  icon: typeof Clock;
+  icon: LucideIcon;
   action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-2xl bg-white p-5 ring-1 ring-malam/[0.07]", className)}>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="inline-flex items-center gap-2 font-extrabold text-malam">
-          <Icon className="size-4 text-ondel" aria-hidden="true" /> {title}
-        </h2>
-        {action}
-      </div>
+    <Card title={title} icon={icon} action={action} className={cn("min-w-0", className)}>
       {children}
-    </section>
+    </Card>
   );
 }
 
