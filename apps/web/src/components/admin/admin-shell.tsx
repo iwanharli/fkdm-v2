@@ -261,19 +261,21 @@ function Sidebar({
         />
       </div>
 
-      <div
-        className={cn(
-          "flex items-center justify-between pt-6 pb-8 transition-[padding] duration-300",
-          collapsed ? "px-[1.125rem]" : "px-6",
-        )}
-      >
+      {/* Fixed left padding so the logo stays put (centred in the 80 px rail) while the
+          sidebar narrows; the name fades and is clipped by the edge. */}
+      <div className="flex items-center justify-between pt-6 pr-6 pb-8 pl-[22px]">
         <Link
           href="/admin"
           className="flex items-center gap-3"
           aria-label="FKDM Jakarta, Panel Petugas"
         >
           <FkdmLogo preload className="h-11 shrink-0" />
-          <span className={cn("leading-tight whitespace-nowrap", collapsed && "sr-only")}>
+          <span
+            className={cn(
+              "leading-tight whitespace-nowrap transition-opacity duration-200",
+              collapsed && "opacity-0",
+            )}
+          >
             <span className="block text-lg font-extrabold">
               FKDM <span className="text-emas">Jakarta</span>
             </span>
@@ -293,10 +295,7 @@ function Sidebar({
       </div>
 
       <nav
-        className={cn(
-          "scroll-quiet-dark flex-1 space-y-7 overflow-x-hidden overflow-y-auto pb-6",
-          collapsed ? "px-3" : "px-4",
-        )}
+        className="scroll-quiet-dark flex-1 space-y-7 overflow-x-hidden overflow-y-auto px-3 pb-6"
         aria-label="Menu admin"
       >
         {NAV.map((group) => {
@@ -304,15 +303,19 @@ function Sidebar({
           if (!items.length) return null;
           return (
             <div key={group.title}>
-              {collapsed ? (
-                <p className="mx-auto h-px w-8 bg-white/15">
-                  <span className="sr-only">{group.title}</span>
-                </p>
-              ) : (
-                <p className="px-3 text-xs font-bold tracking-[0.2em] whitespace-nowrap text-white/65 uppercase">
+              {/* The group title fades into a short rule under the icon column. */}
+              <p className="relative pl-[18px] text-xs font-bold tracking-[0.2em] whitespace-nowrap text-white/65 uppercase">
+                <span className={cn("transition-opacity duration-200", collapsed && "opacity-0")}>
                   {group.title}
-                </p>
-              )}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute top-1/2 left-3 h-px w-8 bg-white/20 opacity-0 transition-opacity duration-200",
+                    collapsed && "opacity-100",
+                  )}
+                />
+              </p>
               <ul className="mt-2 space-y-1">
                 {items.map((item) => {
                   const active =
@@ -332,29 +335,40 @@ function Sidebar({
                           className={cn("size-5", active ? "text-emas" : "text-white/60")}
                           aria-hidden="true"
                         />
-                        {collapsed && item.href === "/admin/chat" && chatUnread > 0 && (
-                          <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-ondel ring-2 ring-[#0b1736]" />
+                        {item.href === "/admin/chat" && chatUnread > 0 && (
+                          <span
+                            className={cn(
+                              "absolute -top-1 -right-1 size-2.5 rounded-full bg-ondel opacity-0 ring-2 ring-[#0b1736] transition-opacity duration-200",
+                              collapsed && "opacity-100",
+                            )}
+                          />
                         )}
                       </span>
-                      <span className={cn("flex-1 whitespace-nowrap", collapsed && "sr-only")}>
-                        {item.label}
+                      {/* Labels stay in place (and for screen readers); they fade and clip. */}
+                      <span
+                        className={cn(
+                          "flex flex-1 items-center gap-2 whitespace-nowrap transition-opacity duration-200",
+                          collapsed && "opacity-0",
+                        )}
+                      >
+                        <span className="flex-1">{item.label}</span>
+                        {item.href === "/admin/chat" && chatUnread > 0 && (
+                          <span className="rounded-full bg-ondel px-1.5 py-0.5 text-xs leading-none font-bold text-white tabular-nums">
+                            {chatUnread > 99 ? "99+" : chatUnread}
+                            <span className="sr-only"> pesan belum dibaca</span>
+                          </span>
+                        )}
+                        {item.soon && (
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold tracking-wide text-white/55 uppercase">
+                            Segera
+                          </span>
+                        )}
                       </span>
-                      {!collapsed && item.href === "/admin/chat" && chatUnread > 0 && (
-                        <span className="rounded-full bg-ondel px-1.5 py-0.5 text-xs leading-none font-bold text-white tabular-nums">
-                          {chatUnread > 99 ? "99+" : chatUnread}
-                          <span className="sr-only"> pesan belum dibaca</span>
-                        </span>
-                      )}
-                      {!collapsed && item.soon && (
-                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold tracking-wide text-white/55 uppercase">
-                          Segera
-                        </span>
-                      )}
                     </>
                   );
                   const cls = cn(
-                    "relative flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition",
-                    collapsed ? "justify-center px-0" : "px-3",
+                    // pl 18 px: the icon sits at the centre of the 80 px rail in both widths.
+                    "relative flex items-center gap-3 rounded-xl py-2.5 pr-3 pl-[18px] text-sm font-semibold transition-colors",
                     active ? "bg-white/10 text-white" : "text-white/75",
                     item.soon ? "cursor-default opacity-60" : "hover:bg-white/5 hover:text-white",
                   );

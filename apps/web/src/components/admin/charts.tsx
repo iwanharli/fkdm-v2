@@ -20,6 +20,8 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { type Bucket, bucketLabel, nf } from "@/lib/format";
 
 // Colours as CSS variables (globals.css), so the charts follow the dark theme.
+// Charts below use ResponsiveContainer debounce: they redraw once a resize (e.g. the sidebar
+// narrowing) has finished, not on every animation frame.
 export const BAR = "var(--chart-ink)"; // single-series marks: one hue (malam-3)
 
 /** Ranked horizontal bars in one hue, value at the tip. */
@@ -190,7 +192,7 @@ export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | 
   return (
     <>
       <div className={variant === "bar" ? "h-64" : "h-72"}>
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" debounce={250}>
           {variant === "bar" ? (
             <BarChart data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
               {axes}
@@ -272,7 +274,7 @@ export function TrendLines({ trend }: { trend: TwoSeries }) {
         </li>
       </ul>
       <div className="min-h-64 flex-1">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" debounce={250}>
           <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
             <defs>
               <linearGradient id="trend-total" x1="0" y1="0" x2="0" y2="1">
@@ -369,7 +371,7 @@ export function Donut({
   return (
     <div className="flex h-full flex-col gap-5">
       <div className="relative mx-auto size-44 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" debounce={250}>
           <PieChart>
             <Pie
               data={parts}
