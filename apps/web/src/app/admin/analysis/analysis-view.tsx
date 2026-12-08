@@ -1,7 +1,18 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Clock, Siren } from "lucide-react";
+import {
+  CircleCheck,
+  CircleX,
+  Clock,
+  LineChart,
+  ListChecks,
+  MapPin,
+  Siren,
+  Tags,
+  TriangleAlert,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import { BAR, RankedBars, SegmentBar, TrendChart } from "@/components/admin/charts";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
@@ -65,10 +76,11 @@ export function AnalysisView() {
         >
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
+              icon={LineChart}
               title="Tren laporan"
               className="xl:col-span-2"
               action={
-                <div className="flex gap-1 rounded-full bg-krem p-1">
+                <div className="flex gap-0.5 rounded-full bg-white p-1 ring-1 ring-malam/10">
                   {GRANULARITY.map((g) => (
                     <button
                       key={g.value}
@@ -76,10 +88,10 @@ export function AnalysisView() {
                       aria-pressed={granularity === g.value}
                       onClick={() => setGranularity(g.value)}
                       className={cn(
-                        "rounded-full px-3 py-1 text-xs font-bold transition",
+                        "rounded-full px-3 py-1 text-xs font-semibold transition",
                         granularity === g.value
-                          ? "bg-white text-ondel shadow-sm"
-                          : "text-tinta/55 hover:text-malam",
+                          ? "bg-malam text-white"
+                          : "text-tinta/65 hover:bg-malam/5 hover:text-malam",
                       )}
                     >
                       {g.label}
@@ -93,11 +105,8 @@ export function AnalysisView() {
             <AiCard summary={data.aiSummary} />
           </div>
 
-          <h2 className="pt-2 text-xs font-bold tracking-[0.25em] text-tinta/60 uppercase">
-            Komposisi laporan
-          </h2>
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-            <Card title="Status laporan">
+            <Card icon={ListChecks} title="Status laporan">
               <SegmentBar
                 segments={[
                   {
@@ -124,7 +133,7 @@ export function AnalysisView() {
                 ]}
               />
             </Card>
-            <Card title="Tingkat urgensi">
+            <Card icon={TriangleAlert} title="Tingkat urgensi">
               <SegmentBar
                 segments={[
                   { key: "n", label: "Biasa", count: data.urgency.normal, color: NEUTRAL },
@@ -138,7 +147,7 @@ export function AnalysisView() {
                 ]}
               />
             </Card>
-            <Card title="Jenis laporan">
+            <Card icon={Tags} title="Jenis laporan">
               <SegmentBar
                 segments={data.reportType.slice(0, 3).map((t, i) => ({
                   key: t.code,
@@ -148,7 +157,7 @@ export function AnalysisView() {
                 }))}
               />
             </Card>
-            <Card title="Jenis kelamin pelapor">
+            <Card icon={Users} title="Jenis kelamin pelapor">
               <SegmentBar
                 segments={[
                   {
@@ -170,10 +179,18 @@ export function AnalysisView() {
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <Card title="Sub-kategori teratas" subtitle="10 kategori dengan laporan terbanyak">
+            <Card
+              icon={Tags}
+              title="Sub-kategori teratas"
+              subtitle="10 kategori dengan laporan terbanyak"
+            >
               <RankedBars rows={data.subCategories} withSwatch empty={data.total === 0} />
             </Card>
-            <Card title="Kecamatan teratas" subtitle="10 kecamatan dengan laporan terbanyak">
+            <Card
+              icon={MapPin}
+              title="Kecamatan teratas"
+              subtitle="10 kecamatan dengan laporan terbanyak"
+            >
               <RankedBars rows={data.districts} empty={data.total === 0} />
             </Card>
           </div>

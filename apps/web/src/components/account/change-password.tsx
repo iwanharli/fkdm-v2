@@ -9,7 +9,7 @@ import { PasswordInput, StrengthMeter } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth";
 
 /** Change the signed-in account's password; other devices are signed out. */
-export function ChangePasswordCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
+export function ChangePasswordCard() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -47,7 +47,7 @@ export function ChangePasswordCard({ tone = "plain" }: { tone?: "plain" | "navy"
   }
 
   return (
-    <Card tone={tone} icon={KeyRound} title="Ganti kata sandi">
+    <Card icon={KeyRound} title="Ganti kata sandi">
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label="Kata sandi saat ini" htmlFor="pw-current">
           <PasswordInput

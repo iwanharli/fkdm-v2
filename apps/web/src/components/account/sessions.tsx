@@ -17,7 +17,7 @@ const KEY = ["auth", "sessions"];
 const SHOWN = 5;
 
 /** Devices signed in to this account; sign out one, or all but this one. */
-export function SessionsCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
+export function SessionsCard() {
   const qc = useQueryClient();
   const current = authClient.useSession();
   const sessions = useQuery({
@@ -47,7 +47,6 @@ export function SessionsCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
 
   return (
     <Card
-      tone={tone}
       icon={MonitorSmartphone}
       title="Perangkat yang masuk"
       action={
@@ -56,12 +55,7 @@ export function SessionsCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
             type="button"
             onClick={() => revokeOthers.mutate()}
             disabled={revokeOthers.isPending}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition",
-              tone === "navy"
-                ? "text-white/90 ring-1 ring-white/25 hover:bg-white/10"
-                : "text-ondel ring-1 ring-ondel/30 hover:bg-ondel/5",
-            )}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-ondel ring-1 ring-ondel/30 transition hover:bg-ondel/5"
           >
             {revokeOthers.isPending ? (
               <Spinner className="size-3.5" />

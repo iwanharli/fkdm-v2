@@ -264,6 +264,11 @@ export function CategoriesView() {
     <>
       <PageHeader
         title="Kategori laporan"
+        subtitle={
+          list.data
+            ? `${nf.format(activeCount)} aktif dari ${nf.format(all.length)} kategori. Kategori yang sudah dipakai laporan cukup dinonaktifkan.`
+            : "Jenis, bidang, dan sub-kategori laporan"
+        }
         actions={
           <button
             type="button"
@@ -275,17 +280,9 @@ export function CategoriesView() {
         }
       />
 
-      {list.data && (
-        <p className="-mt-4 mb-5 text-sm text-tinta/60">
-          <b className="text-malam">{nf.format(activeCount)}</b> kategori aktif dari{" "}
-          <b className="text-malam">{nf.format(all.length)}</b>. Kategori yang sudah dipakai laporan
-          tidak bisa dihapus, cukup dinonaktifkan.
-        </p>
-      )}
-
       {/* Filters */}
-      <div className="mb-5 flex flex-wrap gap-3 rounded-3xl bg-white p-4 ring-1 ring-malam/[0.07] *:min-w-0">
-        <label className="relative block flex-[2_1_18rem]">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07] *:min-w-0">
+        <label className="relative block min-w-56 flex-1">
           <span className="sr-only">Cari kategori</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
@@ -299,7 +296,7 @@ export function CategoriesView() {
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>
-        <div className="flex-[1_1_11rem]">
+        <div className="w-48">
           <Select aria-label="Jenis laporan" value={root} onChange={(e) => setRoot(e.target.value)}>
             <option value="">Semua jenis</option>
             {roots.map((r) => (
@@ -309,7 +306,7 @@ export function CategoriesView() {
             ))}
           </Select>
         </div>
-        <div className="flex-[1_1_9rem]">
+        <div className="w-44">
           <Select aria-label="Tingkat" value={level} onChange={(e) => setLevel(e.target.value)}>
             <option value="">Semua tingkat</option>
             <option value="1">Jenis</option>
@@ -317,7 +314,7 @@ export function CategoriesView() {
             <option value="3">Sub-kategori</option>
           </Select>
         </div>
-        <div className="flex-[1_1_9rem]">
+        <div className="w-40">
           <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Semua status</option>
             <option value="active">Aktif</option>

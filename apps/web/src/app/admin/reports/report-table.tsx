@@ -131,8 +131,8 @@ function SortHeader({
         type="button"
         onClick={() => onSort(field, active ? !desc : FIRST_DESC[field])}
         className={cn(
-          "group inline-flex items-center gap-1.5 uppercase transition hover:text-emas",
-          active && "text-emas",
+          "group inline-flex items-center gap-1.5 uppercase transition hover:text-malam",
+          active && "text-malam [&_svg]:text-ondel",
         )}
       >
         {label}
@@ -145,7 +145,7 @@ function SortHeader({
   );
 }
 
-/** The report list as the mockup's table: navy header, icon per category, row actions. */
+/** The report list as a table: icon per category, sortable columns, row actions. */
 export function ReportTable({
   items,
   canReview,
@@ -170,9 +170,9 @@ export function ReportTable({
   return (
     // No scroll box around the table: only the page scrolls, and row menus are not clipped.
     // Separate borders let the header and last row keep the card's rounded corners.
-    <div className="appear rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
-      <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:last-child_td:first-child]:rounded-bl-2xl [&_tbody_tr:last-child_td:last-child]:rounded-br-2xl [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-2xl [&_th:last-child]:rounded-tr-2xl">
-        <thead className="bg-malam text-xs font-bold tracking-wide text-white uppercase [&_th]:bg-malam">
+    <div className="appear rounded-3xl bg-white shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:last-child_td:first-child]:rounded-bl-3xl [&_tbody_tr:last-child_td:last-child]:rounded-br-3xl [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-3xl [&_th:last-child]:rounded-tr-3xl">
+        <thead className="bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase [&_th]:border-b [&_th]:border-malam/[0.08] [&_th]:bg-[#eef1f7]">
           <tr>
             <SortHeader field="title" label="Laporan" className="pl-5" {...head} />
             <SortHeader field="region" label="Wilayah" className="w-[16%] px-3" {...head} />

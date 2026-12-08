@@ -31,7 +31,7 @@ import { buttonClass, ConfirmDialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { inputClass } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/icon-button";
-import { Pagination } from "@/components/ui/pagination";
+import { PagerBar } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Toast, useToast } from "@/components/ui/toast";
 import { orpc } from "@/lib/api";
@@ -335,6 +335,7 @@ export function UsersView() {
     <>
       <PageHeader
         title="Pengguna"
+        subtitle="Akun pelapor dan petugas beserta peran dan wilayahnya"
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -355,46 +356,43 @@ export function UsersView() {
         }
       />
 
-      {/* Role tabs */}
-      <div className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        {[
-          { value: "", label: "Semua" },
-          ...userRoles.map((r) => ({ value: r, label: ROLE_LABEL[r] ?? r })),
-        ].map((t) => {
-          const selected = get("role") === t.value;
-          const n = t.value ? counts?.[t.value as UserRow["role"]] : allCount;
-          return (
-            <button
-              key={t.value || "all"}
-              type="button"
-              onClick={() => set({ role: t.value })}
-              aria-pressed={selected}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition",
-                selected
-                  ? "bg-malam text-white"
-                  : "bg-white text-tinta/70 ring-1 ring-malam/10 hover:text-malam",
-              )}
-            >
-              {t.label}
-              {n != null && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                    selected ? "bg-white/15" : "bg-malam/5",
-                  )}
-                >
-                  {nf.format(n)}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Filters */}
-      <div className="mb-5 flex flex-wrap gap-3 rounded-3xl bg-white p-4 ring-1 ring-malam/[0.07] *:min-w-0">
-        <label className="relative block flex-[2_1_18rem]">
+      {/* One filter bar: role (segmented with counts), search, status and region. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07] *:min-w-0">
+        <fieldset className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-krem/70 p-1 [scrollbar-width:none]">
+          <legend className="sr-only">Peran</legend>
+          {[
+            { value: "", label: "Semua" },
+            ...userRoles.map((r) => ({ value: r, label: ROLE_LABEL[r] ?? r })),
+          ].map((t) => {
+            const selected = get("role") === t.value;
+            const n = t.value ? counts?.[t.value as UserRow["role"]] : allCount;
+            return (
+              <button
+                key={t.value || "all"}
+                type="button"
+                onClick={() => set({ role: t.value })}
+                aria-pressed={selected}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold whitespace-nowrap transition",
+                  selected ? "bg-malam text-white shadow-sm" : "text-malam/75 hover:text-malam",
+                )}
+              >
+                {t.label}
+                {n != null && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums",
+                      selected ? "bg-white/15" : "bg-malam/[0.07]",
+                    )}
+                  >
+                    {nf.format(n)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </fieldset>
+        <label className="relative block min-w-56 flex-1">
           <span className="sr-only">Cari pengguna</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
@@ -404,11 +402,11 @@ export function UsersView() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari berdasarkan nama, email, ID Anggota, atau nomor HP"
+            placeholder="Cari nama, email, ID Anggota, atau nomor HP"
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>
-        <div className="flex-[1_1_11rem]">
+        <div className="w-40">
           <Select
             aria-label="Status"
             value={get("status")}
@@ -419,7 +417,7 @@ export function UsersView() {
             <option value="suspended">Nonaktif</option>
           </Select>
         </div>
-        <div className="flex-[1_1_11rem]">
+        <div className="w-48">
           <Select
             aria-label="Wilayah"
             value={get("city")}
@@ -440,7 +438,7 @@ export function UsersView() {
               setQ("");
               set({ q: "", status: "", city: "", role: "" });
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-ondel hover:bg-ondel/5"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ondel hover:bg-ondel/5"
           >
             <X className="size-4" aria-hidden="true" /> Hapus filter
           </button>
@@ -462,8 +460,9 @@ export function UsersView() {
             }
           />
           {data && (
-            <Pagination
+            <PagerBar
               page={data.page}
+              loading={list.isFetching}
               pageSize={data.pageSize}
               total={data.total}
               noun="pengguna"

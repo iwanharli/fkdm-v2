@@ -62,8 +62,8 @@ export function MembersView() {
         type="button"
         onClick={() => set({ sort: field === "rank" ? "" : field })}
         className={cn(
-          "group inline-flex items-center gap-1.5 uppercase transition hover:text-emas",
-          sort === field && "text-emas",
+          "group inline-flex items-center gap-1.5 uppercase transition hover:text-malam",
+          sort === field && "text-malam [&_svg]:text-ondel",
         )}
       >
         {label}
@@ -147,9 +147,9 @@ export function MembersView() {
         </div>
       ) : (
         <>
-          <div className="appear rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
-            <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-2xl [&_th:last-child]:rounded-tr-2xl">
-              <thead className="bg-malam text-xs font-bold tracking-wide text-white uppercase [&_th]:bg-malam">
+          <div className="appear rounded-3xl bg-white shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
+            <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-3xl [&_th:last-child]:rounded-tr-3xl">
+              <thead className="bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase [&_th]:border-b [&_th]:border-malam/[0.08] [&_th]:bg-[#eef1f7]">
                 <tr>
                   {head("rank", "Peringkat", "w-32 pl-5")}
                   {head("name", "Pelapor", "")}

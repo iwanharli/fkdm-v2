@@ -44,7 +44,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07]">
       {/* No scroll box: only the page scrolls. */}
       <table className="w-full text-left text-sm">
-          <thead className="bg-krem/70 text-xs font-bold tracking-wide text-tinta/55 uppercase">
+          <thead className="border-b border-malam/[0.08] bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {group.headers.map((header) => {

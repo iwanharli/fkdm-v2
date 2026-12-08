@@ -243,7 +243,7 @@ export function ReportDetailView() {
 
       <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
         <div className="min-w-0 space-y-6">
-          <Card tone="navy" icon={FileText} title="Uraian kejadian">
+          <Card icon={FileText} title="Uraian kejadian">
             <p className="leading-relaxed whitespace-pre-wrap text-tinta/85">{r.description}</p>
             {(r.suggestedAction || r.stakeholder) && (
               <dl className="mt-5 grid gap-4 border-t border-malam/[0.07] pt-4 sm:grid-cols-2">
@@ -261,9 +261,9 @@ export function ReportDetailView() {
             )}
           </Card>
 
-          <LocationCard report={r} tone="navy" />
+          <LocationCard report={r} />
 
-          <Card tone="navy" icon={Paperclip} title={`Lampiran (${r.attachments.length})`}>
+          <Card icon={Paperclip} title={`Lampiran (${r.attachments.length})`}>
             <Attachments items={r.attachments} />
           </Card>
         </div>
@@ -273,9 +273,9 @@ export function ReportDetailView() {
             <ReviewPanel report={r} />
           </div>
 
-          <AssigneesCard report={r} tone="navy" />
+          <AssigneesCard report={r} />
 
-          <Card tone="navy" icon={History} title="Riwayat laporan">
+          <Card icon={History} title="Riwayat laporan">
             <Timeline events={r.events} />
             {r.canComment && <CommentForm code={r.code} />}
           </Card>
@@ -440,7 +440,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
   }
 
   return (
-    <Card tone="navy" icon={ShieldCheck} title="Status & tindak lanjut">
+    <Card icon={ShieldCheck} title="Status & tindak lanjut">
       {/* Status and priority are separate facts: a report can be rejected and still urgent. */}
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={report.status} />

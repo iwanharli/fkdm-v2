@@ -51,13 +51,11 @@ export function DashboardView() {
           <div className="grid gap-6 xl:grid-cols-3">
             <Card
               busy={busy}
-              tone="navy"
               icon={LineChart}
               title="Tren laporan"
               className="xl:col-span-2"
               action={
                 <PeriodPicker
-                  tone="navy"
                   value={filters.from || filters.to ? undefined : filters.days}
                   onChange={filters.setPeriod}
                 />
@@ -65,7 +63,7 @@ export function DashboardView() {
             >
               <TrendLines trend={data.trend} />
             </Card>
-            <Card busy={busy} tone="navy" icon={PieChart} title="Kategori laporan">
+            <Card busy={busy} icon={PieChart} title="Kategori laporan">
               <Donut rows={data.byField} />
             </Card>
           </div>
@@ -73,7 +71,6 @@ export function DashboardView() {
           <div className="grid gap-6 2xl:grid-cols-[1.45fr_1fr]">
             <Card
               busy={busy}
-              tone="navy"
               icon={Megaphone}
               title="Laporan terbaru"
               flush
@@ -81,7 +78,7 @@ export function DashboardView() {
             >
               <LatestTable reports={data.latest} />
             </Card>
-            <Card busy={busy} tone="navy" icon={History} title="Aktivitas terakhir">
+            <Card busy={busy} icon={History} title="Aktivitas terakhir">
               <ActivityList items={data.activity} />
             </Card>
           </div>
@@ -95,7 +92,7 @@ function SeeAll({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-emas"
+      className="inline-flex items-center gap-1.5 text-sm font-bold text-ondel hover:text-ondel-2"
     >
       Lihat semua <ArrowRight className="size-4" aria-hidden="true" />
     </Link>

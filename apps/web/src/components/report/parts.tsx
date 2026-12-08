@@ -79,18 +79,11 @@ export function AttachmentImage({
 }
 
 /** Map, address, region path and distance to the reporter. */
-export function LocationCard({
-  report: r,
-  tone = "plain",
-}: {
-  report: ReportDetail;
-  /** "navy" for the staff panel's card style. */
-  tone?: "plain" | "navy";
-}) {
+export function LocationCard({ report: r }: { report: ReportDetail }) {
   const [mapOpen, setMapOpen] = useState(false);
   return (
     <>
-      <Card title={tone === "navy" ? "Lokasi kejadian" : "Lokasi"} icon={MapPin} tone={tone} flush>
+      <Card title="Lokasi kejadian" icon={MapPin} flush>
         {r.location ? (
           <div className="relative h-64 overflow-hidden">
             <ReportMap incident={r.location} reporter={r.reporterLocation} />
@@ -103,7 +96,7 @@ export function LocationCard({
             </button>
           </div>
         ) : (
-          <p className={cn("px-6 text-sm text-tinta/60", tone === "navy" && "pt-5")}>
+          <p className="px-6 pt-5 text-sm text-tinta/60">
             Laporan v1 ini tidak memiliki titik GPS.
           </p>
         )}

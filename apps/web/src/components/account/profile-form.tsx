@@ -23,7 +23,7 @@ function ReadOnly({ label, value, mono }: { label: string; value: string; mono?:
 }
 
 /** The signed-in account: editable name and phone, the rest read-only. */
-export function ProfileForm({ tone = "plain" }: { tone?: "plain" | "navy" }) {
+export function ProfileForm() {
   const qc = useQueryClient();
   const profile = useQuery(orpc.profile.get.queryOptions());
   const save = useMutation(orpc.profile.update.mutationOptions());
@@ -58,7 +58,7 @@ export function ProfileForm({ tone = "plain" }: { tone?: "plain" | "navy" }) {
   }
 
   return (
-    <Card tone={tone} icon={UserRound} title="Informasi profil">
+    <Card icon={UserRound} title="Informasi profil">
       {!p ? (
         profile.isError ? (
           <ErrorState error={profile.error} onRetry={() => profile.refetch()} compact />

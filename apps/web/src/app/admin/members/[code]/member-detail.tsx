@@ -194,7 +194,7 @@ export function MemberDetailView() {
       </section>
 
       <div className="mb-6 grid gap-6 xl:grid-cols-[7fr_5fr]">
-        <Card tone="navy" icon={ChartColumn} title="Laporan per bulan" subtitle="12 bulan terakhir">
+        <Card icon={ChartColumn} title="Laporan per bulan" subtitle="12 bulan terakhir">
           <TrendChart
             trend={{
               bucket: "month",
@@ -203,7 +203,7 @@ export function MemberDetailView() {
             variant="bar"
           />
         </Card>
-        <Card tone="navy" icon={Tags} title="Bidang laporan" subtitle="Sepanjang waktu">
+        <Card icon={Tags} title="Bidang laporan" subtitle="Sepanjang waktu">
           <RankedBars
             rows={m.fields.map((f) => ({ ...f, code: f.name }))}
             withSwatch
@@ -213,7 +213,6 @@ export function MemberDetailView() {
       </div>
 
       <Card
-        tone="navy"
         icon={FileText}
         title="Laporan terbaru"
         flush
@@ -222,7 +221,7 @@ export function MemberDetailView() {
             <Link
               href="/admin/reports"
               onClick={() => patchStoredFilters("admin.reports", { reporter: m.id })}
-              className="text-sm font-bold text-emas hover:underline"
+              className="text-sm font-bold text-ondel hover:underline"
             >
               Lihat semua di Laporan
             </Link>

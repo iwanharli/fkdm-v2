@@ -11,11 +11,11 @@ export function ProfileView() {
     <>
       <PageHeader title="Profil saya" subtitle="Kelola informasi akun dan keamanan masuk Anda" />
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <ProfileForm tone="navy" />
+        <ProfileForm />
         <div className="space-y-6">
-          <ChangePasswordCard tone="navy" />
-          <TwoFactorCard tone="navy" />
-          <SessionsCard tone="navy" />
+          <ChangePasswordCard />
+          <TwoFactorCard />
+          <SessionsCard />
         </div>
       </div>
     </>

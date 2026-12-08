@@ -25,7 +25,7 @@ const errorText = (code?: string, status?: number) =>
       : "Gagal. Coba lagi.";
 
 /** Two-step sign-in with an authenticator app: turn on (QR + backup codes), new codes, turn off. */
-export function TwoFactorCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
+export function TwoFactorCard() {
   const session = authClient.useSession();
   const enabled = !!(session.data?.user as { twoFactorEnabled?: boolean } | undefined)
     ?.twoFactorEnabled;
@@ -91,7 +91,7 @@ export function TwoFactorCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
   }
 
   return (
-    <Card tone={tone} icon={ShieldCheck} title="Verifikasi dua langkah">
+    <Card icon={ShieldCheck} title="Verifikasi dua langkah">
       {session.isPending ? (
         <div className="flex items-start gap-3" aria-hidden="true">
           <Skeleton className="size-9 rounded-xl" />

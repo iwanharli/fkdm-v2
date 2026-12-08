@@ -1,7 +1,7 @@
 "use client";
 
 import type { Analysis, WeeklySummary } from "@fkdm/shared";
-import { ArrowDownRight, ArrowUpRight, Bot, History, Siren } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Bot, History, Siren, TextSearch } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { nf } from "@/lib/format";
@@ -146,6 +146,7 @@ export function KeywordsCard({ keywords }: { keywords: Analysis["keywords"] }) {
   const sorted = [...keywords].sort((a, b) => a.phrase.localeCompare(b.phrase));
   return (
     <Card
+      icon={TextSearch}
       title="Kata kunci"
       subtitle="Frasa yang paling sering muncul di judul dan uraian laporan (sampel 500 laporan terbaru). Klik untuk melihat laporannya."
     >

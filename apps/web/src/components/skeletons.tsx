@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 const card = "rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]";
 const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/** Card with the staff panel's navy title bar. */
-function NavyCard({
+/** Card with the blue-grey title bar of components/ui/card.tsx. */
+function TitledCard({
   className,
   children,
   bodyClass,
@@ -17,12 +17,12 @@ function NavyCard({
   bodyClass?: string;
 }) {
   return (
-    <div className={cn(card, "overflow-hidden", className)}>
-      <div className="flex h-14 items-center gap-3 bg-malam px-5">
-        <Skeleton dark className="size-5 rounded-md" />
-        <Skeleton dark className="h-3.5 w-36" />
+    <div className={cn(card, "overflow-hidden rounded-3xl", className)}>
+      <div className="flex h-16 items-center gap-2.5 border-b border-malam/[0.08] bg-[#eef1f7] px-6">
+        <Skeleton className="size-9 rounded-xl" />
+        <Skeleton className="h-3.5 w-36" />
       </div>
-      <div className={cn("p-5", bodyClass)}>{children}</div>
+      <div className={cn("p-6", bodyClass)}>{children}</div>
     </div>
   );
 }
@@ -30,9 +30,9 @@ function NavyCard({
 function TableRows({ count = 8, cols = 5 }: { count?: number; cols?: number }) {
   return (
     <div className={cn(card, "overflow-hidden")}>
-      <div className="flex h-12 items-center gap-6 bg-malam px-5">
+      <div className="flex h-12 items-center gap-6 border-b border-malam/[0.08] bg-[#eef1f7] px-5">
         {rows(cols).map((i) => (
-          <Skeleton key={i} dark className={cn("h-3", i === 0 ? "w-40" : "w-20")} />
+          <Skeleton key={i} className={cn("h-3", i === 0 ? "w-40" : "w-20")} />
         ))}
       </div>
       {rows(count).map((i) => (
@@ -141,20 +141,20 @@ export function DashboardSkeleton() {
         ))}
       </div>
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
-        <NavyCard bodyClass="h-72">
+        <TitledCard bodyClass="h-72">
           <div className="flex h-full items-end gap-2">
             {rows(24).map((i) => (
               <Skeleton key={i} className="flex-1 rounded-sm" />
             ))}
           </div>
-        </NavyCard>
-        <NavyCard bodyClass="flex h-72 flex-col items-center gap-6">
+        </TitledCard>
+        <TitledCard bodyClass="flex h-72 flex-col items-center gap-6">
           <Skeleton className="size-40 rounded-full" />
           <SkeletonText lines={2} className="w-full" />
-        </NavyCard>
+        </TitledCard>
       </div>
       <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
-        <NavyCard bodyClass="space-y-4">
+        <TitledCard bodyClass="space-y-4">
           {rows(5).map((i) => (
             <div key={i} className="flex items-center gap-4">
               <Skeleton className="h-3 w-24" />
@@ -163,15 +163,15 @@ export function DashboardSkeleton() {
               <Skeleton className="h-6 w-20 rounded-full" />
             </div>
           ))}
-        </NavyCard>
-        <NavyCard bodyClass="space-y-5">
+        </TitledCard>
+        <TitledCard bodyClass="space-y-5">
           {rows(4).map((i) => (
             <div key={i} className="flex gap-3">
               <Skeleton className="mt-1 size-2.5 rounded-full" />
               <SkeletonText lines={2} className="flex-1" />
             </div>
           ))}
-        </NavyCard>
+        </TitledCard>
       </div>
     </Loading>
   );
@@ -212,30 +212,30 @@ export function ReportDetailSkeleton() {
       </div>
       <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
         <div className="space-y-6">
-          <NavyCard>
+          <TitledCard>
             <SkeletonText lines={4} />
-          </NavyCard>
-          <NavyCard bodyClass="p-0">
+          </TitledCard>
+          <TitledCard bodyClass="p-0">
             <Skeleton className="h-72 rounded-none" />
-          </NavyCard>
+          </TitledCard>
         </div>
         <div className="space-y-6">
-          <NavyCard bodyClass="space-y-4">
+          <TitledCard bodyClass="space-y-4">
             <div className="flex justify-between">
               {rows(3).map((i) => (
                 <Skeleton key={i} className="size-8 rounded-full" />
               ))}
             </div>
             <Skeleton className="h-16 rounded-xl" />
-          </NavyCard>
-          <NavyCard bodyClass="space-y-5">
+          </TitledCard>
+          <TitledCard bodyClass="space-y-5">
             {rows(3).map((i) => (
               <div key={i} className="flex gap-3">
                 <Skeleton className="size-9 rounded-full" />
                 <SkeletonText lines={2} className="flex-1" />
               </div>
             ))}
-          </NavyCard>
+          </TitledCard>
         </div>
       </div>
     </Loading>
@@ -346,21 +346,21 @@ export function MemberDetailSkeleton() {
         </div>
       </div>
       <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
-        <NavyCard bodyClass="h-64">
+        <TitledCard bodyClass="h-64">
           <div className="flex h-full items-end gap-3">
             {rows(12).map((i) => (
               <Skeleton key={i} className="flex-1 rounded-sm" />
             ))}
           </div>
-        </NavyCard>
-        <NavyCard bodyClass="space-y-5">
+        </TitledCard>
+        <TitledCard bodyClass="space-y-5">
           {rows(4).map((i) => (
             <div key={i} className="space-y-2">
               <Skeleton className="h-3 w-1/2" />
               <Skeleton className="h-2 rounded-full" />
             </div>
           ))}
-        </NavyCard>
+        </TitledCard>
       </div>
     </Loading>
   );
@@ -597,7 +597,7 @@ export function FaqSkeleton() {
   );
 }
 
-/** Any table page (categories, users): navy header and rows. */
+/** Any table page (categories, users): header and rows. */
 export function TableSkeleton({
   label,
   count = 8,

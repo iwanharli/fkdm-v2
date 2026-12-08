@@ -23,13 +23,7 @@ function useRefreshReport() {
 }
 
 /** Volunteers tagged to follow the report up; coordinators and admins can tag and untag. */
-export function AssigneesCard({
-  report,
-  tone = "plain",
-}: {
-  report: ReportDetail;
-  tone?: "plain" | "navy";
-}) {
+export function AssigneesCard({ report }: { report: ReportDetail }) {
   const refresh = useRefreshReport();
   const [picking, setPicking] = useState(false);
   const [removing, setRemoving] = useState<ReportDetail["assignees"][number] | null>(null);
@@ -40,7 +34,6 @@ export function AssigneesCard({
 
   return (
     <Card
-      tone={tone}
       icon={UsersRound}
       title="Pelapor ditandai"
       action={
@@ -48,12 +41,7 @@ export function AssigneesCard({
           <button
             type="button"
             onClick={() => setPicking(true)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition",
-              tone === "navy"
-                ? "bg-emas text-malam hover:bg-emas-2"
-                : "bg-malam text-white hover:bg-malam-2",
-            )}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-malam px-3 py-1.5 text-xs font-bold text-white transition hover:bg-malam-2"
           >
             <UserPlus className="size-3.5" aria-hidden="true" /> Tandai
           </button>
