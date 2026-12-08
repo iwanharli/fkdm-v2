@@ -24,6 +24,21 @@ export function LoginForm() {
   // After a correct password on an account with two-step sign-in.
   const [secondStep, setSecondStep] = useState(false);
 
+  // Next keeps a left page alive but hidden (cacheComponents / React Activity). When the person
+  // comes back (after signing out, or with Back) they must get an empty form, not the old
+  // password and a "Memeriksa…" button: hiding runs this cleanup.
+  useEffect(
+    () => () => {
+      setIdentifier("");
+      setPassword("");
+      setShowPassword(false);
+      setError(null);
+      setPending(false);
+      setSecondStep(false);
+    },
+    [],
+  );
+
   // Already signed in: skip the form.
   useEffect(() => {
     api.me().then(

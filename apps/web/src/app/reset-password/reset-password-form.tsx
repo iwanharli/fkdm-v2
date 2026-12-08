@@ -24,6 +24,16 @@ export function ResetPasswordForm() {
   const [pending, setPending] = useState(false);
   const [checking, setChecking] = useState(true);
 
+  // Hidden pages stay alive (React Activity): never keep typed passwords when leaving.
+  useEffect(
+    () => () => {
+      setPassword("");
+      setConfirm("");
+      setPending(false);
+    },
+    [],
+  );
+
   useEffect(() => {
     if (linkToken) {
       handOver("resetToken", linkToken);
