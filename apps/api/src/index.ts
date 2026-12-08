@@ -6,6 +6,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { auth } from "./auth.ts";
 import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
+import { chatOpen, checkCredentials } from "./matrix/routes.ts";
 import { canOpenAttachment } from "./reports.ts";
 import { router } from "./router.ts";
 import { signIn } from "./sign-in.ts";
@@ -25,6 +26,10 @@ app.route("/auth/sign-in", signIn);
 app.route("/auth/forgot-password", forgotPassword);
 app.route("/auth/reset-password-status", resetPasswordStatus);
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// Matrix chat: open the chat client signed in, and the homeserver's password check.
+app.route("/chat/open", chatOpen);
+app.route("/matrix/check-password", checkCredentials);
 
 // Report attachments: only the reporter or staff responsible for the report's region.
 app.get("/files/:id", async (c) => {

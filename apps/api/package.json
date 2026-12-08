@@ -8,7 +8,8 @@
     "start": "node --env-file=../../.env dist/index.mjs",
     "typecheck": "tsc",
     "test": "vitest run --passWithNoTests",
-    "seed:demo": "node --env-file=../../.env --import tsx src/seed-demo.ts"
+    "seed:demo": "node --env-file=../../.env --import tsx src/seed-demo.ts",
+    "matrix:rooms": "node --env-file=../../.env --import tsx src/matrix/create-rooms.ts"
   },
   "dependencies": {
     "@better-auth/expo": "^1.7.29",
@@ -23,7 +24,8 @@
     "bullmq": "^6.7.12",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
-    "ioredis": "^6.1.1"
+    "ioredis": "^6.1.1",
+    "postgres": "^4.2.0"
   },
   "devDependencies": {
     "tsdown": "^0.23.8",

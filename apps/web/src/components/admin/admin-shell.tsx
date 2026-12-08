@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { Monas, Skyline } from "@/components/landing/skyline";
 import { Spinner } from "@/components/ui/form";
@@ -177,6 +178,7 @@ function Sidebar({
   const { signOut, pending: leaving } = useSignOut();
   // Desktop sidebar and mobile drawer can both be in the page: keep their SVG ids apart.
   const svgId = `sb${useId().replace(/:/g, "")}`;
+  const chatUnread = useChatStatus().data?.unread ?? 0;
 
   return (
     <div className="relative isolate flex h-full flex-col overflow-hidden bg-malam text-white">
@@ -255,6 +257,12 @@ function Sidebar({
                         aria-hidden="true"
                       />
                       <span className="flex-1">{item.label}</span>
+                      {item.href === "/admin/chat" && chatUnread > 0 && (
+                        <span className="rounded-full bg-ondel px-1.5 py-0.5 text-[11px] leading-none font-bold text-white tabular-nums">
+                          {chatUnread > 99 ? "99+" : chatUnread}
+                          <span className="sr-only"> pesan belum dibaca</span>
+                        </span>
+                      )}
                       {item.soon && (
                         <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white/55 uppercase">
                           Segera

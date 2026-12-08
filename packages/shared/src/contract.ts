@@ -470,6 +470,19 @@ export const contract = {
     get: oc.input(z.object({ code: z.string() })).output(reportDetail),
   },
 
+  /** Matrix chat (see apps/api/src/matrix). Opening it is a plain link: GET {API}/chat/open. */
+  chat: {
+    status: oc.output(
+      z.object({
+        enabled: z.boolean(),
+        /** Whether unread counts are known (the API can read the homeserver's database). */
+        counts: z.boolean(),
+        unread: z.number(),
+        rooms: z.array(z.object({ id: z.string(), name: z.string(), unread: z.number() })),
+      }),
+    ),
+  },
+
   notifications: {
     list: oc
       .input(

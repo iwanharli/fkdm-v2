@@ -6,6 +6,7 @@ import { ORPCError } from "@orpc/server";
 import { eq, sql } from "drizzle-orm";
 import { db } from "./db.ts";
 import { audit, blank, rethrowConflict } from "./management.ts";
+import { afterAccountChange } from "./matrix/chat.ts";
 import { rows } from "./sql.ts";
 
 export async function getProfile(userId: string): Promise<Profile> {
@@ -30,5 +31,6 @@ export async function updateProfile(userId: string, input: z.output<typeof profi
     rethrowConflict(e);
   }
   await audit({ id: userId }, "profile.update", "user", userId, changes);
+  afterAccountChange(userId); // Chat display name follows the profile.
   return { ok: true as const };
 }

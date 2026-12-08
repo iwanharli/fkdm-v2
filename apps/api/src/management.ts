@@ -14,6 +14,7 @@ import type {
 import { ORPCError } from "@orpc/server";
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
+import { afterAccountChange } from "./matrix/chat.ts";
 import { passwordHasher } from "./password.ts";
 import { rows } from "./sql.ts";
 
@@ -202,6 +203,7 @@ export async function updateUser(input: z.output<typeof updateUserInput>, actor:
     rethrowConflict(e);
   }
   if (input.status !== "active") await signOutEverywhere(input.id);
+  afterAccountChange(input.id);
   await audit(actor, "user.update", "user", input.id, {
     role: before.role === input.role ? undefined : { from: before.role, to: input.role },
     status: before.status === input.status ? undefined : { from: before.status, to: input.status },
@@ -242,6 +244,7 @@ export async function removeUser(id: string, actor: Actor) {
     .returning({ id: schema.users.id });
   if (!updated.length) throw new ORPCError("NOT_FOUND", { message: "Pengguna tidak ditemukan" });
   await signOutEverywhere(id);
+  afterAccountChange(id);
   await audit(actor, "user.remove", "user", id);
   return { ok: true as const };
 }

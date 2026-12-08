@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   MapPinned,
+  MessagesSquare,
   Tags,
   Users,
 } from "lucide-react";
@@ -26,6 +27,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
       { href: "/admin/reports", label: "Laporan", icon: FileText },
       { href: "/admin/map", label: "Peta Sebaran", icon: MapPinned },
       { href: "/admin/analysis", label: "Analisis", icon: ChartColumn },
+      { href: "/admin/chat", label: "Chat", icon: MessagesSquare },
     ],
   },
   {

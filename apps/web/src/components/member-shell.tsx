@@ -2,10 +2,19 @@
 
 import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, FileText, LayoutDashboard, LogOut, Plus, UserRound } from "lucide-react";
+import {
+  Bell,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  MessagesSquare,
+  Plus,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
+import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { Spinner } from "@/components/ui/form";
@@ -24,6 +33,7 @@ export function useMe(): CurrentUser {
 
 const LINKS = [
   { href: "/reports", label: "Laporan saya", icon: FileText },
+  { href: "/chat", label: "Chat", icon: MessagesSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
   { href: "/profile", label: "Profil", icon: UserRound },
 ] as const;
@@ -43,6 +53,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
     enabled: !!me.data,
     refetchInterval: 60_000,
   });
+  const chat = useChatStatus(!!me.data);
   const { signOut, pending: leaving } = useSignOut();
 
   useEffect(() => {
@@ -59,6 +70,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
 
   const user = me.data;
   const badge = unread.data?.count ?? 0;
+  const chatBadge = chat.data?.unread ?? 0;
   // The report form has its own sticky actions at the bottom; hide the tabs there.
   const showTabs = pathname !== "/reports/new";
 
@@ -91,6 +103,9 @@ export function MemberShell({ children }: { children: ReactNode }) {
                   {l.label}
                   {l.href === "/notifications" && badge > 0 && (
                     <Badge n={badge} className="ml-1.5" />
+                  )}
+                  {l.href === "/chat" && chatBadge > 0 && (
+                    <Badge n={chatBadge} label="pesan" className="ml-1.5" />
                   )}
                 </Link>
               ))}
@@ -144,12 +159,20 @@ export function MemberShell({ children }: { children: ReactNode }) {
             className="fixed inset-x-0 bottom-0 z-40 border-t border-malam/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
             aria-label="Menu relawan"
           >
-            <ul className="mx-auto grid h-16 max-w-md grid-cols-4 items-center">
+            <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
               <Tab
                 href="/reports"
                 label="Laporan"
                 icon={FileText}
                 active={isActive(pathname, "/reports")}
+              />
+              <Tab
+                href="/chat"
+                label="Chat"
+                icon={MessagesSquare}
+                active={isActive(pathname, "/chat")}
+                badge={chatBadge}
+                badgeLabel="pesan"
               />
               <li className="flex justify-center">
                 <Link
@@ -187,12 +210,14 @@ function Tab({
   icon: Icon,
   active,
   badge = 0,
+  badgeLabel,
 }: {
   href: string;
   label: string;
   icon: typeof Bell;
   active: boolean;
   badge?: number;
+  badgeLabel?: string;
 }) {
   return (
     <li>
@@ -206,7 +231,9 @@ function Tab({
       >
         <span className="relative">
           <Icon className={cn("size-5", active && "text-ondel")} aria-hidden="true" />
-          {badge > 0 && <Badge n={badge} className="absolute -top-1.5 -right-2.5" />}
+          {badge > 0 && (
+            <Badge n={badge} label={badgeLabel} className="absolute -top-1.5 -right-2.5" />
+          )}
         </span>
         {label}
       </Link>
@@ -214,7 +241,15 @@ function Tab({
   );
 }
 
-function Badge({ n, className }: { n: number; className?: string }) {
+function Badge({
+  n,
+  label = "notifikasi",
+  className,
+}: {
+  n: number;
+  label?: string;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -223,7 +258,9 @@ function Badge({ n, className }: { n: number; className?: string }) {
       )}
     >
       <span aria-hidden="true">{n > 99 ? "99+" : n}</span>
-      <span className="sr-only">{n} notifikasi belum dibaca</span>
+      <span className="sr-only">
+        {n} {label} belum dibaca
+      </span>
     </span>
   );
 }

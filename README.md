@@ -59,6 +59,7 @@ Halaman web:
 | `/reports/new`          | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor                   |
 | `/reports`              | Laporan saya: status dan tindak lanjut laporan sendiri                                                                                 |
 | `/reports/[kode]`       | Detail laporan sendiri dengan keputusan dan catatan petugas                                                                            |
+| `/chat`                 | Chat wilayah (Matrix): ruang wilayah + pesan belum dibaca, buka FKDM Web Chat                                                          |
 | `/notifications`        | Notifikasi (mis. laporan diterima/ditolak)                                                                                             |
 | `/profile`              | Profil relawan: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |
 | `/admin`                | Panel petugas: dashboard ringkasan (admin, superadmin, pemantau; dibatasi wilayah)                                                     |
@@ -66,6 +67,7 @@ Halaman web:
 | `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat)                           |
 | `/admin/map`            | Peta Sebaran: wilayah bertingkat (kota → kecamatan → kelurahan), klaster laporan, panel ringkasan                                      |
 | `/admin/analysis`       | Analisis: tren (harian–tahunan), komposisi status/urgensi/jenis/jenis kelamin, sub-kategori & kecamatan teratas, ringkasan AI mingguan |
+| `/admin/chat`           | Chat petugas: ruang wilayah tugas, pesan belum dibaca, buka FKDM Web Chat                                                              |
 | `/admin/users`          | Pengguna (superadmin): tabel sort/filter/paginasi, tambah/ubah, reset sandi, nonaktifkan/hapus, impor Excel massal                     |
 | `/admin/categories`     | Kategori (superadmin): pohon kategori, filter jenis/tingkat/status, tambah sub, ubah, nonaktifkan, hapus bila belum dipakai            |
 | `/admin/notifications`  | Semua notifikasi petugas (laporan baru/mendesak di wilayahnya), per hari                                                               |

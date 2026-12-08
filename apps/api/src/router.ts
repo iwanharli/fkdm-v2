@@ -18,6 +18,7 @@ import {
   updateUser,
 } from "./management.ts";
 import { getMapPoints, getRegionShapes } from "./map.ts";
+import { chatStatus } from "./matrix/status.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
 import { getProfile, updateProfile } from "./profile.ts";
 import {
@@ -146,6 +147,13 @@ export const router = os.router({
         reviewer: report.reviewer ? { ...report.reviewer, name: staff } : null,
         events: report.events.map((e) => (e.type === "created" ? e : { ...e, actorName: staff })),
       };
+    }),
+  },
+
+  chat: {
+    status: os.chat.status.use(authed).handler(({ context }) => {
+      const u = context.session.user;
+      return chatStatus({ id: u.id, code: u.code, name: u.name, regionCode: u.regionCode ?? null });
     }),
   },
 
