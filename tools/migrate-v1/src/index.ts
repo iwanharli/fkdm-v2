@@ -11,10 +11,12 @@ import {
   cleanTitle,
   fixOccurredAt,
   inJakarta,
+  isTestReport,
   mapCustomCategory,
   normalizeEmail,
   normalizePhone,
   placeholderEmail,
+  TEST_ACCOUNTS,
   TEST_CATEGORY,
 } from "./clean.ts";
 import { prepareFile } from "./files.ts";
@@ -126,7 +128,14 @@ try {
         phone: normalizePhone(u.phone),
         image: blankToNull(u.picture),
         role: role ?? "member",
-        status: u.is_active ? ("active" as const) : ("suspended" as const),
+        // Test accounts are kept for the audit trail but cannot sign in.
+        status:
+          u.is_active && !TEST_ACCOUNTS.has(u.user_code)
+            ? ("active" as const)
+            : ("suspended" as const),
+        deletedAt: TEST_ACCOUNTS.has(u.user_code)
+          ? (u.updated_at ?? u.created_at ?? new Date())
+          : null,
         regionCode: blankToNull(u.region_code),
         lastActiveAt: u.last_active_at,
         createdAt: u.created_at ?? undefined,
@@ -210,17 +219,21 @@ try {
         warn(`report ${r.issue_code}: reporter ${r.user_code} not found, skipped`);
         continue;
       }
-      // Free-text ("custom") categories map onto the v2 taxonomy; test entries are left out.
+      // Free-text ("custom") categories map onto the v2 taxonomy.
       const custom = r.selected_category_code === "custom";
       const mapped = custom ? mapCustomCategory(r.custom_category_name ?? "") : null;
-      if (mapped?.target === TEST_CATEGORY) {
-        count("test reports skipped");
-        warn(`report ${r.issue_code}: test entry "${r.custom_category_name}", not migrated`);
-        continue;
+      // Trial reports (test category, test account, or "test" text) are kept but marked deleted.
+      const isTest =
+        mapped?.target === TEST_CATEGORY ||
+        TEST_ACCOUNTS.has(r.user_code) ||
+        isTestReport(r.title, r.description);
+      if (isTest) {
+        count("test reports (marked deleted)");
+        warn(`report ${r.issue_code}: test report "${cleanLine(r.title)}", marked deleted`);
       }
-      if (mapped) count(`custom category -> ${mapped.target}`);
+      if (mapped && mapped.target !== TEST_CATEGORY) count(`custom category -> ${mapped.target}`);
       const categoryCode =
-        mapped?.target ??
+        (mapped && mapped.target !== TEST_CATEGORY ? mapped.target : null) ??
         blankToNull(r.selected_category_code) ??
         blankToNull(r.main_category_code);
       const catId = categoryCode ? categoryId.get(categoryCode) : undefined;
@@ -260,7 +273,7 @@ try {
         reviewedBy: reviewerCode ? (userId.get(reviewerCode) ?? null) : null,
         createdAt,
         updatedAt,
-        deletedAt: r.is_active ? null : updatedAt,
+        deletedAt: r.is_active && !isTest ? null : updatedAt,
       };
       const [row] = await tx
         .insert(schema.reports)

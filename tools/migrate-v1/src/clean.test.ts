@@ -6,6 +6,7 @@ import {
   cleanTitle,
   fixOccurredAt,
   inJakarta,
+  isTestReport,
   mapCustomCategory,
   normalizeEmail,
   normalizePhone,
@@ -62,4 +63,18 @@ test("custom categories: subject first, then plain monitoring", () => {
   expect(to("monitoring wilayah rw 07 komplek permata kedaung kali angke")).toBe("LK-MON");
   // Nothing matches: plain monitoring, marked as fallback.
   expect(mapCustomCategory("-")).toEqual({ target: "LK-MON", fallback: true });
+});
+
+test("test reports are recognised, real activities are not", () => {
+  expect(isTestReport("Test by system", "TEST BY SYSTEM")).toBe(true);
+  expect(isTestReport("Telah Terjadi Demo Kenaikan BBM", "test")).toBe(true);
+  expect(isTestReport("Test33", "test")).toBe(true);
+  expect(isTestReport("Koordinasi Kegiatan", "Test pembuatan laporan")).toBe(true);
+  expect(isTestReport("Tes Laporan", "Maaf.. tes pelaporan.")).toBe(true);
+  expect(isTestReport("Monitoring Kejadian", "Tes mencoba")).toBe(true);
+  expect(isTestReport("Silaturahmi Dan Trial Aplikasi", "Silaturahmi dan trial aplikasi")).toBe(
+    false,
+  );
+  expect(isTestReport("Monitoring test kesehatan gratis", ".")).toBe(false);
+  expect(isTestReport("Tes urine narkoba di RW 03", "Kegiatan tes urine bersama BNN")).toBe(false);
 });

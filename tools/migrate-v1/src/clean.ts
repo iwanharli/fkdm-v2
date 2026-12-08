@@ -1,5 +1,13 @@
+import { existsSync, readFileSync } from "node:fs";
 // Data clean-up rules applied to v1 values before they enter v2. Pure functions: the audit
 // (src/audit.ts) reports what they change, the migration (src/index.ts) applies them.
+
+// Account decisions name real people, so they live outside the (public) repository:
+// V1_ACCOUNT_RULES points at a JSON file {"test": [codes], "merge": {"oldCode": "newCode"}}.
+const accountRules: { test?: string[]; merge?: Record<string, string> } = (() => {
+  const file = process.env.V1_ACCOUNT_RULES;
+  return file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+})();
 
 // Shared with the API so a migrated account is judged by the same rules as a new one.
 export { NO_EMAIL_DOMAIN, normalizePhone, placeholderEmail } from "@fkdm/shared";
@@ -138,4 +146,20 @@ export function mapCustomCategory(text: string): { target: string; fallback: boo
   const key = categoryKey(text);
   const hit = CUSTOM_CATEGORY_RULES.find((r) => r.pattern.test(key));
   return hit ? { target: hit.target, fallback: false } : { target: "LK-MON", fallback: true };
+}
+
+/**
+ * v1 accounts made for testing (checked by hand, Dec 2026). They are migrated but marked deleted
+ * and suspended, together with their reports, so nothing is lost for the audit trail.
+ */
+export const TEST_ACCOUNTS = new Set<string>(accountRules.test ?? []);
+
+// A whole field that is just "test"/"tes" (optionally numbered), or a phrase that only appears in
+// trial submissions. Real activities such as "tes urine" or "cek kesehatan" do not match.
+const TEST_TEXT =
+  /^(test|tes)\s*\d*$|test (by )?system|\btest? (pelaporan|pembuatan laporan|mencoba|laporan)\b/;
+
+/** A report written only to try the application. */
+export function isTestReport(title: string | null, description: string | null): boolean {
+  return [title, description].some((t) => TEST_TEXT.test(cleanLine(t)?.toLowerCase() ?? ""));
 }
