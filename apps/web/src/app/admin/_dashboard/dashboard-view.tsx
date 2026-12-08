@@ -32,7 +32,7 @@ export function DashboardView() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
+        title="Dasbor"
         subtitle={`Ringkasan aktivitas laporan FKDM ${data ? shortRegion(data.scope.name) : "Jakarta"}`}
         actions={<GlobalFilters />}
       />

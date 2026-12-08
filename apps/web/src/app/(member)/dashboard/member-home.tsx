@@ -117,9 +117,8 @@ export function MemberHome() {
               {a.body}
             </p>
             <p className="mt-1.5 text-xs text-tinta/60">
-              Peringatan petugas FKDM ·{" "}
-              {a.regionName ? shortRegion(a.regionName) : "Seluruh Jakarta"} · berlaku sampai{" "}
-              {dateTime(a.endsAt)}
+              Imbauan petugas FKDM · {a.regionName ? shortRegion(a.regionName) : "Seluruh Jakarta"}{" "}
+              · berlaku sampai {dateTime(a.endsAt)}
             </p>
           </div>
         </div>

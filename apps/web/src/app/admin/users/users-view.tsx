@@ -334,7 +334,7 @@ export function UsersView() {
   return (
     <>
       <PageHeader
-        title="Pengguna"
+        title="Pengguna & akses"
         subtitle="Akun pelapor dan petugas beserta peran dan wilayahnya"
         actions={
           <div className="flex flex-wrap gap-2">

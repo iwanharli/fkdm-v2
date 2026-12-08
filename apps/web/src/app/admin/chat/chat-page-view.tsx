@@ -8,7 +8,7 @@ export function ChatPageView({ failed = false }: { failed?: boolean }) {
   return (
     <>
       <PageHeader
-        title="Chat"
+        title="Diskusi wilayah"
         subtitle="Diskusi dengan pelapor dan petugas di wilayah tugas Anda"
       />
       <ChatView failed={failed} />

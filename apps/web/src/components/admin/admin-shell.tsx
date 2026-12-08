@@ -28,7 +28,7 @@ import { readStored, rememberNext, writeStored } from "@/lib/stored-state";
 import { useAppThemeScope } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { GlobalFiltersProvider } from "./global-filters";
-import { NAV } from "./nav";
+import { activeHref, NAV, type NavItem } from "./nav";
 
 type Me = CurrentUser;
 const MeContext = createContext<Me | null>(null);
@@ -233,6 +233,12 @@ function Sidebar({
   // Desktop sidebar and mobile drawer can both be in the page: keep their SVG ids apart.
   const svgId = `sb${useId().replace(/:/g, "")}`;
   const chatUnread = useChatStatus().data?.unread ?? 0;
+  const allowed = (i: NavItem) => !i.roles || i.roles.includes(user.role);
+  // One lit entry: the longest matching path (Analisis vs. its Ringkasan Mingguan sub-page).
+  const current = activeHref(
+    pathname,
+    NAV.flatMap((g) => g.items.filter(allowed)),
+  );
 
   return (
     <div className="relative isolate flex h-full flex-col overflow-hidden bg-[#0b1736] text-white">
@@ -240,27 +246,6 @@ function Sidebar({
         className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-emas via-ondel to-emas"
         aria-hidden="true"
       />
-      {/* Monas over the night city at the foot of the sidebar; shrinks away on short screens. */}
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[clamp(0px,calc(100dvh-560px),260px)]"
-        aria-hidden="true"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_40%_100%,#3a2a6b_0%,transparent_70%)]" />
-        <Skyline
-          id={`${svgId}-city`}
-          className="absolute bottom-0 h-1/2 w-full"
-          monasClassName="hidden"
-        />
-        <Monas
-          id={`${svgId}-monas`}
-          rings={0}
-          className={cn(
-            "absolute bottom-0 -translate-x-1/2 transition-[left,height] duration-300",
-            collapsed ? "left-1/2 h-[70%]" : "left-[38%] h-[92%]",
-          )}
-        />
-      </div>
-
       {/* Fixed left padding so the logo stays put (centred in the 80 px rail) while the
           sidebar narrows; the name fades and is clipped by the edge. */}
       <div className="flex items-center justify-between pt-6 pr-6 pb-8 pl-[22px]">
@@ -295,11 +280,11 @@ function Sidebar({
       </div>
 
       <nav
-        className="scroll-quiet-dark flex-1 space-y-7 overflow-x-hidden overflow-y-auto px-3 pb-6"
+        className="scroll-quiet-dark min-h-0 shrink space-y-5 overflow-x-hidden overflow-y-auto px-3 pb-4"
         aria-label="Menu admin"
       >
         {NAV.map((group) => {
-          const items = group.items.filter((i) => !i.roles || i.roles.includes(user.role));
+          const items = group.items.filter(allowed);
           if (!items.length) return null;
           return (
             <div key={group.title}>
@@ -318,8 +303,7 @@ function Sidebar({
               </p>
               <ul className="mt-2 space-y-1">
                 {items.map((item) => {
-                  const active =
-                    item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+                  const active = item.href === current;
                   const Icon = item.icon;
                   const body = (
                     <>
@@ -368,14 +352,18 @@ function Sidebar({
                   );
                   const cls = cn(
                     // pl 18 px: the icon sits at the centre of the 80 px rail in both widths.
-                    "relative flex items-center gap-3 rounded-xl py-2.5 pr-3 pl-[18px] text-sm font-semibold transition-colors",
+                    "relative flex items-center gap-3 rounded-xl py-2 pr-3 pl-[18px] text-sm font-semibold transition-colors",
                     active ? "bg-white/10 text-white" : "text-white/75",
                     item.soon ? "cursor-default opacity-60" : "hover:bg-white/5 hover:text-white",
                   );
                   return (
                     <li key={item.href}>
                       {item.soon ? (
-                        <span className={cls} aria-disabled="true">
+                        <span
+                          className={cls}
+                          aria-disabled="true"
+                          title={`${item.label}: segera hadir, sedang dikembangkan`}
+                        >
                           {body}
                         </span>
                       ) : (
@@ -396,6 +384,28 @@ function Sidebar({
           );
         })}
       </nav>
+
+      {/* Monas over the night city in the space the menu leaves free (never behind the menu);
+          it shrinks with that space and is gone when the menu fills the sidebar. */}
+      <div
+        className="pointer-events-none relative max-h-[260px] min-h-0 flex-1 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_40%_100%,#3a2a6b_0%,transparent_70%)]" />
+        <Skyline
+          id={`${svgId}-city`}
+          className="absolute bottom-0 h-1/2 w-full"
+          monasClassName="hidden"
+        />
+        <Monas
+          id={`${svgId}-monas`}
+          rings={0}
+          className={cn(
+            "absolute bottom-0 -translate-x-1/2 transition-[left,height] duration-300",
+            collapsed ? "left-1/2 h-[70%]" : "left-[38%] h-[92%]",
+          )}
+        />
+      </div>
     </div>
   );
 }

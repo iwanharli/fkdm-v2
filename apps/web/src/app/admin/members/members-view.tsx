@@ -79,7 +79,7 @@ export function MembersView() {
   return (
     <>
       <PageHeader
-        title="Pelapor"
+        title="Data pelapor"
         subtitle="Peringkat pelapor menurut laporan yang diterima pada periode ini"
         actions={<GlobalFilters />}
       />

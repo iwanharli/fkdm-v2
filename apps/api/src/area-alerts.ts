@@ -66,7 +66,7 @@ export async function createAlert(
     const sent = await rows<{ id: string }>(
       sql`
       insert into ${schema.notifications} (user_id, type, title, body, url, data)
-      select u.id, 'area_alert', ${`Peringatan: ${title}`}, ${body}, '/dashboard',
+      select u.id, 'area_alert', ${`Imbauan: ${title}`}, ${body}, '/dashboard',
         ${JSON.stringify({ alertId: alert.id })}::jsonb
       from ${schema.users} u
       where u.role = 'member' and u.status = 'active' and u.deleted_at is null
@@ -87,7 +87,7 @@ export async function endAlert(user: { id: string; scope: string | null }, id: s
     where a.id = ${id} and a.ends_at > now()
       and ${user.scope ? sql`a.region_code is not null and ${within(sql`a.region_code`, user.scope)}` : sql`true`}
     returning a.id`);
-  if (!ended.length) throw new ORPCError("NOT_FOUND", { message: "Peringatan tidak ditemukan" });
+  if (!ended.length) throw new ORPCError("NOT_FOUND", { message: "Imbauan tidak ditemukan" });
   await audit({ id: user.id }, "area_alert.end", "area_alert", id);
   return { ok: true as const };
 }

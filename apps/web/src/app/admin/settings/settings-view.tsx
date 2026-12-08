@@ -21,7 +21,7 @@ export function SettingsView() {
 
   return (
     <>
-      <PageHeader title="Pengaturan" subtitle="Konten publik dan notifikasi sistem" />
+      <PageHeader title="Pengaturan sistem" subtitle="Konten publik dan notifikasi sistem" />
       <div
         role="tablist"
         aria-label="Bagian pengaturan"

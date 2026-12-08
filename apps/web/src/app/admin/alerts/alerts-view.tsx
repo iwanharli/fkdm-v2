@@ -30,7 +30,7 @@ export function AlertsView() {
   return (
     <>
       <PageHeader
-        title="Peringatan wilayah"
+        title="Imbauan wilayah"
         subtitle="Imbauan untuk pelapor, tampil di beranda mereka sampai berakhir"
       />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -40,19 +40,19 @@ export function AlertsView() {
             onSent={toast.show}
           />
         ) : (
-          <Card title="Kirim peringatan" icon={Megaphone}>
+          <Card title="Kirim imbauan" icon={Megaphone}>
             <p className="text-sm text-tinta/60">
-              Pemantau dapat melihat peringatan, tetapi tidak mengirimnya.
+              Pemantau dapat melihat imbauan, tetapi tidak mengirimnya.
             </p>
           </Card>
         )}
-        <Card title="Riwayat peringatan" icon={History} busy={list.isFetching && !!list.data}>
+        <Card title="Riwayat imbauan" icon={History} busy={list.isFetching && !!list.data}>
           {list.isError ? (
             <ErrorState error={list.error} onRetry={() => list.refetch()} compact />
           ) : !list.data ? (
-            <ListSkeleton label="peringatan" count={3} />
+            <ListSkeleton label="imbauan" count={3} />
           ) : !list.data.length ? (
-            <p className="py-6 text-center text-sm text-tinta/55">Belum ada peringatan.</p>
+            <p className="py-6 text-center text-sm text-tinta/55">Belum ada imbauan.</p>
           ) : (
             <ul className="divide-y divide-malam/[0.06]">
               {list.data.map((a) => (
@@ -88,14 +88,14 @@ function SendForm({ scope, onSent }: { scope: string | null; onSent: (m: string)
       await queryClient.invalidateQueries({ queryKey: orpc.admin.alerts.key() });
       setTitle("");
       setBody("");
-      onSent(`Peringatan terkirim ke ${nf.format(recipients)} pelapor`);
+      onSent(`Imbauan terkirim ke ${nf.format(recipients)} pelapor`);
     } catch (e) {
-      setError(apiErrorMessage(e, "Peringatan gagal dikirim."));
+      setError(apiErrorMessage(e, "Imbauan gagal dikirim."));
     }
   }
 
   return (
-    <Card title="Kirim peringatan" subtitle="Notifikasi ke pelapor di wilayah ini" icon={Megaphone}>
+    <Card title="Kirim imbauan" subtitle="Notifikasi ke pelapor di wilayah ini" icon={Megaphone}>
       <form
         className="space-y-5"
         onSubmit={(e) => {
@@ -215,7 +215,7 @@ function AlertRow({
             onClick={async () => {
               await end.mutateAsync({ id: a.id });
               await queryClient.invalidateQueries({ queryKey: orpc.admin.alerts.key() });
-              onEnded("Peringatan diakhiri");
+              onEnded("Imbauan diakhiri");
             }}
             className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-ondel ring-1 ring-ondel/30 transition hover:bg-ondel/5"
           >
