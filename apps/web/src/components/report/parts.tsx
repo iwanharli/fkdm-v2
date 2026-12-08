@@ -3,8 +3,6 @@
 // Report detail building blocks shared by the staff and volunteer pages.
 import type { ReportDetail } from "@fkdm/shared";
 import {
-  ChevronLeft,
-  ChevronRight,
   CircleCheck,
   CircleX,
   ExternalLink,
@@ -12,18 +10,18 @@ import {
   Flag,
   ImageOff,
   MapPin,
+  Maximize2,
   MessageSquare,
   TriangleAlert,
   UserRound,
-  X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { API_URL } from "@/lib/auth";
 import { dateTime, fileSize, shortRegion } from "@/lib/format";
+import { Lightbox, PhotoViewer } from "./lightbox";
 
 // Notes for v1 report points that could not be verified when they were filed.
 const LOCATION_NOTE: Record<NonNullable<ReportDetail["locationQuality"]>, string> = {
@@ -89,56 +87,78 @@ export function LocationCard({
   /** "navy" for the staff panel's card style. */
   tone?: "plain" | "navy";
 }) {
+  const [mapOpen, setMapOpen] = useState(false);
   return (
-    <Card title={tone === "navy" ? "Lokasi kejadian" : "Lokasi"} icon={MapPin} tone={tone} flush>
-      {r.location ? (
-        <div className="h-64 overflow-hidden">
-          <ReportMap incident={r.location} reporter={r.reporterLocation} />
-        </div>
-      ) : (
-        <p className={cn("px-6 text-sm text-tinta/60", tone === "navy" && "pt-5")}>
-          Laporan v1 ini tidak memiliki titik GPS.
-        </p>
-      )}
-      <div className="space-y-3 p-6 pt-4 text-sm">
-        <p className="flex gap-2 text-malam">
-          <MapPin className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
-          <span>
-            <b>{r.locationText}</b>
-            <br />
-            <span className="text-tinta/60">
-              {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
+    <>
+      <Card title={tone === "navy" ? "Lokasi kejadian" : "Lokasi"} icon={MapPin} tone={tone} flush>
+        {r.location ? (
+          <div className="relative h-64 overflow-hidden">
+            <ReportMap incident={r.location} reporter={r.reporterLocation} />
+            <button
+              type="button"
+              onClick={() => setMapOpen(true)}
+              className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-malam shadow-md ring-1 ring-malam/10 transition hover:bg-krem"
+            >
+              <Maximize2 className="size-3.5" aria-hidden="true" /> Perbesar
+            </button>
+          </div>
+        ) : (
+          <p className={cn("px-6 text-sm text-tinta/60", tone === "navy" && "pt-5")}>
+            Laporan v1 ini tidak memiliki titik GPS.
+          </p>
+        )}
+        <div className="space-y-3 p-6 pt-4 text-sm">
+          <p className="flex gap-2 text-malam">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+            <span>
+              <b>{r.locationText}</b>
+              <br />
+              <span className="text-tinta/60">
+                {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
+              </span>
             </span>
-          </span>
-        </p>
-        {r.locationQuality && (
-          <p className="flex gap-2 rounded-xl bg-emas/15 px-3 py-2 text-malam">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
-            <span>{LOCATION_NOTE[r.locationQuality]}</span>
           </p>
-        )}
-        {r.distanceM !== null && (
-          <p className="rounded-xl bg-krem px-3 py-2 text-tinta/70">
-            Titik kejadian <b className="text-malam">{Math.round(r.distanceM)} m</b> dari posisi
-            pelapor
-            {r.reporterLocation?.accuracy != null && (
-              <> (akurasi GPS ±{Math.round(r.reporterLocation.accuracy)} m)</>
-            )}
-            .
-          </p>
-        )}
-        {r.location && (
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${r.location.lat},${r.location.lng}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-semibold text-malam hover:text-ondel"
-          >
-            Buka di Google Maps <ExternalLink className="size-3.5" aria-hidden="true" />
-          </a>
-        )}
-      </div>
-    </Card>
+          {r.locationQuality && (
+            <p className="flex gap-2 rounded-xl bg-emas/15 px-3 py-2 text-malam">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+              <span>{LOCATION_NOTE[r.locationQuality]}</span>
+            </p>
+          )}
+          {r.distanceM !== null && (
+            <p className="rounded-xl bg-krem px-3 py-2 text-tinta/70">
+              Titik kejadian <b className="text-malam">{Math.round(r.distanceM)} m</b> dari posisi
+              pelapor
+              {r.reporterLocation?.accuracy != null && (
+                <> (akurasi GPS ±{Math.round(r.reporterLocation.accuracy)} m)</>
+              )}
+              .
+            </p>
+          )}
+          {r.location && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${r.location.lat},${r.location.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold text-malam hover:text-ondel"
+            >
+              Buka di Google Maps <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </Card>
+      {r.location && (
+        <Lightbox open={mapOpen} onClose={() => setMapOpen(false)} label="Peta lokasi kejadian">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 pt-16 sm:p-8 sm:pt-16">
+            <p className="pointer-events-none absolute top-5 left-5 max-w-[70vw] truncate text-sm font-semibold text-white/85">
+              {r.locationText}
+            </p>
+            <div className="min-h-0 flex-1 overflow-hidden rounded-2xl shadow-2xl">
+              <ReportMap incident={r.location} reporter={r.reporterLocation} />
+            </div>
+          </div>
+        </Lightbox>
+      )}
+    </>
   );
 }
 
@@ -162,20 +182,7 @@ export function Attachments({
   const images = items.filter((a) => a.mimeType.startsWith("image/"));
   const [open, setOpen] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (open === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(null);
-      if (e.key === "ArrowRight") setOpen((i) => (i === null ? i : (i + 1) % images.length));
-      if (e.key === "ArrowLeft")
-        setOpen((i) => (i === null ? i : (i - 1 + images.length) % images.length));
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, images.length]);
-
   if (!items.length) return <p className="text-sm text-tinta/60">Tidak ada lampiran.</p>;
-  const current = open === null ? null : images[open];
 
   return (
     <>
@@ -221,59 +228,7 @@ export function Attachments({
         })}
       </ul>
 
-      <AnimatePresence>
-        {current && open !== null && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-malam/90 p-4 backdrop-blur"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            // Close when the dark backdrop itself is clicked, not the photo or the buttons.
-            onClick={(e) => e.target === e.currentTarget && setOpen(null)}
-            role="dialog"
-            aria-modal="true"
-            aria-label={current.name}
-          >
-            {/* biome-ignore lint/performance/noImgElement: authenticated API file, not a static asset */}
-            <img
-              src={API_URL + current.url}
-              alt={current.name}
-              className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl"
-            />
-            <p className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-4 py-1.5 text-sm text-white">
-              {current.name} · {open + 1}/{images.length}
-            </p>
-            <button
-              type="button"
-              onClick={() => setOpen(null)}
-              className="absolute top-5 right-5 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
-              aria-label="Tutup"
-            >
-              <X className="size-5" />
-            </button>
-            {images.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  className="absolute left-4 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
-                  aria-label="Sebelumnya"
-                  onClick={() => setOpen((open - 1 + images.length) % images.length)}
-                >
-                  <ChevronLeft className="size-5" />
-                </button>
-                <button
-                  type="button"
-                  className="absolute right-4 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
-                  aria-label="Berikutnya"
-                  onClick={() => setOpen((open + 1) % images.length)}
-                >
-                  <ChevronRight className="size-5" />
-                </button>
-              </>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <PhotoViewer photos={images} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
     </>
   );
 }

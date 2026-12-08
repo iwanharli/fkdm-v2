@@ -12,6 +12,7 @@ import {
   Clock,
   FileText,
   History,
+  Images,
   Lightbulb,
   type LucideIcon,
   MapPin,
@@ -22,9 +23,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import { useMe } from "@/components/member-shell";
 import { FALLBACK_COLOR } from "@/components/report/category-icon";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
+import { PhotoViewer } from "@/components/report/lightbox";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
 import { ReportPdfButton } from "@/components/report/pdf-button";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
@@ -41,6 +44,7 @@ export function MyReportDetail() {
   const me = useMe();
   const { code } = useParams<{ code: string }>();
   const report = useQuery({ ...orpc.reports.get.queryOptions({ input: { code } }), retry: false });
+  const [photo, setPhoto] = useState<number | null>(null);
 
   // Not found and out of reach look alike on purpose; anything else is a load error.
   if (report.isError && errorKind(report.error) !== "notFound")
@@ -67,7 +71,8 @@ export function MyReportDetail() {
   const r = report.data;
   const own = r.reporter.code === me.code;
   const color = r.categoryPath.at(-1)?.color ?? r.categoryPath[0]?.color ?? FALLBACK_COLOR;
-  const cover = r.attachments.find((a) => a.mimeType.startsWith("image/"));
+  const photos = r.attachments.filter((a) => a.mimeType.startsWith("image/"));
+  const cover = photos[0];
   const category = r.categoryPath.at(-1);
   const place = r.regionPath
     .slice(1)
@@ -101,6 +106,15 @@ export function MyReportDetail() {
           />
         )}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-malam via-malam/80 to-malam/10" />
+        {cover && (
+          <button
+            type="button"
+            onClick={() => setPhoto(0)}
+            className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-malam/55 px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-malam/75"
+          >
+            <Images className="size-4" aria-hidden="true" /> Lihat foto ({photos.length})
+          </button>
+        )}
         <div className="px-6 pt-16 pb-6 sm:px-8 sm:pt-32">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white p-0.5">
@@ -134,6 +148,12 @@ export function MyReportDetail() {
       </section>
 
       <Steps report={r} />
+      <PhotoViewer
+        photos={photos}
+        index={photo}
+        onIndex={setPhoto}
+        onClose={() => setPhoto(null)}
+      />
 
       {r.isAssignee && (
         <section className="flex items-center gap-3 rounded-3xl bg-malam px-5 py-4 text-white sm:px-6">
