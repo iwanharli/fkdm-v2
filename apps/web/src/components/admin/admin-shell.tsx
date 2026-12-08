@@ -255,7 +255,7 @@ function Sidebar({
           if (!items.length) return null;
           return (
             <div key={group.title}>
-              <p className="px-3 text-[11px] font-bold tracking-[0.2em] text-white/40 uppercase">
+              <p className="px-3 text-xs font-bold tracking-[0.2em] text-white/65 uppercase">
                 {group.title}
               </p>
               <ul className="mt-2 space-y-1">
@@ -278,13 +278,13 @@ function Sidebar({
                       />
                       <span className="flex-1">{item.label}</span>
                       {item.href === "/admin/chat" && chatUnread > 0 && (
-                        <span className="rounded-full bg-ondel px-1.5 py-0.5 text-[11px] leading-none font-bold text-white tabular-nums">
+                        <span className="rounded-full bg-ondel px-1.5 py-0.5 text-xs leading-none font-bold text-white tabular-nums">
                           {chatUnread > 99 ? "99+" : chatUnread}
                           <span className="sr-only"> pesan belum dibaca</span>
                         </span>
                       )}
                       {item.soon && (
-                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white/55 uppercase">
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold tracking-wide text-white/55 uppercase">
                           Segera
                         </span>
                       )}

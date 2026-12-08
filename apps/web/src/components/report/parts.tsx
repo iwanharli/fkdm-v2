@@ -41,7 +41,7 @@ import { STATUS_LABEL } from "./status-badge";
 const ReportMap = dynamic(() => import("@/components/map/report-map"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full items-center justify-center text-malam/50">
+    <div className="flex h-full items-center justify-center text-malam/60">
       <Spinner />
     </div>
   ),
@@ -65,12 +65,12 @@ export function AttachmentImage({
     return (
       <span
         className={cn(
-          "flex flex-col items-center justify-center gap-1 bg-krem px-2 text-center text-tinta/45",
+          "flex flex-col items-center justify-center gap-1 bg-krem px-2 text-center text-tinta/60",
           className,
         )}
       >
         <ImageOff className="size-6" aria-hidden="true" />
-        <span className="text-[10px] leading-tight font-semibold">File belum tersedia</span>
+        <span className="text-xs leading-tight font-semibold">File belum tersedia</span>
       </span>
     );
   }
@@ -96,7 +96,7 @@ export function LocationCard({
           <ReportMap incident={r.location} reporter={r.reporterLocation} />
         </div>
       ) : (
-        <p className={cn("px-6 text-sm text-tinta/50", tone === "navy" && "pt-5")}>
+        <p className={cn("px-6 text-sm text-tinta/60", tone === "navy" && "pt-5")}>
           Laporan v1 ini tidak memiliki titik GPS.
         </p>
       )}
@@ -145,7 +145,7 @@ export function LocationCard({
 export function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-bold text-tinta/50">{label}</dt>
+      <dt className="text-xs font-bold text-tinta/60">{label}</dt>
       <dd className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-tinta/85">{value}</dd>
     </div>
   );
@@ -167,7 +167,7 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, images.length]);
 
-  if (!items.length) return <p className="text-sm text-tinta/50">Tidak ada lampiran.</p>;
+  if (!items.length) return <p className="text-sm text-tinta/60">Tidak ada lampiran.</p>;
   const current = open === null ? null : images[open];
 
   return (
@@ -199,7 +199,7 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
                   className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl bg-krem px-3 text-center ring-1 ring-malam/10 transition hover:bg-krem-2"
                 >
                   <FileText className="size-9 text-malam/60" aria-hidden="true" />
-                  <span className="text-[11px] font-bold text-tinta/50 uppercase">
+                  <span className="text-xs font-bold text-tinta/60 uppercase">
                     {a.name.split(".").pop()}
                   </span>
                 </a>
@@ -207,7 +207,7 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
               <p className="mt-1.5 truncate text-xs font-semibold text-malam" title={a.name}>
                 {a.name}
               </p>
-              <p className="text-[11px] text-tinta/50">{fileSize(a.sizeBytes)}</p>
+              <p className="text-xs text-tinta/60">{fileSize(a.sizeBytes)}</p>
             </li>
           );
         })}
@@ -301,7 +301,7 @@ export function Timeline({ events }: { events: ReportDetail["events"] }) {
             </span>
             <div className="min-w-0 pt-1">
               <p className="text-sm font-bold text-malam">{label}</p>
-              <p className="text-xs text-tinta/50">
+              <p className="text-xs text-tinta/60">
                 {e.actorName ?? "Sistem"} · {dateTime(e.createdAt)}
               </p>
               {e.body && (

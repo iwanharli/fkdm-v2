@@ -134,7 +134,7 @@ export function ReportsView() {
                 onClick={() => set({ status: t.value })}
                 aria-pressed={selected}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-bold whitespace-nowrap transition",
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold whitespace-nowrap transition",
                   selected ? "bg-malam text-white shadow-sm" : "text-malam/75 hover:text-malam",
                 )}
               >
@@ -142,7 +142,7 @@ export function ReportsView() {
                 {n !== null && (
                   <span
                     className={cn(
-                      "rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums",
+                      "rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums",
                       selected ? "bg-white/15" : "bg-malam/[0.07]",
                     )}
                   >
@@ -158,7 +158,7 @@ export function ReportsView() {
           onClick={() => set({ urgency: urgentOn ? "" : "high" })}
           aria-pressed={urgentOn}
           className={cn(
-            "inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold whitespace-nowrap transition",
+            "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-bold whitespace-nowrap transition",
             urgentOn
               ? "bg-ondel text-white"
               : "bg-ondel/[0.06] text-ondel ring-1 ring-ondel/30 hover:bg-ondel/10",
@@ -169,7 +169,7 @@ export function ReportsView() {
           {counts && (
             <span
               className={cn(
-                "rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums",
+                "rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums",
                 urgentOn ? "bg-white/20" : "bg-ondel/10",
               )}
             >
@@ -180,18 +180,18 @@ export function ReportsView() {
         <label className="relative block min-w-40 flex-1">
           <span className="sr-only">Cari laporan</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
             aria-hidden="true"
           />
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari berdasarkan judul, uraian, atau kode laporan"
+            placeholder="Cari laporan"
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>
-        <div className="w-52">
+        <div className="w-48">
           <Select
             aria-label="Kategori"
             value={get("category")}
@@ -214,9 +214,13 @@ export function ReportsView() {
         <button
           type="button"
           onClick={() => setExporting(true)}
+          aria-label="Ekspor laporan"
+          title="Ekspor laporan"
           className="inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold whitespace-nowrap text-malam ring-1 ring-malam/15 transition hover:bg-malam hover:text-white"
         >
-          <Download className="size-4" aria-hidden="true" /> Ekspor
+          <Download className="size-4" aria-hidden="true" />
+          {/* Icon only on laptop widths so the filter bar stays one row. */}
+          <span className="hidden 2xl:inline">Ekspor</span>
         </button>
       </div>
       <ExportDialog
@@ -262,7 +266,7 @@ export function ReportsView() {
           <ReportsTableSkeleton />
         )
       ) : !data.items.length ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/50 ring-1 ring-malam/[0.07]">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/60 ring-1 ring-malam/[0.07]">
           <Inbox className="size-9" aria-hidden="true" />
           <p>Tidak ada laporan yang cocok dengan filter.</p>
         </div>
@@ -293,7 +297,7 @@ export function ReportsView() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge status={r.status} />
                     {r.urgency === "high" && <UrgentBadge />}
-                    <span className="ml-auto text-xs text-tinta/45">{ago(r.createdAt)}</span>
+                    <span className="ml-auto text-xs text-tinta/60">{ago(r.createdAt)}</span>
                   </div>
                   <p className="mt-2 font-bold text-malam">{r.title}</p>
                   <p className="mt-1 text-xs text-tinta/55">

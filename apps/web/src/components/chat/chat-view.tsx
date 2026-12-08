@@ -62,7 +62,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
   if (!data.enabled)
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white px-6 text-center ring-1 ring-malam/[0.07]">
-        <MessageSquareOff className="size-9 text-tinta/40" aria-hidden="true" />
+        <MessageSquareOff className="size-9 text-tinta/60" aria-hidden="true" />
         <p className="font-bold text-malam">Chat belum diaktifkan</p>
         <p className="max-w-md text-sm text-tinta/55">
           Server chat belum tersambung. Hubungi admin FKDM bila Anda membutuhkannya.
@@ -104,13 +104,13 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
           >
             Buka chat
             {data.unread > 0 && (
-              <span className="rounded-full bg-malam px-1.5 py-0.5 text-[11px] leading-none text-white tabular-nums">
+              <span className="rounded-full bg-malam px-1.5 py-0.5 text-xs leading-none text-white tabular-nums">
                 {nf.format(data.unread)}
               </span>
             )}
             <ExternalLink className="size-4" aria-hidden="true" />
           </a>
-          <p className="mt-3 text-xs text-white/50">
+          <p className="mt-3 text-xs text-white/65">
             Terbuka di tab baru dan langsung masuk dengan akun FKDM Anda.
           </p>
         </section>
@@ -123,7 +123,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
               </span>
               Ruang wilayah Anda
             </h2>
-            <span className="text-xs text-tinta/50">{nf.format(data.rooms.length)} ruang</span>
+            <span className="text-xs text-tinta/60">{nf.format(data.rooms.length)} ruang</span>
           </header>
           {!data.rooms.length ? (
             <p className="px-5 py-10 text-center text-sm text-tinta/55">
@@ -160,7 +160,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
                           {name}
                         </span>
                         {code && (
-                          <span className="text-xs text-tinta/50">
+                          <span className="text-xs text-tinta/60">
                             {LEVEL[code.length] ?? "Wilayah"} ·{" "}
                             <span className="font-mono">{code}</span>
                           </span>
@@ -173,7 +173,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
                         </span>
                       )}
                       <ChevronRight
-                        className="size-4 text-tinta/30 transition group-hover:translate-x-0.5 group-hover:text-malam"
+                        className="size-4 text-tinta/60 transition group-hover:translate-x-0.5 group-hover:text-malam"
                         aria-hidden="true"
                       />
                     </a>

@@ -69,7 +69,7 @@ export function RankedBars({
 
 export function Empty() {
   return (
-    <div className="flex h-48 flex-col items-center justify-center gap-2 text-center text-tinta/50">
+    <div className="flex h-48 flex-col items-center justify-center gap-2 text-center text-tinta/60">
       <Inbox className="size-8" aria-hidden="true" />
       <p className="text-sm">Belum ada laporan pada periode ini.</p>
     </div>
@@ -124,7 +124,7 @@ export function SegmentBar({ segments }: { segments: Segment[] }) {
             {s.icon}
             <span className="flex-1 text-tinta/75">{s.label}</span>
             <span className="font-bold text-malam tabular-nums">{nf.format(s.count)}</span>
-            <span className="w-12 text-right text-xs text-tinta/50 tabular-nums">
+            <span className="w-12 text-right text-xs text-tinta/60 tabular-nums">
               {pct(s.count)}%
             </span>
           </li>
@@ -433,7 +433,7 @@ export function Donut({
                   transition={{ duration: 0.8, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                 />
               </div>
-              <span className="shrink-0 text-xs text-tinta/50 tabular-nums">
+              <span className="shrink-0 text-xs text-tinta/60 tabular-nums">
                 {nf.format(p.count)} laporan
               </span>
             </div>

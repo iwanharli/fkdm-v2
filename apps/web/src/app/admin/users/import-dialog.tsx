@@ -207,7 +207,7 @@ export function ImportUsersDialog({
             {busy === "read" ? (
               <Spinner className="size-8 text-malam" />
             ) : (
-              <Upload className="size-8 text-malam/50" aria-hidden="true" />
+              <Upload className="size-8 text-malam/60" aria-hidden="true" />
             )}
             <span className="font-bold text-malam">
               {busy === "read" ? "Memeriksa data…" : "Tarik file ke sini atau klik untuk memilih"}
@@ -283,7 +283,7 @@ function CheckSummary({
           <p
             className={cn(
               "flex items-center gap-1.5 text-xs font-bold",
-              bad.length ? "text-ondel-2" : "text-tinta/50",
+              bad.length ? "text-ondel-2" : "text-tinta/60",
             )}
           >
             <TriangleAlert className="size-4" aria-hidden="true" /> Bermasalah, dilewati
@@ -313,7 +313,7 @@ function CheckSummary({
                       <td className="px-4 py-2.5 font-mono text-xs text-tinta/60">{r.row}</td>
                       <td className="px-4 py-2.5">
                         <p className="font-semibold text-malam">{src?.name || "-"}</p>
-                        <p className="text-xs text-tinta/50">{src?.email || "-"}</p>
+                        <p className="text-xs text-tinta/60">{src?.email || "-"}</p>
                       </td>
                       <td className="px-4 py-2.5">
                         <ul className="space-y-0.5 text-xs text-ondel-2">

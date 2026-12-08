@@ -68,7 +68,7 @@ export function MyReportDetail() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} />
           {r.urgency === "high" && <UrgentBadge />}
-          <span className="font-mono text-sm text-tinta/50">{r.code}</span>
+          <span className="font-mono text-sm text-tinta/60">{r.code}</span>
           <span className="ml-auto">
             <ReportPdfButton
               code={r.code}
@@ -166,7 +166,7 @@ function Outcome({ report }: { report: ReportDetail }) {
         <p className="mt-1 text-sm leading-relaxed opacity-85">{config.text}</p>
         {report.status !== "submitted" && decision?.body && (
           <blockquote className="mt-3 rounded-2xl bg-white/70 px-4 py-3 text-sm leading-relaxed text-tinta">
-            <span className="block text-xs font-bold text-tinta/50">
+            <span className="block text-xs font-bold text-tinta/60">
               Catatan petugas · {dateTime(decision.createdAt)}
             </span>
             {decision.body}

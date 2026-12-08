@@ -75,7 +75,7 @@ export function PeriodMenu({
         >
           <CalendarDays className="size-4 shrink-0 text-malam/70" aria-hidden="true" />
           <span className="flex-1 truncate text-left">{label}</span>
-          <ChevronDown className="size-4 shrink-0 text-malam/50" aria-hidden="true" />
+          <ChevronDown className="size-4 shrink-0 text-malam/60" aria-hidden="true" />
         </span>
       )}
     >
@@ -96,7 +96,7 @@ export function PeriodMenu({
                   {p.days === null ? "Semua waktu" : `${p.label} terakhir`}
                 </span>
                 {p.days !== null && (
-                  <span className="block text-xs text-tinta/50">{periodRangeText(p.days)}</span>
+                  <span className="block text-xs text-tinta/60">{periodRangeText(p.days)}</span>
                 )}
               </span>
               {!custom && value === p.days && (
@@ -215,9 +215,7 @@ function NotificationsMenu() {
                       {n.body && (
                         <span className="line-clamp-2 text-xs text-tinta/60">{n.body}</span>
                       )}
-                      <span className="mt-0.5 block text-[11px] text-tinta/45">
-                        {ago(n.createdAt)}
-                      </span>
+                      <span className="mt-0.5 block text-xs text-tinta/60">{ago(n.createdAt)}</span>
                     </span>
                     {!n.readAt && (
                       <span className="mt-1.5 size-2 shrink-0 rounded-full bg-ondel">

@@ -95,7 +95,7 @@ export function SessionsCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
                     <p className="flex items-center gap-2 text-sm font-bold text-malam">
                       {deviceName(s.userAgent)}
                       {mine && (
-                        <span className="rounded-full bg-kelapa/15 px-2 py-0.5 text-[11px] font-bold text-[#1d6b4c]">
+                        <span className="rounded-full bg-kelapa/15 px-2 py-0.5 text-xs font-bold text-[#1d6b4c]">
                           Perangkat ini
                         </span>
                       )}

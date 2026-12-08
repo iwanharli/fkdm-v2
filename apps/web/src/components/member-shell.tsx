@@ -322,8 +322,8 @@ function Tab({
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex flex-col items-center gap-1 py-1 text-[11px] font-semibold",
-          active ? "text-malam" : "text-tinta/50",
+          "relative flex flex-col items-center gap-1 py-1 text-xs font-semibold",
+          active ? "text-malam" : "text-tinta/60",
         )}
       >
         <span className="relative">
@@ -350,7 +350,7 @@ function Badge({
   return (
     <span
       className={cn(
-        "inline-flex min-w-4.5 items-center justify-center rounded-full bg-ondel px-1 text-[10px] leading-4.5 font-bold text-white",
+        "inline-flex min-w-4.5 items-center justify-center rounded-full bg-ondel px-1 text-[11px] leading-4.5 font-bold text-white",
         className,
       )}
     >

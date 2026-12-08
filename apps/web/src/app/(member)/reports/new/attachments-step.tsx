@@ -54,7 +54,7 @@ export function AttachmentsStep({
       <div>
         <p className="mb-3 text-sm font-bold text-malam">
           Foto atau dokumen{" "}
-          <span className="text-xs font-medium text-tinta/45">
+          <span className="text-xs font-medium text-tinta/60">
             opsional, maks. {ATTACHMENT_MAX_FILES} file
           </span>
         </p>
@@ -123,7 +123,7 @@ export function AttachmentsStep({
                 )}
                 <div className="px-2.5 py-2">
                   <p className="truncate text-xs font-semibold text-malam">{file.name}</p>
-                  <p className="text-[11px] text-tinta/50">{sizeLabel(file.size)}</p>
+                  <p className="text-xs text-tinta/60">{sizeLabel(file.size)}</p>
                 </div>
                 <button
                   type="button"

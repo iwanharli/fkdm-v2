@@ -25,7 +25,7 @@ export function Field({
     <div className={cn("space-y-2", className)}>
       <label htmlFor={htmlFor} className="flex items-baseline gap-2 text-sm font-bold text-malam dark:text-white">
         {label}
-        {optional && <span className="text-xs font-medium text-tinta/45 dark:text-white/45">opsional</span>}
+        {optional && <span className="text-xs font-medium text-tinta/60 dark:text-white/45">opsional</span>}
       </label>
       {children}
       {error ? (

@@ -103,7 +103,7 @@ export function TwoFactorCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
             <span
               className={cn(
                 "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl",
-                enabled ? "bg-kelapa/15 text-[#1d6b4c]" : "bg-malam/[0.06] text-tinta/50",
+                enabled ? "bg-kelapa/15 text-[#1d6b4c]" : "bg-malam/[0.06] text-tinta/60",
               )}
             >
               {enabled ? (

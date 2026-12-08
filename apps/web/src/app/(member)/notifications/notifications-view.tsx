@@ -62,7 +62,7 @@ export function NotificationsView() {
         )
       ) : !data.items.length ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-malam/[0.07]">
-          <BellOff className="size-9 text-tinta/40" aria-hidden="true" />
+          <BellOff className="size-9 text-tinta/60" aria-hidden="true" />
           <p className="font-bold text-malam">Belum ada notifikasi</p>
           <p className="text-sm text-tinta/60">
             Kabar tindak lanjut laporan Anda akan muncul di sini.
@@ -99,7 +99,7 @@ export function NotificationsView() {
                         {n.body}
                       </span>
                     )}
-                    <span className="mt-1 block text-xs text-tinta/45">{ago(n.createdAt)}</span>
+                    <span className="mt-1 block text-xs text-tinta/60">{ago(n.createdAt)}</span>
                   </span>
                   {unread && (
                     <>

@@ -129,7 +129,7 @@ export function DistributionMap() {
               const Icon = i === 0 ? Landmark : Building2;
               return (
                 <span key={c.code} className="flex items-center gap-1">
-                  {i > 0 && <ChevronRight className="size-3.5 text-tinta/35" aria-hidden="true" />}
+                  {i > 0 && <ChevronRight className="size-3.5 text-tinta/60" aria-hidden="true" />}
                   <button
                     type="button"
                     disabled={last}
@@ -179,7 +179,7 @@ export function DistributionMap() {
 
         {/* Summary and legend */}
         <div className="absolute bottom-6 left-4 z-10 rounded-2xl bg-white/95 p-4 shadow-xl ring-1 ring-malam/10 backdrop-blur sm:w-64">
-          <p className="text-xs font-bold tracking-wide text-tinta/50 uppercase">Di peta</p>
+          <p className="text-xs font-bold tracking-wide text-tinta/60 uppercase">Di peta</p>
           <p className="mt-1 text-2xl font-extrabold text-malam tabular-nums">
             {nf.format(counts.total)}{" "}
             <span className="text-sm font-semibold text-tinta/55">laporan</span>
@@ -191,13 +191,13 @@ export function DistributionMap() {
           )}
           <ul className="mt-3 hidden space-y-1.5 border-t border-malam/10 pt-3 text-xs text-tinta/70 sm:block">
             <li className="flex items-center gap-2">
-              <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-[9px] font-bold text-white shadow">
+              <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-xs font-bold text-white shadow">
                 n
               </span>
               Kelompok laporan, klik untuk memperbesar
             </li>
             <li className="flex items-center gap-2">
-              <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#dc2626] text-[9px] text-white shadow">
+              <span className="flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#dc2626] text-xs text-white shadow">
                 ⚠
               </span>
               Ada laporan mendesak
@@ -207,7 +207,7 @@ export function DistributionMap() {
               Laporan, warna menurut bidang
             </li>
           </ul>
-          <p className="mt-3 hidden text-[11px] leading-relaxed text-tinta/45 sm:block">
+          <p className="mt-3 hidden text-xs leading-relaxed text-tinta/60 sm:block">
             Klik wilayah untuk menelusuri kota → kecamatan → kelurahan.
           </p>
         </div>
@@ -252,7 +252,7 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
       <div className="flex items-start justify-between gap-3 bg-malam p-5 text-white">
         <div className="min-w-0">
           {r?.categoryPath.length ? (
-            <span className="inline-block max-w-full truncate rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold">
+            <span className="inline-block max-w-full truncate rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold">
               {r.categoryPath[r.categoryPath.length - 1]?.name}
             </span>
           ) : null}
@@ -284,20 +284,20 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
             {r.urgency === "high" && <UrgentBadge />}
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-            <dt className="text-tinta/50">Waktu</dt>
+            <dt className="text-tinta/60">Waktu</dt>
             <dd className="font-semibold text-malam">{dateTime(r.occurredAt)}</dd>
-            <dt className="text-tinta/50">Pelapor</dt>
+            <dt className="text-tinta/60">Pelapor</dt>
             <dd className="font-semibold text-malam">
               {r.reporter.name}
               {r.reporter.phone && (
                 <span className="font-normal text-tinta/55"> ({r.reporter.phone})</span>
               )}
             </dd>
-            <dt className="text-tinta/50">Wilayah</dt>
+            <dt className="text-tinta/60">Wilayah</dt>
             <dd className="text-malam">
               {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
             </dd>
-            <dt className="text-tinta/50">Lokasi</dt>
+            <dt className="text-tinta/60">Lokasi</dt>
             <dd className="text-malam">{r.locationText}</dd>
           </dl>
           {r.location && (
@@ -311,26 +311,26 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
             </a>
           )}
           <div>
-            <p className="text-xs font-bold text-tinta/50">Uraian</p>
+            <p className="text-xs font-bold text-tinta/60">Uraian</p>
             <p className="mt-1 line-clamp-6 leading-relaxed whitespace-pre-wrap text-tinta/85">
               {r.description}
             </p>
           </div>
           {r.suggestedAction && (
             <div>
-              <p className="text-xs font-bold text-tinta/50">Usulan penanganan</p>
+              <p className="text-xs font-bold text-tinta/60">Usulan penanganan</p>
               <p className="mt-1 text-tinta/85">{r.suggestedAction}</p>
             </div>
           )}
           {r.stakeholder && (
             <div>
-              <p className="text-xs font-bold text-tinta/50">Pihak terkait</p>
+              <p className="text-xs font-bold text-tinta/60">Pihak terkait</p>
               <p className="mt-1 text-tinta/85">{r.stakeholder}</p>
             </div>
           )}
           {r.attachments.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 text-xs font-bold text-tinta/50">
+              <p className="flex items-center gap-1 text-xs font-bold text-tinta/60">
                 <Paperclip className="size-3.5" aria-hidden="true" /> Lampiran (
                 {r.attachments.length})
               </p>

@@ -106,7 +106,7 @@ export function FaqTab() {
           // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place; their text is the content
           <li key={i} className="rounded-2xl bg-krem/40 p-4 ring-1 ring-malam/[0.06]">
             <div className="flex items-start gap-3">
-              <span className="mt-2.5 w-6 shrink-0 text-right text-sm font-bold text-tinta/40 tabular-nums">
+              <span className="mt-2.5 w-6 shrink-0 text-right text-sm font-bold text-tinta/60 tabular-nums">
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1 space-y-2">
@@ -132,7 +132,7 @@ export function FaqTab() {
                   type="button"
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
-                  className="rounded-lg p-1.5 text-tinta/50 hover:bg-white hover:text-malam disabled:opacity-30"
+                  className="rounded-lg p-1.5 text-tinta/60 hover:bg-white hover:text-malam disabled:opacity-30"
                   aria-label={`Naikkan pertanyaan ${i + 1}`}
                 >
                   <ArrowUp className="size-4" aria-hidden="true" />
@@ -141,7 +141,7 @@ export function FaqTab() {
                   type="button"
                   disabled={i === items.length - 1}
                   onClick={() => move(i, 1)}
-                  className="rounded-lg p-1.5 text-tinta/50 hover:bg-white hover:text-malam disabled:opacity-30"
+                  className="rounded-lg p-1.5 text-tinta/60 hover:bg-white hover:text-malam disabled:opacity-30"
                   aria-label={`Turunkan pertanyaan ${i + 1}`}
                 >
                   <ArrowDown className="size-4" aria-hidden="true" />
@@ -149,7 +149,7 @@ export function FaqTab() {
                 <button
                   type="button"
                   onClick={() => setItems(items.filter((_, j) => j !== i))}
-                  className="rounded-lg p-1.5 text-tinta/50 hover:bg-ondel/10 hover:text-ondel"
+                  className="rounded-lg p-1.5 text-tinta/60 hover:bg-ondel/10 hover:text-ondel"
                   aria-label={`Hapus pertanyaan ${i + 1}`}
                 >
                   <Trash2 className="size-4" aria-hidden="true" />

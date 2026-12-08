@@ -65,7 +65,7 @@ export function RegionMenu({
         >
           <MapPin className="size-4 shrink-0 text-ondel" aria-hidden="true" />
           <span className="flex-1 truncate text-left">{label}</span>
-          <ChevronDown className="size-4 shrink-0 text-malam/50" aria-hidden="true" />
+          <ChevronDown className="size-4 shrink-0 text-malam/60" aria-hidden="true" />
         </span>
       )}
     >

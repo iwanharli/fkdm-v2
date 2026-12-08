@@ -158,7 +158,7 @@ function SplashScreen({
               onAnimationComplete={() => done && onFinished()}
             />
           </div>
-          <p className="mt-3 text-xs text-white/50">
+          <p className="mt-3 text-xs text-white/65">
             {info.staff ? "Menyiapkan panel petugas" : "Menyiapkan halaman Anda"}
           </p>
         </motion.div>

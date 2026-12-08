@@ -131,17 +131,17 @@ export function MemberDetailView() {
             </div>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tinta/65">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-4 text-tinta/45" aria-hidden="true" />
+                <MapPin className="size-4 text-tinta/60" aria-hidden="true" />
                 {m.regionPath.length
                   ? m.regionPath.map((r) => shortRegion(r.name)).join(" › ")
                   : "Tanpa wilayah"}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="size-4 text-tinta/45" aria-hidden="true" /> Bergabung{" "}
+                <CalendarDays className="size-4 text-tinta/60" aria-hidden="true" /> Bergabung{" "}
                 {day(m.joinedAt)}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <LogIn className="size-4 text-tinta/45" aria-hidden="true" />
+                <LogIn className="size-4 text-tinta/60" aria-hidden="true" />
                 {m.lastSignInAt
                   ? `Terakhir masuk ${ago(m.lastSignInAt)}`
                   : "Belum pernah masuk di v2"}
@@ -153,14 +153,14 @@ export function MemberDetailView() {
                 href={`mailto:${m.email}`}
                 className="inline-flex items-center gap-1.5 text-malam hover:text-ondel"
               >
-                <Mail className="size-4 text-tinta/45" aria-hidden="true" /> {m.email}
+                <Mail className="size-4 text-tinta/60" aria-hidden="true" /> {m.email}
               </a>
               {m.phone && (
                 <a
                   href={`tel:${m.phone}`}
                   className="inline-flex items-center gap-1.5 text-malam hover:text-ondel"
                 >
-                  <Phone className="size-4 text-tinta/45" aria-hidden="true" /> {m.phone}
+                  <Phone className="size-4 text-tinta/60" aria-hidden="true" /> {m.phone}
                 </a>
               )}
             </p>
@@ -171,7 +171,7 @@ export function MemberDetailView() {
               <p className="mt-1 inline-flex items-center gap-1.5 text-2xl font-extrabold text-malam tabular-nums">
                 {m.rank <= 3 && <Medal className="size-6 text-[#d4a017]" aria-hidden="true" />}#
                 {m.rank}
-                <span className="text-sm font-semibold text-tinta/50">
+                <span className="text-sm font-semibold text-tinta/60">
                   dari {nf.format(m.rankOf)}
                 </span>
               </p>
@@ -187,7 +187,7 @@ export function MemberDetailView() {
               <dd className={cn("text-2xl font-extrabold text-malam tabular-nums", t.tone)}>
                 {nf.format(t.value)}
               </dd>
-              <dd className="text-xs text-tinta/50">{t.note}</dd>
+              <dd className="text-xs text-tinta/60">{t.note}</dd>
             </div>
           ))}
         </dl>
@@ -255,7 +255,7 @@ export function MemberDetailView() {
                   </span>
                   {r.urgency === "high" && <UrgentBadge />}
                   <StatusBadge status={r.status} />
-                  <span className="w-28 shrink-0 text-right text-xs text-tinta/50">
+                  <span className="w-28 shrink-0 text-right text-xs text-tinta/60">
                     {ago(r.createdAt)}
                   </span>
                 </Link>

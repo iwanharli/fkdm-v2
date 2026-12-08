@@ -90,7 +90,7 @@ function ReporterPicker({
     <div>
       <div className="relative">
         <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/40"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/60"
           aria-hidden="true"
         />
         <input
@@ -105,7 +105,7 @@ function ReporterPicker({
       </div>
       <ul className="scroll-quiet mt-1.5 max-h-44 overflow-y-auto rounded-xl ring-1 ring-malam/[0.07]">
         {results.data?.length === 0 && (
-          <li className="px-3 py-2.5 text-xs text-tinta/50">Tidak ada pelapor yang cocok.</li>
+          <li className="px-3 py-2.5 text-xs text-tinta/60">Tidak ada pelapor yang cocok.</li>
         )}
         {results.data?.map((r) => (
           <li key={r.id}>
@@ -116,9 +116,9 @@ function ReporterPicker({
             >
               <span className="min-w-0">
                 <span className="block truncate font-semibold text-malam">{r.name}</span>
-                <span className="block font-mono text-[11px] text-tinta/50">{r.code}</span>
+                <span className="block font-mono text-xs text-tinta/60">{r.code}</span>
               </span>
-              <span className="shrink-0 text-xs text-tinta/50">{nf.format(r.reports)} laporan</span>
+              <span className="shrink-0 text-xs text-tinta/60">{nf.format(r.reports)} laporan</span>
             </button>
           </li>
         ))}
@@ -155,7 +155,7 @@ export function MoreFilters({
           {/* Icon only on narrower desktops so the filter bar stays one row; the button keeps its label. */}
           <span className="hidden min-[1600px]:inline">Filter lainnya</span>
           {active > 0 && (
-            <span className="flex size-5 items-center justify-center rounded-full bg-malam text-[11px] text-white">
+            <span className="flex size-5 items-center justify-center rounded-full bg-malam text-xs text-white">
               {active}
             </span>
           )}

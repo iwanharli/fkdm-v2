@@ -98,7 +98,7 @@ export function CategoryStep({
                     hasChildren && (
                       <ChevronRight
                         className={cn(
-                          "mt-1 size-5 shrink-0 text-tinta/30 transition",
+                          "mt-1 size-5 shrink-0 text-tinta/60 transition",
                           selected && "rotate-90 text-malam",
                         )}
                         aria-hidden="true"

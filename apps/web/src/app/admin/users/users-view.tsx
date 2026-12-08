@@ -73,7 +73,7 @@ function buildColumns(a: Actions) {
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
-              u.status === "active" ? "bg-emas/25 text-malam" : "bg-malam/[0.06] text-tinta/40",
+              u.status === "active" ? "bg-emas/25 text-malam" : "bg-malam/[0.06] text-tinta/60",
             )}
             aria-hidden="true"
           >
@@ -89,13 +89,13 @@ function buildColumns(a: Actions) {
                 />
               )}
               {u.id === a.meId && (
-                <span className="rounded-full bg-ondel/10 px-2 py-0.5 text-[10px] font-bold text-ondel uppercase">
+                <span className="rounded-full bg-ondel/10 px-2 py-0.5 text-xs font-bold text-ondel uppercase">
                   Anda
                 </span>
               )}
             </p>
             <p
-              className="max-w-60 truncate text-xs text-tinta/50"
+              className="max-w-60 truncate text-xs text-tinta/60"
               title={u.phone ? `${u.email} · ${u.phone}` : u.email}
             >
               <span className="font-mono">{u.code}</span> · {u.email}
@@ -137,7 +137,7 @@ function buildColumns(a: Actions) {
             {shortRegion(u.regionName)}
           </span>
         ) : (
-          <span className="whitespace-nowrap text-tinta/40">
+          <span className="whitespace-nowrap text-tinta/60">
             {u.role === "member" ? "-" : "Seluruh Jakarta"}
           </span>
         ),
@@ -158,7 +158,7 @@ function buildColumns(a: Actions) {
             {ago(v)}
           </span>
         ) : (
-          <span className="text-tinta/40">Belum pernah</span>
+          <span className="text-tinta/60">Belum pernah</span>
         );
       },
     }),
@@ -397,7 +397,7 @@ export function UsersView() {
         <label className="relative block flex-[2_1_18rem]">
           <span className="sr-only">Cari pengguna</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
             aria-hidden="true"
           />
           <input

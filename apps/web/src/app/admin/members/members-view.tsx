@@ -112,7 +112,7 @@ export function MembersView() {
             <p className="mt-1 text-2xl font-extrabold text-malam tabular-nums">
               {k.value === undefined ? "-" : nf.format(k.value)}
             </p>
-            <p className="text-xs text-tinta/50">{k.note}</p>
+            <p className="text-xs text-tinta/60">{k.note}</p>
           </div>
         ))}
       </div>
@@ -121,7 +121,7 @@ export function MembersView() {
         <label className="relative block flex-1">
           <span className="sr-only">Cari pelapor</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
             aria-hidden="true"
           />
           <input
@@ -141,7 +141,7 @@ export function MembersView() {
           <MembersSkeleton />
         )
       ) : !data.items.length ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/50 ring-1 ring-malam/[0.07]">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/60 ring-1 ring-malam/[0.07]">
           <UsersRound className="size-9" aria-hidden="true" />
           <p>Tidak ada pelapor yang cocok.</p>
         </div>
@@ -185,7 +185,7 @@ export function MembersView() {
                             #{m.rank}
                           </span>
                         ) : (
-                          <span className="text-tinta/40">-</span>
+                          <span className="text-tinta/60">-</span>
                         )}
                       </td>
                       <td className="py-3">
@@ -236,7 +236,7 @@ export function MembersView() {
                             </span>
                           </span>
                         ) : (
-                          <span className="text-tinta/40">-</span>
+                          <span className="text-tinta/60">-</span>
                         )}
                       </td>
                       <td className="py-3 pr-5 text-tinta/70">

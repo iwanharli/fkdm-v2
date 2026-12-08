@@ -83,7 +83,7 @@ export function MemberHome() {
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-tinta/60">
             <MapPinned className="size-4 text-ondel" aria-hidden="true" />
             {d.regionName ? shortRegion(d.regionName) : "Wilayah belum diatur"}
-            <span className="text-tinta/30">·</span>
+            <span className="text-tinta/60">·</span>
             {new Date().toLocaleDateString("id-ID", {
               weekday: "long",
               day: "numeric",
@@ -174,7 +174,7 @@ export function MemberHome() {
                       )}
                     </span>
                     <ArrowRight
-                      className="mt-5 size-4 shrink-0 text-tinta/30 transition group-hover:translate-x-0.5 group-hover:text-ondel"
+                      className="mt-5 size-4 shrink-0 text-tinta/60 transition group-hover:translate-x-0.5 group-hover:text-ondel"
                       aria-hidden="true"
                     />
                   </Link>
@@ -332,7 +332,7 @@ function Stat({
       <span className="mt-2 text-3xl font-extrabold tabular-nums text-malam">
         {nf.format(value)}
       </span>
-      <span className="mt-0.5 text-xs text-tinta/50">{note}</span>
+      <span className="mt-0.5 text-xs text-tinta/60">{note}</span>
     </button>
   );
 }
@@ -388,12 +388,12 @@ function MonthlyBars({ months }: { months: MemberDashboard["monthly"] }) {
               key={m.month}
               className="flex h-full flex-1 flex-col items-center justify-end gap-1"
             >
-              <span className="text-[11px] font-bold tabular-nums text-malam">{m.count || ""}</span>
+              <span className="text-xs font-bold tabular-nums text-malam">{m.count || ""}</span>
               <span
                 className={cn("w-full rounded-t-md", last ? "bg-emas" : "bg-malam/15")}
                 style={{ height: `${Math.max(4, (m.count / max) * 100)}%` }}
               />
-              <span className="text-[11px] text-tinta/50">
+              <span className="text-xs text-tinta/60">
                 {MONTHS[Number(m.month.slice(5, 7)) - 1]}
               </span>
             </div>

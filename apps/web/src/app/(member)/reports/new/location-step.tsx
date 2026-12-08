@@ -198,7 +198,7 @@ export function LocationStep() {
       <fieldset>
         <legend className="mb-3 flex items-center gap-2 text-sm font-bold text-malam">
           Wilayah
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-tinta/50">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-tinta/60">
             <Lock className="size-3" aria-hidden="true" /> terisi otomatis dari titik di peta
           </span>
         </legend>
@@ -263,7 +263,7 @@ function RegionField({
         className={`flex min-h-[50px] items-center gap-2 rounded-xl border px-4 text-[15px] ${
           value
             ? "border-kelapa/30 bg-kelapa/[0.06] font-semibold text-malam"
-            : "border-malam/10 bg-malam/[0.03] text-tinta/40"
+            : "border-malam/10 bg-malam/[0.03] text-tinta/60"
         }`}
       >
         {loading ? <Spinner className="size-4" /> : (value ?? "-")}

@@ -59,7 +59,7 @@ export function NotificationsTab() {
       <div className="space-y-4 p-5">
         <ul className="flex flex-wrap gap-2">
           {emails.length === 0 && (
-            <li className="text-sm text-tinta/50">Belum ada alamat tambahan.</li>
+            <li className="text-sm text-tinta/60">Belum ada alamat tambahan.</li>
           )}
           {emails.map((e) => (
             <li
@@ -70,7 +70,7 @@ export function NotificationsTab() {
               <button
                 type="button"
                 onClick={() => setEmails(emails.filter((x) => x !== e))}
-                className="rounded-full p-0.5 text-tinta/50 hover:bg-ondel/10 hover:text-ondel"
+                className="rounded-full p-0.5 text-tinta/60 hover:bg-ondel/10 hover:text-ondel"
                 aria-label={`Hapus ${e}`}
               >
                 <X className="size-3.5" aria-hidden="true" />

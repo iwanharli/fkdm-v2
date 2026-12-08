@@ -41,7 +41,7 @@ export function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
                   year: "numeric",
                 })}
               </span>
-              <span className="block text-xs text-tinta/50">
+              <span className="block text-xs text-tinta/60">
                 {r.createdAt.toLocaleTimeString("id-ID", {
                   hour: "2-digit",
                   minute: "2-digit",

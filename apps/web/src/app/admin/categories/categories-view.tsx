@@ -58,7 +58,7 @@ function buildColumns(a: Actions) {
           style={a.tree ? { paddingLeft: `${(c.level - 1) * 1.5}rem` } : undefined}
         >
           {a.tree && c.level > 1 && (
-            <CornerDownRight className="size-3.5 shrink-0 text-tinta/30" aria-hidden="true" />
+            <CornerDownRight className="size-3.5 shrink-0 text-tinta/60" aria-hidden="true" />
           )}
           <span
             className="size-3 shrink-0 rounded-full ring-1 ring-malam/10"
@@ -75,7 +75,7 @@ function buildColumns(a: Actions) {
               {c.name}
             </p>
             {!a.tree && c.level > 1 && (
-              <p className="truncate text-xs text-tinta/45">{c.path.slice(0, -1).join(" › ")}</p>
+              <p className="truncate text-xs text-tinta/60">{c.path.slice(0, -1).join(" › ")}</p>
             )}
           </div>
         </div>
@@ -130,7 +130,7 @@ function buildColumns(a: Actions) {
             <span className="size-2 rounded-full bg-kelapa" aria-hidden="true" /> Aktif
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-tinta/50">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-tinta/60">
             <span className="size-2 rounded-full bg-tinta/30" aria-hidden="true" /> Nonaktif
           </span>
         ),
@@ -288,7 +288,7 @@ export function CategoriesView() {
         <label className="relative block flex-[2_1_18rem]">
           <span className="sr-only">Cari kategori</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
             aria-hidden="true"
           />
           <input

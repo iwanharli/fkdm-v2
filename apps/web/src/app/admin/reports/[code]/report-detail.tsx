@@ -147,7 +147,7 @@ export function ReportDetailView() {
                 {r.code} <Copy className="size-3.5" aria-hidden="true" />
               </button>
               {r.legacyCode && (
-                <span className="font-mono text-xs text-tinta/45">v1: {r.legacyCode}</span>
+                <span className="font-mono text-xs text-tinta/60">v1: {r.legacyCode}</span>
               )}
             </div>
             <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-balance text-malam">
@@ -314,7 +314,7 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
   const dot = {
     done: "bg-malam text-white",
     current: "bg-emas text-malam ring-4 ring-emas/25",
-    todo: "bg-malam/[0.08] text-tinta/40",
+    todo: "bg-malam/[0.08] text-tinta/60",
     accepted: "bg-kelapa text-white",
     rejected: "bg-ondel text-white",
   };
@@ -348,7 +348,7 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
               )}
             </span>
             <span className="mt-1.5 text-xs font-bold text-malam">{step.label}</span>
-            <span className="text-[11px] text-tinta/50">{step.detail}</span>
+            <span className="text-xs text-tinta/60">{step.detail}</span>
           </li>
         ))}
       </ol>
@@ -358,7 +358,7 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
             {[decidedBy, decidedAt && dateTime(decidedAt)].filter(Boolean).join(" · ")}
           </p>
           <p className="mt-0.5 whitespace-pre-wrap text-tinta/85">
-            {lastDecision?.body ?? <span className="text-tinta/45">Tanpa catatan.</span>}
+            {lastDecision?.body ?? <span className="text-tinta/60">Tanpa catatan.</span>}
           </p>
         </div>
       )}
@@ -518,7 +518,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
             >
               <label htmlFor="review-note" className="block text-sm font-bold text-malam">
                 {decision === "rejected" ? "Alasan penolakan" : "Catatan tindak lanjut"}{" "}
-                <span className="font-normal text-tinta/50">
+                <span className="font-normal text-tinta/60">
                   {decision === "rejected" ? "wajib" : "opsional"}
                 </span>
               </label>
@@ -535,7 +535,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
                 }
                 className="min-h-24"
               />
-              <p className="text-xs text-tinta/50">Catatan ini terlihat oleh pelapor.</p>
+              <p className="text-xs text-tinta/60">Catatan ini terlihat oleh pelapor.</p>
               {error && (
                 <p role="alert" className="text-sm font-semibold text-ondel">
                   {error}

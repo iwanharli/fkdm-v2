@@ -57,7 +57,7 @@ export function Dialog({
               </h2>
               {description && <p className="mt-1 text-sm text-tinta/60">{description}</p>}
             </div>
-            <button type="button" onClick={onClose} className="rounded-full p-2 text-tinta/50 hover:bg-malam/5 hover:text-malam" aria-label="Tutup">
+            <button type="button" onClick={onClose} className="rounded-full p-2 text-tinta/60 hover:bg-malam/5 hover:text-malam" aria-label="Tutup">
               <X className="size-4" />
             </button>
           </div>

@@ -196,7 +196,7 @@ export function ExportDialog({
         <fieldset className="mt-5">
           <div className="mb-2 flex items-center justify-between">
             <legend className="text-sm font-bold text-malam">
-              Kolom <span className="font-normal text-tinta/50">({columns.size} dipilih)</span>
+              Kolom <span className="font-normal text-tinta/60">({columns.size} dipilih)</span>
             </legend>
             <span className="flex gap-3 text-xs font-semibold">
               <button
@@ -218,7 +218,7 @@ export function ExportDialog({
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
             {GROUPS.map((group) => (
               <div key={group}>
-                <p className="mb-1.5 text-[11px] font-bold tracking-wide text-tinta/45 uppercase">
+                <p className="mb-1.5 text-xs font-bold tracking-wide text-tinta/60 uppercase">
                   {group}
                 </p>
                 <ul className="space-y-1">
@@ -235,7 +235,7 @@ export function ExportDialog({
                           />
                           {c.label}
                           {"personal" in c && (
-                            <span className="rounded-full bg-ondel/10 px-1.5 text-[10px] font-bold text-ondel">
+                            <span className="rounded-full bg-ondel/10 px-1.5 text-xs font-bold text-ondel">
                               Data pribadi
                             </span>
                           )}

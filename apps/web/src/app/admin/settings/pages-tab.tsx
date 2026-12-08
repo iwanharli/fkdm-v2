@@ -56,7 +56,7 @@ export function PagesTab() {
                 <span className="flex items-center gap-2">
                   <span className="font-bold text-malam">{p.title}</span>
                   {!p.isPublished && (
-                    <span className="rounded-full bg-malam/[0.07] px-2 py-0.5 text-[11px] font-bold text-tinta/60">
+                    <span className="rounded-full bg-malam/[0.07] px-2 py-0.5 text-xs font-bold text-tinta/60">
                       Draf
                     </span>
                   )}
@@ -74,7 +74,7 @@ export function PagesTab() {
                 href={`/halaman/${p.slug}`}
                 target="_blank"
                 rel="noopener"
-                className="rounded-lg p-2 text-tinta/50 transition hover:bg-krem hover:text-malam"
+                className="rounded-lg p-2 text-tinta/60 transition hover:bg-krem hover:text-malam"
                 title="Lihat halaman"
                 aria-label={`Lihat ${p.title}`}
               >
@@ -83,7 +83,7 @@ export function PagesTab() {
               <button
                 type="button"
                 onClick={() => setEditing(p)}
-                className="rounded-lg p-2 text-tinta/50 transition hover:bg-krem hover:text-malam"
+                className="rounded-lg p-2 text-tinta/60 transition hover:bg-krem hover:text-malam"
                 title="Ubah"
                 aria-label={`Ubah ${p.title}`}
               >
@@ -92,7 +92,7 @@ export function PagesTab() {
               <button
                 type="button"
                 onClick={() => setRemoving(p)}
-                className="rounded-lg p-2 text-tinta/50 transition hover:bg-ondel/10 hover:text-ondel"
+                className="rounded-lg p-2 text-tinta/60 transition hover:bg-ondel/10 hover:text-ondel"
                 title="Hapus"
                 aria-label={`Hapus ${p.title}`}
               >

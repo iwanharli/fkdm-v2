@@ -89,7 +89,7 @@ export function ChangelogView() {
                       <button
                         type="button"
                         onClick={() => setEditing(r)}
-                        className="rounded-lg p-2 text-tinta/50 hover:bg-krem hover:text-malam"
+                        className="rounded-lg p-2 text-tinta/60 hover:bg-krem hover:text-malam"
                         aria-label={`Ubah versi ${r.version}`}
                       >
                         <Pencil className="size-4" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function ChangelogView() {
                       <button
                         type="button"
                         onClick={() => setRemoving(r)}
-                        className="rounded-lg p-2 text-tinta/50 hover:bg-ondel/10 hover:text-ondel"
+                        className="rounded-lg p-2 text-tinta/60 hover:bg-ondel/10 hover:text-ondel"
                         aria-label={`Hapus versi ${r.version}`}
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
@@ -290,7 +290,7 @@ function ReleaseEditor({
                 type="button"
                 disabled={form.items.length === 1}
                 onClick={() => setForm({ ...form, items: form.items.filter((_, j) => j !== i) })}
-                className="self-start rounded-lg p-2.5 text-tinta/50 hover:bg-ondel/10 hover:text-ondel disabled:opacity-30"
+                className="self-start rounded-lg p-2.5 text-tinta/60 hover:bg-ondel/10 hover:text-ondel disabled:opacity-30"
                 aria-label={`Hapus poin ${i + 1}`}
               >
                 <Trash2 className="size-4" aria-hidden="true" />

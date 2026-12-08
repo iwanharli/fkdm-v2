@@ -83,7 +83,7 @@ export function AssigneesCard({
                 <button
                   type="button"
                   onClick={() => setRemoving(a)}
-                  className="rounded-lg p-1.5 text-tinta/40 transition hover:bg-ondel/10 hover:text-ondel"
+                  className="rounded-lg p-1.5 text-tinta/60 transition hover:bg-ondel/10 hover:text-ondel"
                   aria-label={`Lepas tanda ${a.name}`}
                   title="Lepas tanda"
                 >
@@ -188,7 +188,7 @@ function PickDialog({
       <label className="relative block">
         <span className="sr-only">Cari pelapor</span>
         <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
           aria-hidden="true"
         />
         <input
@@ -248,7 +248,7 @@ function PickDialog({
                       </span>
                     </span>
                     {c.sameVillage && (
-                      <span className="shrink-0 rounded-full bg-kelapa/12 px-2 py-0.5 text-[11px] font-bold text-[#1d6b4c]">
+                      <span className="shrink-0 rounded-full bg-kelapa/12 px-2 py-0.5 text-xs font-bold text-[#1d6b4c]">
                         Sekelurahan
                       </span>
                     )}
@@ -302,7 +302,7 @@ export function CommentForm({ code }: { code: string }) {
             {apiErrorMessage(comment.error, "Komentar gagal dikirim.")}
           </p>
         ) : (
-          <p className="text-xs text-tinta/45">
+          <p className="text-xs text-tinta/60">
             Pembuat laporan, pelapor yang ditandai, dan petugas peninjau mendapat notifikasi.
           </p>
         )}

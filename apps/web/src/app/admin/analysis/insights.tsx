@@ -25,7 +25,7 @@ export function SourceBadge({ provider, dark = false }: { provider: string; dark
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-0.5 text-[11px] font-bold",
+        "rounded-full px-2 py-0.5 text-xs font-bold",
         dark
           ? ai
             ? "bg-emas text-malam"
@@ -172,7 +172,7 @@ export function KeywordsCard({ keywords }: { keywords: Analysis["keywords"] }) {
                     aria-hidden="true"
                   />
                   {k.phrase}
-                  <span className="text-[0.7em] font-normal text-tinta/45 tabular-nums">
+                  <span className="text-[0.7em] font-normal text-tinta/60 tabular-nums">
                     {k.count}
                   </span>
                 </Link>

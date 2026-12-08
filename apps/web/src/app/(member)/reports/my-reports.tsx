@@ -220,7 +220,7 @@ export function MyReports() {
         <label className="relative min-w-48 flex-1">
           <span className="sr-only">Cari laporan</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/40"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/60"
             aria-hidden="true"
           />
           <input
@@ -234,7 +234,7 @@ export function MyReports() {
         <label className="relative inline-flex shrink-0 items-center">
           <span className="sr-only">Urutkan</span>
           <ArrowDownUp
-            className="pointer-events-none absolute left-3 size-4 text-tinta/50"
+            className="pointer-events-none absolute left-3 size-4 text-tinta/60"
             aria-hidden="true"
           />
           <select
@@ -305,7 +305,7 @@ export function MyReports() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge status={r.status} />
                     {r.urgency === "high" && <UrgentBadge />}
-                    <span className="ml-auto text-xs text-tinta/45">{ago(r.createdAt)}</span>
+                    <span className="ml-auto text-xs text-tinta/60">{ago(r.createdAt)}</span>
                   </div>
                   <p className="mt-3 line-clamp-2 font-extrabold text-malam group-hover:text-ondel">
                     {r.title}
@@ -329,7 +329,7 @@ export function MyReports() {
               </li>
             ))}
           </ul>
-          <div ref={end} className="flex justify-center py-6 text-sm text-tinta/50">
+          <div ref={end} className="flex justify-center py-6 text-sm text-tinta/60">
             {isFetchingNextPage ? (
               <span className="inline-flex items-center gap-2">
                 <Spinner className="size-4" /> Memuat laporan berikutnya

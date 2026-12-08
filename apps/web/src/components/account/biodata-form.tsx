@@ -351,7 +351,7 @@ function BirthplacePicker({
               >
                 <span className="font-semibold text-malam">{o.name}</span>
                 <span
-                  className={`shrink-0 text-xs ${o.province === "Sesuai NIK" ? "rounded-full bg-emas/20 px-2 py-0.5 font-bold text-malam" : "text-tinta/50"}`}
+                  className={`shrink-0 text-xs ${o.province === "Sesuai NIK" ? "rounded-full bg-emas/20 px-2 py-0.5 font-bold text-malam" : "text-tinta/60"}`}
                 >
                   {o.province}
                 </span>
@@ -411,7 +411,7 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
       <p className="text-sm font-bold text-malam dark:text-white">{BIODATA_FIELDS.email}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-krem/60 px-4 py-3 ring-1 ring-malam/10">
         <span className="min-w-0 flex-1 truncate text-malam">
-          {email || <span className="text-tinta/50">Belum terhubung</span>}
+          {email || <span className="text-tinta/60">Belum terhubung</span>}
         </span>
         {verified && (
           <span className="inline-flex items-center gap-1 rounded-full bg-kelapa/15 px-2.5 py-1 text-xs font-bold text-[#1d6b4c]">

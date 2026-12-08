@@ -40,7 +40,7 @@ export function SummariesView() {
         )
       ) : !data.items.length ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white px-6 text-center ring-1 ring-malam/[0.07]">
-          <Bot className="size-9 text-tinta/40" aria-hidden="true" />
+          <Bot className="size-9 text-tinta/60" aria-hidden="true" />
           <p className="font-bold text-malam">Belum ada ringkasan</p>
           <p className="max-w-md text-sm text-tinta/55">
             Ringkasan dibuat setiap Senin pukul 06.00 WIB untuk pekan sebelumnya, untuk wilayah

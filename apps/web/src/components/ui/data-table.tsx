@@ -88,7 +88,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
           <tbody className={cn("divide-y divide-malam/[0.06] transition-opacity", loading && "opacity-50")}>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={table.getAllLeafColumns().length} className="px-5 py-16 text-center text-tinta/50">
+                <td colSpan={table.getAllLeafColumns().length} className="px-5 py-16 text-center text-tinta/60">
                   <Inbox className="mx-auto mb-2 size-8" aria-hidden="true" />
                   {empty}
                 </td>

@@ -112,7 +112,7 @@ function Change({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
-      className="flex h-5 items-center gap-1 truncate text-xs whitespace-nowrap text-tinta/50"
+      className="flex h-5 items-center gap-1 truncate text-xs whitespace-nowrap text-tinta/60"
     >
       {before === null ? (
         "Sepanjang waktu"

@@ -52,7 +52,7 @@ export function StatusBadge({ status, className }: { status: ReportStatus; class
 
 export function UrgentBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-ondel px-2 py-0.5 text-[11px] font-bold text-white">
+    <span className="inline-flex items-center gap-1 rounded-full bg-ondel px-2 py-0.5 text-xs font-bold text-white">
       <Siren className="size-3" aria-hidden="true" />
       Mendesak
     </span>

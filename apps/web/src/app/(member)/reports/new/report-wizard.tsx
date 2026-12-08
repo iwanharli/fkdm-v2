@@ -154,7 +154,7 @@ export function ReportWizard() {
                         ? "bg-kelapa text-white"
                         : current
                           ? "bg-malam text-emas"
-                          : "bg-malam/10 text-tinta/50",
+                          : "bg-malam/10 text-tinta/60",
                     )}
                   >
                     {done ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
@@ -162,7 +162,7 @@ export function ReportWizard() {
                   <span
                     className={cn(
                       "hidden text-sm font-bold sm:inline",
-                      current ? "text-malam" : "text-tinta/50",
+                      current ? "text-malam" : "text-tinta/60",
                       done && "group-hover:text-malam",
                     )}
                   >
@@ -327,8 +327,8 @@ export function ReportWizard() {
 function Summary({ label, value }: { label: string; value?: string }) {
   return (
     <div>
-      <dt className="text-xs text-white/50">{label}</dt>
-      <dd className={cn("mt-0.5 font-semibold break-words", !value && "text-white/30")}>
+      <dt className="text-xs text-white/65">{label}</dt>
+      <dd className={cn("mt-0.5 font-semibold break-words", !value && "text-white/65")}>
         {value || "-"}
       </dd>
     </div>

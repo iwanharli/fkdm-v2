@@ -36,7 +36,7 @@ function Region({ r }: { r: ReportListItem }) {
   return (
     <div className="flex items-start gap-2" title={r.regionName}>
       <MapPin
-        className="mt-0.5 hidden size-4 shrink-0 text-tinta/45 2xl:block"
+        className="mt-0.5 hidden size-4 shrink-0 text-tinta/60 2xl:block"
         aria-hidden="true"
       />
       <div className="min-w-0 leading-tight">
@@ -233,7 +233,7 @@ export function ReportTable({
                   className="flex max-w-full items-center gap-2 rounded-md text-left text-tinta/85 hover:text-ondel hover:underline"
                 >
                   <UserRound
-                    className="hidden size-4 shrink-0 text-tinta/45 2xl:block"
+                    className="hidden size-4 shrink-0 text-tinta/60 2xl:block"
                     aria-hidden="true"
                   />
                   <span className="truncate">{r.reporterName}</span>
@@ -248,14 +248,14 @@ export function ReportTable({
                     <Zap className="size-3.5" aria-hidden="true" /> Mendesak
                   </span>
                 ) : (
-                  <span className="inline-flex w-16 justify-center rounded-full bg-malam/[0.06] py-1 text-xs text-tinta/50">
+                  <span className="inline-flex w-16 justify-center rounded-full bg-malam/[0.06] py-1 text-xs text-tinta/60">
                     <span className="sr-only">Biasa</span>–
                   </span>
                 )}
               </td>
               <td className="px-3 py-3 whitespace-nowrap">
                 <span className="flex items-center gap-2">
-                  <CalendarDays className="size-4 shrink-0 text-tinta/45" aria-hidden="true" />
+                  <CalendarDays className="size-4 shrink-0 text-tinta/60" aria-hidden="true" />
                   <span className="leading-tight">
                     <span className="block text-tinta/85">
                       {r.createdAt.toLocaleDateString("id-ID", {
@@ -264,7 +264,7 @@ export function ReportTable({
                         year: "numeric",
                       })}
                     </span>
-                    <span className="block text-xs text-tinta/50">
+                    <span className="block text-xs text-tinta/60">
                       {r.createdAt.toLocaleTimeString("id-ID", {
                         hour: "2-digit",
                         minute: "2-digit",
