@@ -160,6 +160,8 @@ export const reportFields = z.object({
         .mime([...ATTACHMENT_TYPES], "Hanya foto (JPG, PNG, WebP) atau PDF"),
     )
     .max(ATTACHMENT_MAX_FILES, `Maksimal ${ATTACHMENT_MAX_FILES} lampiran`),
+  /** Same key on a resend: the server returns the report it already saved instead of a copy. */
+  submissionKey: z.uuid().optional(),
 });
 
 type LocationFields = Pick<z.infer<typeof reportFields>, "location" | "reporterLocation">;

@@ -42,6 +42,8 @@ export function clearStored() {
       if (key.startsWith(PREFIX)) window.localStorage.removeItem(key);
     for (const key of Object.keys(window.sessionStorage))
       if (key.startsWith(PREFIX)) window.sessionStorage.removeItem(key);
+    // Photos of unsent reports (see draft-files.ts).
+    window.indexedDB?.deleteDatabase("fkdm-drafts");
   } catch {}
 }
 

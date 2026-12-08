@@ -8,6 +8,7 @@ import {
   real,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { generateReportCode } from "../report-code.ts";
@@ -47,6 +48,8 @@ export const reports = pgTable(
     stakeholder: text(),
     status: reportStatus().notNull().default("submitted"),
     urgency: reportUrgency().notNull().default("normal"),
+    // Chosen by the form once per draft: a resend after a lost response returns the same report.
+    submissionKey: uuid(),
     reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),
     reviewedAt: timestamp({ withTimezone: true }),
     search: tsvector().generatedAlwaysAs(
@@ -65,6 +68,7 @@ export const reports = pgTable(
     index().on(t.reporterId),
     index().using("gist", t.location),
     index().using("gin", t.search),
+    uniqueIndex().on(t.reporterId, t.submissionKey),
   ],
 );
 

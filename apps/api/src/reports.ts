@@ -481,6 +481,23 @@ export async function createReport(
   input: CreateInput,
   reporterId: string,
 ): Promise<{ code: string }> {
+  const sameSubmission = async () => {
+    if (!input.submissionKey) return null;
+    const [r] = await db
+      .select({ code: schema.reports.code })
+      .from(schema.reports)
+      .where(
+        and(
+          eq(schema.reports.reporterId, reporterId),
+          eq(schema.reports.submissionKey, input.submissionKey),
+        ),
+      );
+    return r ?? null;
+  };
+  // A resend of a report that was saved but whose answer never arrived.
+  const earlier = await sameSubmission();
+  if (earlier) return earlier;
+
   const [category] = await db
     .select({ id: schema.categories.id })
     .from(schema.categories)
@@ -552,6 +569,7 @@ export async function createReport(
           suggestedAction: input.suggestedAction || null,
           stakeholder: input.stakeholder || null,
           urgency: input.urgency,
+          submissionKey: input.submissionKey ?? null,
         })
         .returning({ id: schema.reports.id, code: schema.reports.code });
       if (!report) throw new Error("Report was not saved");
@@ -590,6 +608,9 @@ export async function createReport(
   } catch (error) {
     // The rows were rolled back; remove the files that were already written.
     await removeFiles(written);
+    // Two copies sent at once: the unique key let one through, answer with that one.
+    const winner = await sameSubmission();
+    if (winner) return winner;
     throw error;
   }
 }

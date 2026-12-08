@@ -1,0 +1,2 @@
+ALTER TABLE "reports" ADD COLUMN "submission_key" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "reports_reporter_id_submission_key_index" ON "reports" USING btree ("reporter_id","submission_key");
