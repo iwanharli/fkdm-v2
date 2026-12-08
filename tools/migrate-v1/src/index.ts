@@ -201,7 +201,7 @@ try {
       if (!valid) warn(`user ${p.user_code}: NIK "${nik}" is not 16 digits`);
       const values = {
         nik,
-        birthplace: blankToNull(p.birthplace),
+        birthplace: cleanName(p.birthplace),
         birthdate: p.birthdate,
         gender: mapGender(p.gender),
       };

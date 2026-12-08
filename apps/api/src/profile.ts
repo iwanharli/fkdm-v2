@@ -15,7 +15,7 @@ export async function getProfile(userId: string): Promise<Profile> {
       u.created_at as "createdAt",
       (select string_agg(r.name, ' › ' order by length(r.code))
          from ${schema.regions} r
-         where u.region_code is not null and length(r.code) > 2
+         where u.region_code is not null and (length(r.code) > 2 or u.region_code = r.code)
            and u.region_code like r.code || '%') as "regionName"
     from ${schema.users} u where u.id = ${userId}
   `);

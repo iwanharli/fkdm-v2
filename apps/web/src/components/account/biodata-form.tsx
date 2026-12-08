@@ -1,6 +1,6 @@
 "use client";
 
-import { BIODATA_FIELDS, biodataInput } from "@fkdm/shared";
+import { BIODATA_FIELDS, BIRTHDATE_MAX, BIRTHDATE_MIN, biodataInput, tidyName } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, IdCard } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
@@ -110,6 +110,7 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 placeholder="Masukkan nama lengkap sesuai KTP"
                 value={form.name}
                 onChange={(e) => set("name", e.target.value)}
+                onBlur={() => set("name", tidyName(form.name) ?? "")}
                 maxLength={120}
                 autoComplete="name"
                 aria-invalid={!!errors.name || undefined}
@@ -118,10 +119,11 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
             <Field label={BIODATA_FIELDS.nik} htmlFor="bd-nik" error={errors.nik}>
               <Input
                 id="bd-nik"
-                placeholder="Masukkan 16 digit NIK sesuai KTP"
+                placeholder="Masukkan 16 digit NIK"
                 inputMode="numeric"
                 value={form.nik}
-                onChange={(e) => set("nik", e.target.value.replace(/[^\d ]/g, "").slice(0, 19))}
+                maxLength={16}
+                onChange={(e) => set("nik", e.target.value.replace(/\D/g, "").slice(0, 16))}
                 className="font-mono tracking-wider"
                 aria-invalid={!!errors.nik || undefined}
               />
@@ -149,7 +151,8 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 inputMode="tel"
                 placeholder="Contoh: 0812 3456 7890"
                 value={form.phone}
-                onChange={(e) => set("phone", e.target.value)}
+                maxLength={20}
+                onChange={(e) => set("phone", e.target.value.replace(/[^\d +-]/g, ""))}
                 autoComplete="tel"
                 aria-invalid={!!errors.phone || undefined}
               />
@@ -160,15 +163,23 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 placeholder="Contoh: Jakarta"
                 value={form.birthplace}
                 onChange={(e) => set("birthplace", e.target.value)}
+                onBlur={() => set("birthplace", tidyName(form.birthplace) ?? "")}
                 maxLength={100}
                 aria-invalid={!!errors.birthplace || undefined}
               />
             </Field>
-            <Field label={BIODATA_FIELDS.birthdate} htmlFor="bd-date" error={errors.birthdate}>
+            <Field
+              label={BIODATA_FIELDS.birthdate}
+              htmlFor="bd-date"
+              error={errors.birthdate}
+              hint="Usia minimal 17 tahun; harus sesuai dengan NIK."
+            >
               <Input
                 id="bd-date"
                 type="date"
                 value={form.birthdate}
+                min={BIRTHDATE_MIN()}
+                max={BIRTHDATE_MAX()}
                 onChange={(e) => set("birthdate", e.target.value)}
                 aria-invalid={!!errors.birthdate || undefined}
               />

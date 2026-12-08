@@ -1,11 +1,13 @@
 import { expect, test } from "vitest";
 import {
+  BIRTHDATE_MAX,
   biodataInput,
   isPlaceholderEmail,
   isValidNik,
   missingBiodata,
   normalizePhone,
   placeholderEmail,
+  tidyName,
 } from "./biodata.ts";
 
 test("placeholder email counts as no email", () => {
@@ -64,4 +66,54 @@ test("form input is normalised and checked", () => {
     birthdate: new Date().toISOString().slice(0, 10),
   });
   expect(young.success).toBe(false);
+});
+
+const issues = (over: Partial<typeof full>) => {
+  const r = biodataInput.safeParse({ ...full, ...over });
+  return r.success ? {} : Object.fromEntries(r.error.issues.map((i) => [i.path[0], i.message]));
+};
+
+test("names and birthplaces are tidied and checked", () => {
+  const r = biodataInput.safeParse({
+    ...full,
+    name: "  BUDI   SANTOSO ",
+    birthplace: "jakarta selatan",
+  });
+  expect(r.success && [r.data.name, r.data.birthplace]).toEqual([
+    "Budi Santoso",
+    "Jakarta Selatan",
+  ]);
+  expect(tidyName("Muhammad Aspar A.Md. Par.")).toBe("Muhammad Aspar A.Md. Par.");
+  expect(tidyName("siti nur-aini")).toBe("Siti Nur-Aini");
+  expect(issues({ name: "Budi123" }).name).toMatch(/hanya boleh/);
+  expect(issues({ name: "@@" }).name).toBeDefined();
+  expect(issues({ birthplace: "Jakarta 1" }).birthplace).toMatch(/huruf/);
+});
+
+test("email typos and the NIK's birth date and sex are caught", () => {
+  expect(issues({ email: "budi@gmial.com" }).email).toMatch(/gmail\.com/);
+  expect(issues({ birthdate: "1991-06-15" }).birthdate).toMatch(/NIK/);
+  expect(issues({ gender: "female" }).gender).toMatch(/NIK/);
+  // Women: day + 40 in the NIK.
+  expect(issues({ nik: "3174025506900001", gender: "female" })).toEqual({});
+});
+
+test("minimum age is 17", () => {
+  expect(issues({ birthdate: BIRTHDATE_MAX() })).not.toHaveProperty(
+    "birthdate",
+    "Usia minimal 17 tahun",
+  );
+  const younger = new Date();
+  younger.setFullYear(younger.getFullYear() - 16);
+  expect(issues({ birthdate: younger.toISOString().slice(0, 10) }).birthdate).toBe(
+    "Usia minimal 17 tahun",
+  );
+});
+
+test("stored data that breaks the format rules counts as incomplete", () => {
+  expect(missingBiodata({ ...full, name: "Member 001 Jakarta Pusat" })).toEqual(["Nama lengkap"]);
+  expect(missingBiodata({ ...full, email: "budi@gemail.com" })).toEqual(["Email"]);
+  expect(missingBiodata({ ...full, birthdate: new Date().toISOString().slice(0, 10) })).toEqual([
+    "Tanggal lahir",
+  ]);
 });

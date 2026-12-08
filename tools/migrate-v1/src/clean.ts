@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+
 // Data clean-up rules applied to v1 values before they enter v2. Pure functions: the audit
 // (src/audit.ts) reports what they change, the migration (src/index.ts) applies them.
 
@@ -10,7 +11,13 @@ const accountRules: { test?: string[]; merge?: Record<string, string> } = (() =>
 })();
 
 // Shared with the API so a migrated account is judged by the same rules as a new one.
-export { NO_EMAIL_DOMAIN, normalizePhone, placeholderEmail } from "@fkdm/shared";
+export {
+  NO_EMAIL_DOMAIN,
+  normalizePhone,
+  placeholderEmail,
+  /** Person names: "BUDI  SANTOSO" -> "Budi Santoso"; mixed case is kept. */
+  tidyName as cleanName,
+} from "@fkdm/shared";
 
 const ZERO_WIDTH = /[​-‍﻿]/g;
 // Control characters except tab and newline.
@@ -35,24 +42,6 @@ export function cleanText(v: string | null | undefined): string | null {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return t && t !== "-" ? t : null;
-}
-
-const capitalise = (w: string) => (w ? w[0]?.toUpperCase() + w.slice(1).toLowerCase() : w);
-
-/** Names typed in all capitals or all lower case become "Title Case"; mixed case is kept. */
-export function cleanName(v: string | null | undefined): string | null {
-  const t = cleanLine(v);
-  if (!t) return null;
-  if (t !== t.toUpperCase() && t !== t.toLowerCase()) return t;
-  return t
-    .split(" ")
-    .map((w) =>
-      w
-        .split(/([-'.])/)
-        .map(capitalise)
-        .join(""),
-    )
-    .join(" ");
 }
 
 /** Titles: single spaces, first letter capital; all-capital titles become sentence case. */
@@ -169,9 +158,7 @@ export function isTestReport(title: string | null, description: string | null): 
  * account they use now. Reports, timeline, notifications and tags move to the new account; the
  * old one is kept for the audit trail, marked deleted and suspended.
  */
-export const MERGE_ACCOUNTS = new Map<string, string>(
-  Object.entries(accountRules.merge ?? {}),
-);
+export const MERGE_ACCOUNTS = new Map<string, string>(Object.entries(accountRules.merge ?? {}));
 
 /** Kept in v2 for the audit trail only: test accounts and merged duplicates. */
 export const isRetiredAccount = (code: string) =>
