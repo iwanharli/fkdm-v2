@@ -151,7 +151,14 @@ export function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
+export function Attachments({
+  items,
+  featured = false,
+}: {
+  items: ReportDetail["attachments"];
+  /** Gallery style: the first photo shown large (pelapor report page). */
+  featured?: boolean;
+}) {
   const images = items.filter((a) => a.mimeType.startsWith("image/"));
   const [open, setOpen] = useState<number | null>(null);
 
@@ -176,8 +183,9 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
         {items.map((a) => {
           const url = API_URL + a.url;
           const imageIndex = images.indexOf(a);
+          const big = featured && imageIndex === 0 && items.length > 2;
           return (
-            <li key={a.id}>
+            <li key={a.id} className={big ? "col-span-2 row-span-2" : undefined}>
               {imageIndex >= 0 ? (
                 <button
                   type="button"

@@ -4,28 +4,38 @@ import type { ReportDetail } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Building2,
+  CalendarClock,
   CircleCheck,
   CircleX,
+  ClipboardList,
   Clock,
   FileText,
   History,
+  Lightbulb,
+  type LucideIcon,
+  MapPin,
   Paperclip,
-  Tags,
+  Send,
+  UserRound,
   UserRoundCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMe } from "@/components/member-shell";
+import { FALLBACK_COLOR } from "@/components/report/category-icon";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
-import { Attachments, Info, LocationCard, Timeline } from "@/components/report/parts";
+import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
 import { ReportPdfButton } from "@/components/report/pdf-button";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { MemberReportDetailSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
+import { API_URL } from "@/lib/auth";
 import { errorKind } from "@/lib/errors";
-import { dateTime } from "@/lib/format";
+import { dateTime, shortRegion } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export function MyReportDetail() {
   const me = useMe();
@@ -56,34 +66,74 @@ export function MyReportDetail() {
 
   const r = report.data;
   const own = r.reporter.code === me.code;
+  const color = r.categoryPath.at(-1)?.color ?? r.categoryPath[0]?.color ?? FALLBACK_COLOR;
+  const cover = r.attachments.find((a) => a.mimeType.startsWith("image/"));
+  const category = r.categoryPath.at(-1);
+  const place = r.regionPath
+    .slice(1)
+    .map((g) => shortRegion(g.name))
+    .reverse()
+    .join(", ");
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/reports"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-tinta/60 hover:text-malam"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" /> {own ? "Laporan saya" : "Laporan"}
-        </Link>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <StatusBadge status={r.status} />
-          {r.urgency === "high" && <UrgentBadge />}
-          <span className="font-mono text-sm text-tinta/60">{r.code}</span>
-          <span className="ml-auto">
+      <Link
+        href="/reports"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-tinta/60 hover:text-malam"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" /> {own ? "Laporan saya" : "Laporan"}
+      </Link>
+
+      {/* Hero: the first photo (or the category colour) behind the title and key facts. */}
+      <section className="relative isolate overflow-hidden rounded-3xl bg-malam text-white">
+        {cover ? (
+          // biome-ignore lint/performance/noImgElement: private, cookie-authenticated file from the API
+          <img
+            src={API_URL + cover.url}
+            alt=""
+            className="absolute inset-0 -z-20 size-full object-cover"
+          />
+        ) : (
+          <div
+            className="absolute inset-0 -z-20"
+            style={{
+              background: `radial-gradient(circle at 85% 20%, ${color}66, transparent 55%)`,
+            }}
+          />
+        )}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-malam via-malam/80 to-malam/10" />
+        <div className="px-6 pt-16 pb-6 sm:px-8 sm:pt-32">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-white p-0.5">
+              <StatusBadge status={r.status} />
+            </span>
+            {r.urgency === "high" && <UrgentBadge />}
+            {category && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur">
+                <span className="size-2 rounded-full" style={{ background: color }} />
+                {category.name}
+              </span>
+            )}
+            <span className="font-mono text-xs text-white/70">{r.code}</span>
+          </div>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+            <h1 className="max-w-4xl text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-3xl">
+              {r.title}
+            </h1>
             <ReportPdfButton
               code={r.code}
-              className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-malam ring-1 ring-malam/15 transition hover:ring-malam/40"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-malam transition hover:bg-emas"
             />
-          </span>
+          </div>
+          <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
+            <Meta icon={CalendarClock} label="Kejadian" value={dateTime(r.occurredAt)} />
+            <Meta icon={Send} label="Dikirim" value={dateTime(r.createdAt)} />
+            {place && <Meta icon={MapPin} label="Lokasi" value={place} />}
+            {!own && <Meta icon={UserRound} label="Pelapor" value={r.reporter.name} />}
+          </dl>
         </div>
-        <h1 className="mt-2 max-w-4xl text-2xl font-extrabold tracking-tight text-balance text-malam sm:text-3xl">
-          {r.title}
-        </h1>
-        <p className="mt-2 text-sm text-tinta/60">
-          Kejadian {dateTime(r.occurredAt)} · Dikirim {dateTime(r.createdAt)}
-          {!own && ` · Pelapor ${r.reporter.name}`}
-        </p>
-      </div>
+      </section>
+
+      <Steps report={r} />
 
       {r.isAssignee && (
         <section className="flex items-center gap-3 rounded-3xl bg-malam px-5 py-4 text-white sm:px-6">
@@ -104,14 +154,18 @@ export function MyReportDetail() {
           <Card title="Uraian kejadian" icon={FileText}>
             <p className="leading-relaxed whitespace-pre-wrap text-tinta/85">{r.description}</p>
             {(r.suggestedAction || r.stakeholder) && (
-              <dl className="mt-6 grid gap-4 border-t border-malam/[0.07] pt-5 sm:grid-cols-2">
-                {r.suggestedAction && <Info label="Usulan penanganan" value={r.suggestedAction} />}
-                {r.stakeholder && <Info label="Pihak terkait" value={r.stakeholder} />}
+              <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+                {r.suggestedAction && (
+                  <Note icon={Lightbulb} label="Usulan penanganan" value={r.suggestedAction} />
+                )}
+                {r.stakeholder && (
+                  <Note icon={Building2} label="Pihak terkait" value={r.stakeholder} />
+                )}
               </dl>
             )}
           </Card>
           <Card title={`Lampiran (${r.attachments.length})`} icon={Paperclip}>
-            <Attachments items={r.attachments} />
+            <Attachments items={r.attachments} featured />
           </Card>
           <Card title="Riwayat" icon={History}>
             <Timeline events={r.events} />
@@ -119,14 +173,31 @@ export function MyReportDetail() {
           </Card>
         </div>
         <aside className="space-y-6">
-          <AssigneesCard report={r} />
           <LocationCard report={r} />
-          <Card title="Kategori" icon={Tags}>
-            <p className="text-sm text-malam">
-              {r.categoryPath.length
-                ? r.categoryPath.map((c) => c.name).join(" › ")
-                : "Tanpa kategori"}
-            </p>
+          <AssigneesCard report={r} />
+          <Card title="Ringkasan" icon={ClipboardList}>
+            <dl className="space-y-3 text-sm">
+              <Fact label="Kode laporan" value={<span className="font-mono">{r.code}</span>} />
+              <Fact
+                label="Kategori"
+                value={
+                  r.categoryPath.length
+                    ? r.categoryPath.map((c) => c.name).join(" › ")
+                    : "Tanpa kategori"
+                }
+              />
+              {r.customCategory && (
+                <Fact label="Kategori (tulisan pelapor)" value={r.customCategory} />
+              )}
+              <Fact
+                label="Wilayah"
+                value={r.regionPath.map((g) => shortRegion(g.name)).join(" › ") || "-"}
+              />
+              <Fact label="Prioritas" value={r.urgency === "high" ? "Mendesak" : "Biasa"} />
+              {r.legacyCode && (
+                <Fact label="Kode v1" value={<span className="font-mono">{r.legacyCode}</span>} />
+              )}
+            </dl>
           </Card>
         </aside>
       </div>
@@ -174,5 +245,108 @@ function Outcome({ report }: { report: ReportDetail }) {
         )}
       </div>
     </section>
+  );
+}
+
+function Meta({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  return (
+    <div className="inline-flex items-center gap-1.5">
+      <Icon className="size-4 text-emas" aria-hidden="true" />
+      <dt className="sr-only">{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+function Note({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  return (
+    <div className="flex gap-3 rounded-2xl bg-[#eef1f7] p-4">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-malam shadow-sm">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs font-bold text-tinta/60">{label}</dt>
+        <dd className="mt-0.5 text-sm leading-relaxed text-malam">{value}</dd>
+      </div>
+    </div>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-malam/[0.06] pb-3 last:border-0 last:pb-0">
+      <dt className="shrink-0 text-tinta/60">{label}</dt>
+      <dd className="text-right font-semibold text-malam">{value}</dd>
+    </div>
+  );
+}
+
+/** The report's way through review, with dates: Masuk, Ditinjau, Keputusan. */
+function Steps({ report }: { report: ReportDetail }) {
+  const decided = report.status !== "submitted";
+  const reviewedAt = report.reviewer?.reviewedAt ?? null;
+  const steps = [
+    { label: "Laporan masuk", short: "Masuk", at: report.createdAt, done: true },
+    {
+      label: decided ? "Ditinjau petugas" : "Sedang ditinjau",
+      short: "Ditinjau",
+      at: decided ? reviewedAt : null,
+      done: true,
+      current: !decided,
+    },
+    {
+      label:
+        report.status === "accepted"
+          ? "Diterima"
+          : report.status === "rejected"
+            ? "Ditolak"
+            : "Keputusan",
+      short:
+        report.status === "accepted"
+          ? "Diterima"
+          : report.status === "rejected"
+            ? "Ditolak"
+            : "Keputusan",
+      at: decided ? reviewedAt : null,
+      done: decided,
+    },
+  ];
+  const tone =
+    report.status === "rejected"
+      ? "bg-ondel"
+      : report.status === "accepted"
+        ? "bg-kelapa"
+        : "bg-emas";
+  return (
+    <ol className="grid grid-cols-3 gap-2 rounded-2xl bg-white p-4 ring-1 ring-malam/[0.07] sm:gap-4 sm:p-5">
+      {steps.map((s, i) => (
+        <li key={s.label} className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
+                s.done ? `${tone} text-white` : "bg-malam/10 text-tinta/60",
+                s.current && "animate-pulse",
+              )}
+            >
+              {i + 1}
+            </span>
+            <span className={cn("h-1 flex-1 rounded-full", s.done ? tone : "bg-malam/10")} />
+          </div>
+          <p
+            className={cn(
+              "mt-2 truncate text-sm font-bold",
+              s.done ? "text-malam" : "text-tinta/60",
+            )}
+          >
+            <span className="sm:hidden">{s.short}</span>
+            <span className="hidden sm:inline">{s.label}</span>
+          </p>
+          <p className="truncate text-xs text-tinta/60">
+            {s.at ? dateTime(s.at) : s.current ? "Menunggu petugas" : "-"}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }
