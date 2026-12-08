@@ -63,12 +63,13 @@ export function PeriodMenu({
   return (
     <Popover
       label="Pilih periode"
+      wide
       className="w-[17rem] py-1.5"
       button={(open) => (
         <span
           className={cn(
             // Fixed width that fits the longest range ("12 Des 2025 – 7 Des 2026"), so it never jumps.
-            "flex w-[17rem] items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25",
+            "flex w-full items-center gap-2 rounded-xl sm:w-[17rem] bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25",
             open && "ring-malam/30",
           )}
         >

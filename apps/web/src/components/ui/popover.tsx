@@ -10,12 +10,15 @@ export function Popover({
   children,
   align = "end",
   className,
+  wide = false,
 }: {
   button: (open: boolean) => ReactNode;
   label: string;
   children: (close: () => void) => ReactNode;
   align?: "start" | "end";
   className?: string;
+  /** Stretch the button to its container (e.g. full-width filters on phones). */
+  wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -34,14 +37,14 @@ export function Popover({
   }, [open]);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={cn("relative", wide && "w-full")}>
       <button
         type="button"
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((o) => !o)}
-        className="block rounded-full"
+        className={cn("block rounded-full", wide && "w-full")}
       >
         {button(open)}
       </button>

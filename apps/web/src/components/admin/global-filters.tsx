@@ -6,7 +6,7 @@ import { effectiveRegion, staffRegionScope } from "@/lib/region";
 import { readStored, writeStored } from "@/lib/stored-state";
 import { useStaff } from "./admin-shell";
 import { PeriodMenu } from "./header-controls";
-import { RegionSelects } from "./region-selects";
+import { RegionMenu } from "./region-selects";
 
 /**
  * The region and period chosen in the top bar. They apply to every report page (dashboard,
@@ -77,14 +77,14 @@ export function useGlobalFilters(): GlobalFilters {
 export function GlobalFilters() {
   const f = useGlobalFilters();
   return (
-    <>
-      <RegionSelects value={f.region} onChange={f.setRegion} />
+    <div className="grid w-full gap-2 sm:flex sm:w-auto sm:gap-2.5">
+      <RegionMenu value={f.region} onChange={f.setRegion} />
       <PeriodMenu
         value={f.days}
         onChange={f.setPeriod}
         range={{ from: f.from, to: f.to }}
         onRangeChange={f.setRange}
       />
-    </>
+    </div>
   );
 }

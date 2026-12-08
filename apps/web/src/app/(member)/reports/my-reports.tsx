@@ -89,12 +89,6 @@ export function MyReports() {
             {view.title}
           </h1>
         </div>
-        <Link
-          href="/reports/new"
-          className="hidden items-center gap-2 rounded-full bg-malam px-5 py-3 text-sm font-bold text-white transition hover:bg-malam-2 sm:inline-flex"
-        >
-          <FilePlus2 className="size-4" aria-hidden="true" /> Buat laporan
-        </Link>
       </div>
 
       <div

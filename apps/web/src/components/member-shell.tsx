@@ -2,7 +2,7 @@
 
 import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, FileText, LogOut, MessagesSquare, Plus, UserRound } from "lucide-react";
+import { Bell, ChevronDown, FileText, LogOut, MessagesSquare, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
@@ -12,9 +12,11 @@ import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { MemberShellSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
+import { Popover } from "@/components/ui/popover";
 import { orpc } from "@/lib/api";
 import { staffPathFor } from "@/lib/auth";
 import { errorKind } from "@/lib/errors";
+import { initials } from "@/lib/format";
 import { rememberNext } from "@/lib/stored-state";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
@@ -32,7 +34,6 @@ const LINKS = [
   { href: "/reports", label: "Laporan", icon: FileText },
   { href: "/chat", label: "Chat", icon: MessagesSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
-  { href: "/profile", label: "Profil", icon: UserRound },
 ] as const;
 
 const isActive = (pathname: string, href: string) =>
@@ -95,7 +96,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
             <Link href="/reports" className="flex items-center gap-3">
               <FkdmLogo preload className="h-10" />
-              <span className="hidden text-lg font-extrabold sm:inline">
+              <span className="text-lg font-extrabold">
                 FKDM <span className="text-emas">Jakarta</span>
               </span>
             </Link>
@@ -107,44 +108,84 @@ export function MemberShell({ children }: { children: ReactNode }) {
                   href={l.href}
                   aria-current={isActive(pathname, l.href) ? "page" : undefined}
                   className={cn(
-                    "relative rounded-full px-4 py-2 text-sm font-semibold transition",
+                    "relative inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition",
                     isActive(pathname, l.href)
                       ? "bg-white/10 text-white"
                       : "text-white/70 hover:text-white",
                   )}
                 >
+                  <l.icon
+                    className={cn(
+                      "size-4",
+                      isActive(pathname, l.href) ? "text-emas" : "opacity-70",
+                    )}
+                    aria-hidden="true"
+                  />
                   {l.label}
-                  {l.href === "/notifications" && badge > 0 && (
-                    <Badge n={badge} className="ml-1.5" />
-                  )}
-                  {l.href === "/chat" && chatBadge > 0 && (
-                    <Badge n={chatBadge} label="pesan" className="ml-1.5" />
-                  )}
+                  {l.href === "/notifications" && badge > 0 && <Badge n={badge} />}
+                  {l.href === "/chat" && chatBadge > 0 && <Badge n={chatBadge} label="pesan" />}
                 </Link>
               ))}
             </nav>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-3">
               <Link
                 href="/reports/new"
                 className="hidden items-center gap-1.5 rounded-full bg-emas px-4 py-2 text-sm font-bold text-malam transition hover:bg-emas-2 md:inline-flex"
               >
-                <Plus className="size-4" aria-hidden="true" /> Lapor
+                <Plus className="size-4" aria-hidden="true" /> Buat laporan
               </Link>
-              <div className="text-right leading-tight">
-                <p className="max-w-36 truncate text-sm font-bold sm:max-w-none">{user.name}</p>
-                <p className="text-xs text-white/60">{user.code}</p>
-              </div>
-              <button
-                type="button"
-                onClick={signOut}
-                disabled={leaving}
-                className="rounded-full border border-white/20 p-2.5 text-white/80 transition hover:border-white/50 hover:text-white"
-                aria-label="Keluar"
-                title="Keluar"
+              <Popover
+                label="Akun"
+                className="w-64"
+                button={(open) => (
+                  <span
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-full p-1 transition hover:bg-white/10 lg:pr-3",
+                      open && "bg-white/10",
+                    )}
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-full bg-emas text-sm font-extrabold text-malam">
+                      {initials(user.name)}
+                    </span>
+                    <span className="hidden max-w-40 truncate text-sm font-bold lg:block">
+                      {user.name}
+                    </span>
+                    <ChevronDown
+                      className="hidden size-4 text-white/60 lg:block"
+                      aria-hidden="true"
+                    />
+                  </span>
+                )}
               >
-                {leaving ? <Spinner className="size-4" /> : <LogOut className="size-4" />}
-              </button>
+                {() => (
+                  <>
+                    <div className="border-b border-malam/[0.07] px-4 py-3">
+                      <p className="truncate font-bold text-malam">{user.name}</p>
+                      <p className="truncate text-xs text-tinta/55">Pelapor · {user.code}</p>
+                    </div>
+                    <Link
+                      href="/profile"
+                      className="flex w-full items-center gap-2 px-4 py-3 text-sm font-semibold text-malam hover:bg-krem/60"
+                    >
+                      <UserRound className="size-4" aria-hidden="true" /> Profil & keamanan
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={signOut}
+                      disabled={leaving}
+                      className="flex w-full items-center gap-2 px-4 py-3 text-sm font-semibold text-ondel hover:bg-ondel/5"
+                    >
+                      {leaving ? (
+                        <Spinner className="size-4" />
+                      ) : (
+                        <LogOut className="size-4" aria-hidden="true" />
+                      )}
+                      Keluar
+                    </button>
+                  </>
+                )}
+              </Popover>
             </div>
           </div>
           <GigiBalang id="gb-member" className="absolute -bottom-5 left-0 h-5 text-malam" />

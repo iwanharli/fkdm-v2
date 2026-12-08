@@ -38,8 +38,8 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
     `Dialog`/`ConfirmDialog`, `Toast`, `IconButton`, `Popover`, `PagerBar`, `AnimatedNumber`, `Select`, form.
   - `components/admin`: `AdminShell` (sidebar + topbar tetap; hanya `<main>` yang bergulir),
     `PageHeader` (dirender ke topbar lewat portal; berisi `HeaderControls`: notifikasi & akun),
-    `header-controls.tsx` (`PeriodMenu`, bisa dengan rentang tanggal), `RegionSelects` (kota → kecamatan →
-    kelurahan untuk topbar; mengunci wilayah petugas), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
+    `header-controls.tsx` (`PeriodMenu`, bisa dengan rentang tanggal), `RegionMenu` (satu tombol wilayah di
+    topbar, panel berisi kota → kecamatan → kelurahan; mengunci wilayah petugas), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
   - `components/account` (`ProfileForm`, `ChangePasswordCard`, `SessionsCard`, dipakai admin & pelapor),
     `components/auth-layout.tsx` + `auth-card.tsx` (login, lupa & reset sandi), `ui/password-input.tsx`.
   - `components/report` (badge status + `STATUS_LABEL`, bagian detail laporan), `components/map`,

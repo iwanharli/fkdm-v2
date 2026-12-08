@@ -27,7 +27,7 @@ export function PageHeader({
   const slot = useTopbarSlot();
   if (!slot) return null;
   return createPortal(
-    <div className="relative isolate flex flex-wrap items-center justify-between gap-x-6 gap-y-3 min-[1600px]:flex-nowrap">
+    <div className="relative isolate flex flex-wrap items-center gap-x-6 gap-y-3">
       {/* Faint skyline, clipped to the top bar (-inset-y-4 = the bar's own padding) so it never
           spills over the page below; only this layer clips, menus can still overflow. */}
       <div className="pointer-events-none absolute -inset-y-4 inset-x-0 -z-10 overflow-hidden">
@@ -36,8 +36,8 @@ export function PageHeader({
           className="absolute right-0 bottom-0 h-full w-full max-w-3xl opacity-[0.05] [mask-image:linear-gradient(to_right,transparent,black_35%,black_85%,transparent)]"
         />
       </div>
-      <div className="min-w-0 min-[1600px]:flex-1">
-        <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-malam sm:text-[1.75rem]">
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-2xl leading-tight font-extrabold tracking-tight text-malam sm:text-[1.75rem]">
           {title}
         </h1>
         {subtitle && <p className="truncate text-sm text-malam/70">{subtitle}</p>}
@@ -48,8 +48,15 @@ export function PageHeader({
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2.5 min-[1600px]:shrink-0 min-[1600px]:flex-nowrap print:hidden">
-        {actions}
+      {/* Below xl the page controls drop to their own row; notifications and account stay
+          beside the title. */}
+      {actions && (
+        <div className="order-last flex w-full flex-wrap items-center gap-2.5 xl:order-none xl:w-auto xl:flex-nowrap print:hidden">
+          {actions}
+        </div>
+      )}
+      <div className="flex shrink-0 items-center gap-2.5 print:hidden">
+        {actions && <span className="mr-1 hidden h-8 w-px bg-malam/10 xl:block" />}
         <HeaderControls />
       </div>
     </div>,
