@@ -32,6 +32,7 @@ import { useParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
+import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
 import { STATUS_LABEL, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Card } from "@/components/ui/card";
@@ -258,8 +259,11 @@ export function ReportDetailView() {
             <ReviewPanel report={r} />
           </div>
 
+          <AssigneesCard report={r} tone="navy" />
+
           <Card tone="navy" icon={History} title="Riwayat laporan">
             <Timeline events={r.events} />
+            {r.canComment && <CommentForm code={r.code} />}
           </Card>
         </aside>
       </div>

@@ -32,7 +32,7 @@ export function useMe(): CurrentUser {
 }
 
 const LINKS = [
-  { href: "/reports", label: "Laporan saya", icon: FileText },
+  { href: "/reports", label: "Laporan", icon: FileText },
   { href: "/chat", label: "Chat", icon: MessagesSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
   { href: "/profile", label: "Profil", icon: UserRound },

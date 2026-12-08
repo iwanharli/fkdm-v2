@@ -259,9 +259,9 @@ export function Attachments({ items }: { items: ReportDetail["attachments"] }) {
 
 const EVENT = {
   created: { icon: Flag, label: "Laporan dibuat", tone: "bg-malam text-emas" },
-  comment: { icon: MessageSquare, label: "Catatan", tone: "bg-krem-2 text-malam" },
-  assigned: { icon: UserRound, label: "Petugas ditugaskan", tone: "bg-krem-2 text-malam" },
-  unassigned: { icon: UserRound, label: "Penugasan dicabut", tone: "bg-krem-2 text-malam" },
+  comment: { icon: MessageSquare, label: "Komentar", tone: "bg-krem-2 text-malam" },
+  assigned: { icon: UserRound, label: "Relawan ditandai", tone: "bg-krem-2 text-malam" },
+  unassigned: { icon: UserRound, label: "Tanda relawan dilepas", tone: "bg-krem-2 text-malam" },
   status_changed: { icon: CircleCheck, label: "Status diubah", tone: "bg-kelapa text-white" },
 } as const;
 

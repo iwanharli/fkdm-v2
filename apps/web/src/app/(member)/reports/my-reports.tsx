@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReportsListInput } from "@fkdm/shared";
+import { isCoordinator, type ReportsListInput } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, FilePlus2, Paperclip } from "lucide-react";
+import { ChevronLeft, ChevronRight, FilePlus2, Inbox, Paperclip, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMe } from "@/components/member-shell";
@@ -12,6 +12,30 @@ import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const VIEWS = [
+  {
+    value: "",
+    label: "Laporan saya",
+    title: "Laporan saya",
+    empty: "Belum ada laporan",
+    hint: "Laporan yang Anda kirim akan muncul di sini beserta tindak lanjutnya.",
+  },
+  {
+    value: "tagged",
+    label: "Ditandai untuk saya",
+    title: "Ditandai untuk saya",
+    empty: "Belum ada laporan yang ditandai",
+    hint: "Koordinator atau petugas dapat menandai Anda untuk membantu menindaklanjuti laporan di wilayah Anda.",
+  },
+  {
+    value: "region",
+    label: "Laporan wilayah",
+    title: "Laporan wilayah",
+    empty: "Belum ada laporan di wilayah Anda",
+    hint: "Laporan relawan di wilayah koordinasi Anda akan muncul di sini.",
+  },
+] as const;
+
 export function MyReports() {
   const me = useMe();
   const params = useSearchParams();
@@ -19,9 +43,16 @@ export function MyReports() {
   const pathname = usePathname();
   const status = params.get("status") ?? "";
   const page = Math.max(1, Number(params.get("page")) || 1);
+  const coordinator = isCoordinator(me);
+  // Own reports, reports the volunteer is tagged on, or (coordinators) all reports of their region.
+  const view = (VIEWS.find(
+    (v) => v.value === params.get("view") && (v.value !== "region" || coordinator),
+  ) ?? VIEWS[0]) as (typeof VIEWS)[number];
 
-  const go = (patch: { status?: string; page?: number }) => {
+  const go = (patch: { status?: string; page?: number; view?: string }) => {
     const next = new URLSearchParams();
+    const v = patch.view ?? view.value;
+    if (v) next.set("view", v);
     const s = patch.status ?? status;
     if (s) next.set("status", s);
     if (patch.page && patch.page > 1) next.set("page", String(patch.page));
@@ -33,8 +64,14 @@ export function MyReports() {
     page,
     pageSize: 15,
   };
+  const source =
+    view.value === "tagged"
+      ? orpc.reports.assigned
+      : view.value === "region"
+        ? orpc.reports.region
+        : orpc.reports.mine;
   const list = useQuery({
-    ...orpc.reports.mine.queryOptions({ input }),
+    ...source.queryOptions({ input }),
     placeholderData: keepPreviousData,
   });
   const data = list.data;
@@ -49,7 +86,7 @@ export function MyReports() {
             Halo, {me.name.split(" ")[0]}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-malam sm:text-3xl">
-            Laporan saya
+            {view.title}
           </h1>
         </div>
         <Link
@@ -58,6 +95,28 @@ export function MyReports() {
         >
           <FilePlus2 className="size-4" aria-hidden="true" /> Buat laporan
         </Link>
+      </div>
+
+      <div
+        className="mb-4 inline-flex gap-1 rounded-2xl bg-white p-1 ring-1 ring-malam/10"
+        role="tablist"
+        aria-label="Jenis laporan"
+      >
+        {VIEWS.filter((v) => v.value !== "region" || coordinator).map((v) => (
+          <button
+            key={v.value}
+            type="button"
+            role="tab"
+            aria-selected={view.value === v.value}
+            onClick={() => go({ view: v.value, status: "", page: 1 })}
+            className={cn(
+              "rounded-xl px-4 py-2 text-sm font-bold whitespace-nowrap transition",
+              view.value === v.value ? "bg-malam text-white" : "text-tinta/65 hover:text-malam",
+            )}
+          >
+            {v.label}
+          </button>
+        ))}
       </div>
 
       <div className="-mx-1 mb-5 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
@@ -104,22 +163,26 @@ export function MyReports() {
       ) : !data.items.length ? (
         <div className="flex flex-col items-center gap-4 rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-malam/[0.07]">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-malam text-emas">
-            <FilePlus2 className="size-7" aria-hidden="true" />
+            {view.value ? (
+              <Inbox className="size-7" aria-hidden="true" />
+            ) : (
+              <FilePlus2 className="size-7" aria-hidden="true" />
+            )}
           </span>
           <div>
             <p className="text-lg font-extrabold text-malam">
-              {status ? "Tidak ada laporan dengan status ini" : "Belum ada laporan"}
+              {status ? "Tidak ada laporan dengan status ini" : view.empty}
             </p>
-            <p className="mt-1 text-sm text-tinta/60">
-              Laporan yang Anda kirim akan muncul di sini beserta tindak lanjutnya.
-            </p>
+            <p className="mt-1 text-sm text-tinta/60">{view.hint}</p>
           </div>
-          <Link
-            href="/reports/new"
-            className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
-          >
-            Buat laporan
-          </Link>
+          {!view.value && (
+            <Link
+              href="/reports/new"
+              className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
+            >
+              Buat laporan
+            </Link>
+          )}
         </div>
       ) : (
         <div className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")}>
@@ -148,6 +211,11 @@ export function MyReports() {
                       </span>
                     )}
                   </p>
+                  {view.value && (
+                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-tinta/65">
+                      <UserRound className="size-3.5" aria-hidden="true" /> {r.reporterName}
+                    </p>
+                  )}
                 </Link>
               </li>
             ))}

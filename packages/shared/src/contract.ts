@@ -331,7 +331,41 @@ export const reportDetail = z.object({
   ),
   /** False for viewers, who may read but not review. */
   canReview: z.boolean(),
+  /** Volunteers tagged to follow the report up (v1 "petugas wilayah terkait"). */
+  assignees: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      code: z.string(),
+      regionName: z.string().nullable(),
+      assignedAt: z.date(),
+    }),
+  ),
+  /** What the signed-in user may do here. */
+  canComment: z.boolean(),
+  canAssign: z.boolean(),
+  /** The signed-in user is one of the assignees. */
+  isAssignee: z.boolean(),
 });
+
+export const commentInput = z.object({
+  code: z.string(),
+  body: z
+    .string()
+    .trim()
+    .min(2, "Komentar minimal 2 karakter")
+    .max(2000, "Komentar maksimal 2000 karakter"),
+});
+
+export const assignCandidate = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  code: z.string(),
+  regionName: z.string().nullable(),
+  /** Lives in the report's own village. */
+  sameVillage: z.boolean(),
+});
+export type AssignCandidate = z.infer<typeof assignCandidate>;
 
 export const reviewReportInput = z
   .object({
@@ -466,8 +500,27 @@ export const contract = {
     create: oc.input(createReportInput).output(z.object({ code: z.string() })),
     /** The signed-in user's own reports. */
     mine: oc.input(reportsListInput).output(reportsList),
-    /** One of the signed-in user's own reports. Staff names are replaced with "Petugas FKDM". */
+    /**
+     * A report the signed-in volunteer may open: their own, one they are tagged on, or (for
+     * coordinators) one in their region. Staff names are replaced with "Petugas FKDM".
+     */
     get: oc.input(z.object({ code: z.string() })).output(reportDetail),
+    /** Reports the signed-in volunteer is tagged on. */
+    assigned: oc.input(reportsListInput).output(reportsList),
+    /** Coordinators only: reports in their region (v1 "laporan lain"). */
+    region: oc.input(reportsListInput).output(reportsList),
+    // Following a report up; open to volunteers and staff, rights are checked per report.
+    comment: oc.input(commentInput).output(z.object({ ok: z.literal(true) })),
+    /** Active volunteers in the report's district who can be tagged, own village first. */
+    assignCandidates: oc
+      .input(z.object({ code: z.string(), q: z.string().trim().max(100).default("") }))
+      .output(z.array(assignCandidate)),
+    assign: oc
+      .input(z.object({ code: z.string(), userIds: z.array(z.uuid()).min(1).max(20) }))
+      .output(z.object({ added: z.number() })),
+    unassign: oc
+      .input(z.object({ code: z.string(), userId: z.uuid() }))
+      .output(z.object({ ok: z.literal(true) })),
   },
 
   /** Matrix chat (see apps/api/src/matrix). Opening it is a plain link: GET {API}/chat/open. */

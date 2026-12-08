@@ -8,7 +8,7 @@ import type {
   reviewReportInput,
   z,
 } from "@fkdm/shared";
-import { isStaff } from "@fkdm/shared";
+import { isCoordinator, isStaff } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
@@ -24,15 +24,44 @@ type CreateInput = z.output<typeof createReportInput>;
 const inScope = (scopeCode: string | null) =>
   scopeCode ? sql`g.path <@ ${scopeCode}::ltree` : sql`true`;
 
-/** Who is looking: staff limited to a region, or a reporter limited to their own reports. */
-export type Access = { scopeCode: string | null } | { reporterId: string };
+/**
+ * Who is looking: staff (or a coordinator's region list) limited to a region, a reporter's own
+ * reports, the reports a volunteer is tagged on, or one volunteer opening a single report.
+ */
+export type Access =
+  | { scopeCode: string | null }
+  | { reporterId: string }
+  | { assigneeId: string }
+  | { memberId: string; coordinatorRegion: string | null };
+
+/** The signed-in user, as far as report rights go. */
+export type Viewer = { id: string; role: string; regionCode?: string | null };
+
+const isAssigneeOf = (userId: string) =>
+  sql`exists (select 1 from ${schema.reportAssignees} a where a.report_id = r.id and a.user_id = ${userId})`;
 
 /** Region a staff member may see: superadmins everything, others their own region (everything if unset). */
 export const staffScope = (user: { role: string; regionCode?: string | null }): string | null =>
   user.role === "superadmin" ? null : (user.regionCode ?? null);
 
-const accessCondition = (access: Access) =>
-  "reporterId" in access ? sql`r.reporter_id = ${access.reporterId}` : inScope(access.scopeCode);
+const accessCondition = (access: Access): SQL => {
+  if ("reporterId" in access) return sql`r.reporter_id = ${access.reporterId}`;
+  if ("assigneeId" in access) return isAssigneeOf(access.assigneeId);
+  if ("memberId" in access)
+    return sql`(r.reporter_id = ${access.memberId} or ${isAssigneeOf(access.memberId)}${
+      access.coordinatorRegion ? sql` or g.path <@ ${access.coordinatorRegion}::ltree` : sql``
+    })`;
+  return inScope(access.scopeCode);
+};
+
+/** What a viewer may open: staff their region, volunteers their own, tagged and (coordinators) regional reports. */
+export const viewerAccess = (viewer: Viewer): Access =>
+  isStaff(viewer.role)
+    ? { scopeCode: staffScope(viewer) }
+    : {
+        memberId: viewer.id,
+        coordinatorRegion: isCoordinator(viewer) ? (viewer.regionCode ?? null) : null,
+      };
 
 type FilterInput = Partial<
   Pick<
@@ -220,16 +249,25 @@ async function countOnly(from: SQL, where: SQL) {
   return row?.total ?? 0;
 }
 
-/** The report's id and region path if the staff member may see it; otherwise not found. */
-async function findInScope(code: string, access: Access) {
+/** The report if the viewer may see it (otherwise not found), with what they may do there. */
+export async function findInScope(code: string, access: Access) {
+  const coordinatorRegion = "memberId" in access ? access.coordinatorRegion : null;
+  const viewerId = "memberId" in access ? access.memberId : null;
   const [found] = await rows<{
     id: string;
     status: ReportDetail["status"];
     code: string;
     title: string;
     reporterId: string;
+    regionCode: string;
+    reviewedBy: string | null;
+    isAssignee: boolean;
+    inCoordinatorRegion: boolean;
   }>(sql`
-    select r.id, r.status, r.code, r.title, r.reporter_id as "reporterId"
+    select r.id, r.status, r.code, r.title, r.reporter_id as "reporterId", r.region_code as "regionCode",
+      r.reviewed_by as "reviewedBy",
+      ${viewerId ? isAssigneeOf(viewerId) : sql`false`} as "isAssignee",
+      ${coordinatorRegion ? sql`g.path <@ ${coordinatorRegion}::ltree` : sql`false`} as "inCoordinatorRegion"
     from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
     where r.deleted_at is null and (r.code = ${code} or r.legacy_code = ${code}) and ${accessCondition(access)}
   `);
@@ -238,12 +276,26 @@ async function findInScope(code: string, access: Access) {
   return found;
 }
 
-export async function getReport(
-  code: string,
-  access: Access,
-  canReview: boolean,
-): Promise<ReportDetail> {
-  const { id } = await findInScope(code, access);
+/** A report the viewer may open, with their rights on it. */
+export async function reportFor(code: string, viewer: Viewer) {
+  const report = await findInScope(code, viewerAccess(viewer));
+  const staff = isStaff(viewer.role);
+  // Viewers only read. Volunteers who can open a report (reporter, tagged, coordinator) may discuss it;
+  // coordinators may tag volunteers on reports in their own region.
+  const acts = staff ? viewer.role !== "viewer" : true;
+  return {
+    ...report,
+    canReview: staff && acts,
+    canComment: acts,
+    canAssign: staff ? acts : report.inCoordinatorRegion,
+  };
+}
+
+export async function getReport(code: string, viewer: Viewer): Promise<ReportDetail> {
+  const rights = await reportFor(code, viewer);
+  const { id } = rights;
+  // Volunteers see "Petugas FKDM" for staff, and other volunteers' contact details stay hidden.
+  const forMember = !isStaff(viewer.role);
 
   const [r] = await rows<Record<string, unknown>>(sql`
     select r.code, r.legacy_code as "legacyCode", r.title, r.description, r.status, r.urgency,
@@ -263,7 +315,7 @@ export async function getReport(
   `);
   if (!r) throw new ORPCError("NOT_FOUND", { message: "Laporan tidak ditemukan" });
 
-  const [categoryPath, regionPath, attachments, events] = await Promise.all([
+  const [categoryPath, regionPath, attachments, events, assignees] = await Promise.all([
     r.categoryId
       ? rows<ReportDetail["categoryPath"][number] & { depth: number }>(sql`
           with recursive up as (
@@ -288,13 +340,21 @@ export async function getReport(
       .from(schema.reportAttachments)
       .where(eq(schema.reportAttachments.reportId, id))
       .orderBy(schema.reportAttachments.createdAt),
-    rows<ReportDetail["events"][number]>(sql`
+    rows<ReportDetail["events"][number] & { actorRole: string | null }>(sql`
       select e.id, e.type, e.from_status as "fromStatus", e.to_status as "toStatus", e.body,
-        u.name as "actorName", e.created_at as "createdAt"
+        u.name as "actorName", u.role as "actorRole", e.created_at as "createdAt"
       from ${schema.reportEvents} e left join ${schema.users} u on u.id = e.actor_id
       where e.report_id = ${id} order by e.created_at, e.id
     `),
+    rows<ReportDetail["assignees"][number]>(sql`
+      select u.id, u.name, u.code, g.name as "regionName", a.created_at as "assignedAt"
+      from ${schema.reportAssignees} a join ${schema.users} u on u.id = a.user_id
+      left join ${schema.regions} g on g.code = u.region_code
+      where a.report_id = ${id} order by a.created_at
+    `),
   ]);
+  const STAFF_NAME = "Petugas FKDM";
+  const ownReport = rights.reporterId === viewer.id;
 
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   const date = (v: unknown) => (v ? new Date(v as string) : null);
@@ -330,15 +390,26 @@ export async function getReport(
     reporter: {
       name: r.reporterName as string,
       code: r.reporterCode as string,
-      email: r.reporterEmail as string,
-      phone: (r.reporterPhone as string | null) ?? null,
+      email: forMember && !ownReport ? "" : (r.reporterEmail as string),
+      phone: forMember && !ownReport ? null : ((r.reporterPhone as string | null) ?? null),
     },
     reviewer: r.reviewerName
-      ? { name: r.reviewerName as string, reviewedAt: date(r.reviewedAt) }
+      ? {
+          name: forMember ? STAFF_NAME : (r.reviewerName as string),
+          reviewedAt: date(r.reviewedAt),
+        }
       : null,
     attachments: attachments.map((a) => ({ ...a, url: `/files/${a.id}` })),
-    events: events.map((e) => ({ ...e, createdAt: new Date(e.createdAt) })),
-    canReview,
+    events: events.map(({ actorRole, ...e }) => ({
+      ...e,
+      actorName: forMember && actorRole && isStaff(actorRole) ? STAFF_NAME : e.actorName,
+      createdAt: new Date(e.createdAt),
+    })),
+    assignees: assignees.map((a) => ({ ...a, assignedAt: new Date(a.assignedAt) })),
+    canReview: rights.canReview,
+    canComment: rights.canComment,
+    canAssign: rights.canAssign,
+    isAssignee: rights.isAssignee,
   };
 }
 

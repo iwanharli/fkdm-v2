@@ -57,8 +57,8 @@ Halaman web:
 | `/forgot-password`      | Lupa kata sandi: ID Anggota atau email, tautan reset dikirim ke email terdaftar                                                        |
 | `/reset-password`       | Buat kata sandi baru dari tautan email (60 menit, sekali pakai)                                                                        |
 | `/reports/new`          | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor                   |
-| `/reports`              | Laporan saya: status dan tindak lanjut laporan sendiri                                                                                 |
-| `/reports/[kode]`       | Detail laporan sendiri dengan keputusan dan catatan petugas                                                                            |
+| `/reports`              | Laporan: milik sendiri, ditandai untuk saya, dan laporan wilayah (koordinator)                                                         |
+| `/reports/[kode]`       | Detail laporan: keputusan, relawan ditandai, komentar; koordinator bisa menandai relawan                                               |
 | `/chat`                 | Chat wilayah (Matrix): ruang wilayah + pesan belum dibaca, buka FKDM Web Chat                                                          |
 | `/notifications`        | Notifikasi (mis. laporan diterima/ditolak)                                                                                             |
 | `/profile`              | Profil relawan: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |

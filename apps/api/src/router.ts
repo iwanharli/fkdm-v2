@@ -1,5 +1,5 @@
 import { schema } from "@fkdm/db";
-import { contract, isStaff, type UserRole } from "@fkdm/shared";
+import { contract, isCoordinator, isStaff, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { getAnalysis } from "./analysis.ts";
@@ -22,6 +22,12 @@ import { chatStatus } from "./matrix/status.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
 import { getProfile, updateProfile } from "./profile.ts";
 import {
+  addComment,
+  assignCandidates,
+  assignVolunteers,
+  unassignVolunteer,
+} from "./report-collab.ts";
+import {
   createReport,
   getReport,
   listReports,
@@ -33,6 +39,13 @@ import {
 import { importUsers, regionOptions } from "./user-import.ts";
 
 export type Context = { session: Session | null };
+
+/**
+ * The volunteer pages always open reports as a volunteer, even for staff who use them (staff
+ * work on reports in the panel), so they only see their own and tagged reports there.
+ */
+const memberViewer = (user: Session["user"]) =>
+  isStaff(user.role) ? { id: user.id, role: "member", regionCode: null } : user;
 
 const os = implement(contract).$context<Context>();
 
@@ -137,17 +150,33 @@ export const router = os.router({
       .use(authed)
       .handler(({ input, context }) => listReports({ reporterId: context.session.user.id }, input)),
 
-    get: os.reports.get.use(authed).handler(async ({ input, context }) => {
-      const userId = context.session.user.id;
-      const report = await getReport(input.code, { reporterId: userId }, false);
-      // Reporters see "Petugas FKDM", not the names of individual staff members.
-      const staff = "Petugas FKDM";
-      return {
-        ...report,
-        reviewer: report.reviewer ? { ...report.reviewer, name: staff } : null,
-        events: report.events.map((e) => (e.type === "created" ? e : { ...e, actorName: staff })),
-      };
+    get: os.reports.get
+      .use(authed)
+      .handler(({ input, context }) => getReport(input.code, memberViewer(context.session.user))),
+    assigned: os.reports.assigned
+      .use(authed)
+      .handler(({ input, context }) => listReports({ assigneeId: context.session.user.id }, input)),
+    region: os.reports.region.use(authed).handler(({ input, context }) => {
+      const user = context.session.user;
+      if (!isCoordinator(user)) throw new ORPCError("FORBIDDEN");
+      return listReports({ scopeCode: user.regionCode ?? null }, input);
     }),
+    comment: os.reports.comment
+      .use(authed)
+      .handler(({ input, context }) => addComment(input.code, input.body, context.session.user)),
+    assignCandidates: os.reports.assignCandidates
+      .use(authed)
+      .handler(({ input, context }) => assignCandidates(input.code, input.q, context.session.user)),
+    assign: os.reports.assign
+      .use(authed)
+      .handler(({ input, context }) =>
+        assignVolunteers(input.code, input.userIds, context.session.user),
+      ),
+    unassign: os.reports.unassign
+      .use(authed)
+      .handler(({ input, context }) =>
+        unassignVolunteer(input.code, input.userId, context.session.user),
+      ),
   },
 
   chat: {
@@ -264,13 +293,7 @@ export const router = os.router({
       get: os.admin.reports.get
         .use(authed)
         .use(staff)
-        .handler(({ input, context }) =>
-          getReport(
-            input.code,
-            { scopeCode: context.scopeCode },
-            context.session.user.role !== "viewer",
-          ),
-        ),
+        .handler(({ input, context }) => getReport(input.code, context.session.user)),
       review: os.admin.reports.review
         .use(authed)
         .use(staff)

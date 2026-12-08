@@ -2,9 +2,11 @@
 
 import type { ReportDetail } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CircleCheck, CircleX, Clock } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, Clock, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useMe } from "@/components/member-shell";
+import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, Info, LocationCard, Timeline } from "@/components/report/parts";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Card } from "@/components/ui/card";
@@ -13,6 +15,7 @@ import { orpc } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 
 export function MyReportDetail() {
+  const me = useMe();
   const { code } = useParams<{ code: string }>();
   const report = useQuery({ ...orpc.reports.get.queryOptions({ input: { code } }), retry: false });
 
@@ -20,9 +23,9 @@ export function MyReportDetail() {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
         <p className="text-xl font-extrabold text-malam">Laporan tidak ditemukan</p>
-        <p className="mt-2 text-tinta/60">Laporan ini tidak ada atau bukan milik Anda.</p>
+        <p className="mt-2 text-tinta/60">Laporan ini tidak ada atau tidak dapat Anda buka.</p>
         <Link href="/reports" className="mt-6 inline-block font-bold text-ondel hover:underline">
-          ← Kembali ke laporan saya
+          ← Kembali ke laporan
         </Link>
       </div>
     );
@@ -36,6 +39,7 @@ export function MyReportDetail() {
   }
 
   const r = report.data;
+  const own = r.reporter.code === me.code;
   return (
     <div className="space-y-6">
       <div>
@@ -43,7 +47,7 @@ export function MyReportDetail() {
           href="/reports"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-tinta/60 hover:text-malam"
         >
-          <ArrowLeft className="size-4" aria-hidden="true" /> Laporan saya
+          <ArrowLeft className="size-4" aria-hidden="true" /> {own ? "Laporan saya" : "Laporan"}
         </Link>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} />
@@ -55,10 +59,23 @@ export function MyReportDetail() {
         </h1>
         <p className="mt-2 text-sm text-tinta/60">
           Kejadian {dateTime(r.occurredAt)} · Dikirim {dateTime(r.createdAt)}
+          {!own && ` · Pelapor ${r.reporter.name}`}
         </p>
       </div>
 
-      <Outcome report={r} />
+      {r.isAssignee && (
+        <section className="flex items-center gap-3 rounded-3xl bg-malam px-5 py-4 text-white sm:px-6">
+          <UserRoundCheck className="size-6 shrink-0 text-emas" aria-hidden="true" />
+          <p className="text-sm leading-relaxed">
+            <b>Anda ditandai untuk menindaklanjuti laporan ini.</b>{" "}
+            <span className="text-white/75">
+              Tulis perkembangan di bagian Riwayat agar pelapor dan petugas mengetahuinya.
+            </span>
+          </p>
+        </section>
+      )}
+
+      {own && <Outcome report={r} />}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
@@ -76,9 +93,11 @@ export function MyReportDetail() {
           </Card>
           <Card title="Riwayat">
             <Timeline events={r.events} />
+            {r.canComment && <CommentForm code={r.code} />}
           </Card>
         </div>
         <aside className="space-y-6">
+          <AssigneesCard report={r} />
           <LocationCard report={r} />
           <Card title="Kategori">
             <p className="text-sm text-malam">

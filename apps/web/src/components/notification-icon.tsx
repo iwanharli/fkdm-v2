@@ -1,5 +1,14 @@
 import type { Notification } from "@fkdm/shared";
-import { Bell, CircleCheck, CircleX, FilePlus2, Send, Zap } from "lucide-react";
+import {
+  Bell,
+  CircleCheck,
+  CircleX,
+  FilePlus2,
+  MessageSquare,
+  Send,
+  UserRoundCheck,
+  Zap,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Icon and colour per notification kind (types are written in apps/api/src/report-notify.ts). */
@@ -9,6 +18,10 @@ function look(n: Notification) {
       return { Icon: Zap, tone: "bg-ondel text-white" };
     case "report_new":
       return { Icon: FilePlus2, tone: "bg-malam text-emas" };
+    case "report_comment":
+      return { Icon: MessageSquare, tone: "bg-emas/20 text-malam" };
+    case "report_assigned":
+      return { Icon: UserRoundCheck, tone: "bg-malam text-emas" };
     case "report_submitted":
       return { Icon: Send, tone: "bg-malam/[0.07] text-malam" };
     case "report_reviewed":
