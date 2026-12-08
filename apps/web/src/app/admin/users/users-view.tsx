@@ -25,8 +25,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { PageHeader } from "@/components/admin/page-header";
+import { TableSkeleton } from "@/components/skeletons";
 import { DataTable } from "@/components/ui/data-table";
 import { buttonClass, ConfirmDialog } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { inputClass } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/icon-button";
 import { Pagination } from "@/components/ui/pagination";
@@ -446,9 +448,9 @@ export function UsersView() {
       </div>
 
       {list.isError ? (
-        <p className="rounded-3xl bg-white p-10 text-center text-tinta/60 ring-1 ring-malam/[0.07]">
-          Data gagal dimuat. Muat ulang halaman.
-        </p>
+        <ErrorState error={list.error} onRetry={() => list.refetch()} />
+      ) : !list.data ? (
+        <TableSkeleton label="pengguna" cols={7} />
       ) : (
         <>
           <DataTable

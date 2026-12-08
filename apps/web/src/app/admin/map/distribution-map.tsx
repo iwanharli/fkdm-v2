@@ -20,6 +20,7 @@ import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filte
 import { PageHeader } from "@/components/admin/page-header";
 import { AttachmentImage } from "@/components/report/parts";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
@@ -270,7 +271,11 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
 
       {!r ? (
         <div className="flex flex-1 items-center justify-center text-malam/60">
-          {report.isError ? "Laporan tidak dapat dimuat." : <Spinner />}
+          {report.isError ? (
+            <ErrorState error={report.error} onRetry={() => report.refetch()} compact />
+          ) : (
+            <Spinner />
+          )}
         </div>
       ) : (
         <div className="scroll-quiet flex-1 space-y-4 overflow-y-auto p-5 text-sm">

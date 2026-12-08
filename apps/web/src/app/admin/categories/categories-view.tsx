@@ -16,9 +16,11 @@ import {
 import { CornerDownRight, ListTree, Pencil, Plus, Power, Search, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
+import { TableSkeleton } from "@/components/skeletons";
 import { DataTable } from "@/components/ui/data-table";
 import { buttonClass, ConfirmDialog } from "@/components/ui/dialog";
-import { inputClass, Spinner } from "@/components/ui/form";
+import { ErrorState } from "@/components/ui/error-state";
+import { inputClass } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/icon-button";
 import { Select } from "@/components/ui/select";
 import { Toast, useToast } from "@/components/ui/toast";
@@ -348,9 +350,11 @@ export function CategoriesView() {
       </div>
 
       {!list.data ? (
-        <div className="flex h-60 items-center justify-center text-malam/60">
-          {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <TableSkeleton label="kategori" />
+        )
       ) : (
         <>
           <DataTable

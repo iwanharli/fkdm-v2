@@ -12,7 +12,7 @@ export const instant = false;
 export default function AdminUsersPage() {
   return (
     <Suspense>
-      <SuperadminOnly>
+      <SuperadminOnly title="Pengguna" what="Akun pengguna">
         <UsersView />
       </SuperadminOnly>
     </Suspense>

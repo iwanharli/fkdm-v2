@@ -9,7 +9,8 @@ import {
   MessagesSquare,
   TriangleAlert,
 } from "lucide-react";
-import { Spinner } from "@/components/ui/form";
+import { ChatSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
 import { nf } from "@/lib/format";
@@ -49,9 +50,13 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
   const data = status.data;
   if (!data)
     return (
-      <div className="flex h-64 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
-        {status.isError ? "Chat gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
-      </div>
+      <>
+        {status.isError ? (
+          <ErrorState error={status.error} onRetry={() => status.refetch()} />
+        ) : (
+          <ChatSkeleton />
+        )}
+      </>
     );
 
   if (!data.enabled)
@@ -66,7 +71,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
     );
 
   return (
-    <div className="space-y-4">
+    <div className="appear space-y-4">
       {failed && (
         <p
           role="alert"

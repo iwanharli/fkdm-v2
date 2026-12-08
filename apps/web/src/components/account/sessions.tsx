@@ -3,8 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Laptop, LogOut, MonitorSmartphone, Smartphone } from "lucide-react";
 import { useState } from "react";
+import { ListSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { authClient } from "@/lib/auth";
 import { deviceName, isMobileUa } from "@/lib/device";
@@ -73,9 +75,11 @@ export function SessionsCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
     >
       {/* Wait for this device's session too, so it is never offered a "Keluarkan" button. */}
       {!sessions.data || !currentToken ? (
-        <div className="flex justify-center py-6 text-malam/50">
-          {sessions.isError ? "Gagal memuat daftar perangkat." : <Spinner className="size-5" />}
-        </div>
+        sessions.isError ? (
+          <ErrorState error={sessions.error} onRetry={() => sessions.refetch()} compact />
+        ) : (
+          <ListSkeleton label="perangkat" count={3} />
+        )
       ) : (
         <>
           <ul className="divide-y divide-malam/[0.06]">

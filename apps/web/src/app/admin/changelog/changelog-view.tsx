@@ -6,7 +6,9 @@ import { CircleCheck, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { PageHeader } from "@/components/admin/page-header";
+import { ChangelogSkeleton } from "@/components/skeletons";
 import { buttonClass, ConfirmDialog, Dialog } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
@@ -46,15 +48,17 @@ export function ChangelogView() {
         }
       />
       {!list.data ? (
-        <div className="flex h-64 items-center justify-center text-malam/60">
-          {list.isError ? "Data gagal dimuat." : <Spinner className="size-7" />}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <ChangelogSkeleton />
+        )
       ) : !list.data.length ? (
         <p className="rounded-2xl bg-white p-10 text-center text-tinta/60 ring-1 ring-malam/[0.07]">
           Belum ada catatan rilis.
         </p>
       ) : (
-        <ol className="relative max-w-4xl space-y-6 before:absolute before:top-3 before:bottom-3 before:left-[7px] before:w-0.5 before:bg-malam/10">
+        <ol className="appear relative max-w-4xl space-y-6 before:absolute before:top-3 before:bottom-3 before:left-[7px] before:w-0.5 before:bg-malam/10">
           {list.data.map((r, i) => (
             <li key={r.id} className="relative pl-9">
               <span

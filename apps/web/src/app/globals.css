@@ -489,3 +489,60 @@
     text-align: left;
   }
 }
+
+/*
+ * Loading: skeletons shimmer softly in the brand's navy tint, then the real content fades up.
+ * Both stand still for people who ask for reduced motion.
+ */
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: color-mix(in oklab, var(--color-malam) 7%, transparent);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in oklab, white 55%, transparent) 50%,
+      transparent 80%
+    );
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+  .skeleton-dark {
+    background: color-mix(in oklab, white 12%, transparent);
+  }
+  .skeleton-dark::after {
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in oklab, white 14%, transparent) 50%,
+      transparent 80%
+    );
+  }
+  .appear {
+    animation: appear 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes skeleton-shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after,
+    .appear {
+      animation: none;
+    }
+  }
+}

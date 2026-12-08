@@ -1,7 +1,6 @@
 "use client";
 
 import { BellRing, FileText, LifeBuoy } from "lucide-react";
-import { useStaff } from "@/components/admin/admin-shell";
 import { PageHeader } from "@/components/admin/page-header";
 import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
@@ -17,19 +16,8 @@ const TABS = [
 
 /** Superadmin settings: public pages, the help FAQ and who hears about urgent reports. */
 export function SettingsView() {
-  const me = useStaff();
   const { get, set } = useStoredFilters("admin.settings");
   const tab = TABS.find((t) => t.value === get("tab")) ?? TABS[0];
-
-  if (me.role !== "superadmin")
-    return (
-      <>
-        <PageHeader title="Pengaturan" />
-        <p className="rounded-2xl bg-white p-8 text-center text-tinta/60 ring-1 ring-malam/[0.07]">
-          Halaman ini hanya untuk superadmin.
-        </p>
-      </>
-    );
 
   return (
     <>

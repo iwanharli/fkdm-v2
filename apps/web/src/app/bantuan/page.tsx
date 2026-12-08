@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ContentHero, ContentShell } from "@/components/landing/content-shell";
-import { Spinner } from "@/components/ui/form";
+import { FaqSkeleton } from "@/components/skeletons";
 import { getHelp } from "@/lib/content";
 import { FaqList } from "./faq-list";
 
@@ -21,13 +21,7 @@ export default function HelpPage() {
         lead="Jawaban atas pertanyaan yang sering diajukan, panduan melapor, dan informasi lain tentang FKDM Jakarta."
       />
       <div className="mx-auto grid max-w-5xl gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <Suspense
-          fallback={
-            <div className="flex h-72 items-center justify-center text-malam/60">
-              <Spinner className="size-7" />
-            </div>
-          }
-        >
+        <Suspense fallback={<FaqSkeleton />}>
           <HelpBody />
         </Suspense>
       </div>

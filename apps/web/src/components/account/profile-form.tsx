@@ -3,8 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, UserRound } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+import { FormSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { apiErrorMessage, orpc } from "@/lib/api";
 import { initials, ROLE_LABEL, shortRegion } from "@/lib/format";
@@ -58,9 +60,11 @@ export function ProfileForm({ tone = "plain" }: { tone?: "plain" | "navy" }) {
   return (
     <Card tone={tone} icon={UserRound} title="Informasi profil">
       {!p ? (
-        <div className="flex justify-center py-10 text-malam/50">
-          {profile.isError ? "Profil gagal dimuat." : <Spinner className="size-6" />}
-        </div>
+        profile.isError ? (
+          <ErrorState error={profile.error} onRetry={() => profile.refetch()} compact />
+        ) : (
+          <FormSkeleton label="profil" fields={4} />
+        )
       ) : (
         <>
           <div className="flex items-center gap-4 border-b border-malam/[0.07] pb-5">

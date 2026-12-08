@@ -5,7 +5,8 @@ import { ArrowLeft, Bot, MapPin, Tags } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
-import { Spinner } from "@/components/ui/form";
+import { SummariesSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
 import { PagerBar } from "@/components/ui/pagination";
 import { orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,11 @@ export function SummariesView() {
         }
       />
       {!data ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
-          {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <SummariesSkeleton />
+        )
       ) : !data.items.length ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white px-6 text-center ring-1 ring-malam/[0.07]">
           <Bot className="size-9 text-tinta/40" aria-hidden="true" />
@@ -47,7 +50,10 @@ export function SummariesView() {
       ) : (
         <>
           <ol
-            className={cn("space-y-4 transition-opacity", list.isPlaceholderData && "opacity-60")}
+            className={cn(
+              "appear space-y-4 transition-opacity",
+              list.isPlaceholderData && "opacity-60",
+            )}
           >
             {data.items.map((s) => (
               <li

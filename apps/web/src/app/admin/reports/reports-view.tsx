@@ -9,7 +9,9 @@ import { useStaff } from "@/components/admin/admin-shell";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
-import { inputClass, Spinner } from "@/components/ui/form";
+import { ReportsTableSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
+import { inputClass } from "@/components/ui/form";
 import { PagerBar } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 import { Toast, useToast } from "@/components/ui/toast";
@@ -254,9 +256,11 @@ export function ReportsView() {
       )}
 
       {!data ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
-          {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <ReportsTableSkeleton />
+        )
       ) : !data.items.length ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/50 ring-1 ring-malam/[0.07]">
           <Inbox className="size-9" aria-hidden="true" />

@@ -10,9 +10,11 @@ import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, Info, LocationCard, Timeline } from "@/components/report/parts";
 import { ReportPdfButton } from "@/components/report/pdf-button";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { MemberReportDetailSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/form";
+import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
+import { errorKind } from "@/lib/errors";
 import { dateTime } from "@/lib/format";
 
 export function MyReportDetail() {
@@ -20,6 +22,13 @@ export function MyReportDetail() {
   const { code } = useParams<{ code: string }>();
   const report = useQuery({ ...orpc.reports.get.queryOptions({ input: { code } }), retry: false });
 
+  // Not found and out of reach look alike on purpose; anything else is a load error.
+  if (report.isError && errorKind(report.error) !== "notFound")
+    return (
+      <div className="py-10">
+        <ErrorState error={report.error} onRetry={() => report.refetch()} />
+      </div>
+    );
   if (report.isError) {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
@@ -32,11 +41,7 @@ export function MyReportDetail() {
     );
   }
   if (!report.data) {
-    return (
-      <div className="flex h-72 items-center justify-center text-malam/60">
-        <Spinner className="size-7" />
-      </div>
-    );
+    return <MemberReportDetailSkeleton />;
   }
 
   const r = report.data;

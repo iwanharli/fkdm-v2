@@ -19,8 +19,11 @@ import {
 import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { Monas, Skyline } from "@/components/landing/skyline";
+import { AdminShellSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { errorKind } from "@/lib/errors";
 import { ROLE_LABEL } from "@/lib/format";
 import { rememberNext } from "@/lib/stored-state";
 import { useSignOut } from "@/lib/use-sign-out";
@@ -68,20 +71,27 @@ export function AdminShell({ children }: { children: ReactNode }) {
     scroller.current?.scrollTo({ top: 0 });
   }, [pathname]);
 
+  // Only a missing or expired session means signing in again; a server or network problem
+  // shows an error with a retry instead of throwing people out.
+  const signedOut = me.isError && errorKind(me.error) === "unauthorized";
   useEffect(() => {
-    if (me.isError) {
+    if (signedOut) {
       rememberNext(pathname);
       router.replace("/login");
     }
     if (forbidden) router.replace("/reports/new");
-  }, [me.isError, forbidden, pathname, router]);
+  }, [signedOut, forbidden, pathname, router]);
 
-  if (!me.data || forbidden) {
+  if (me.isError && !signedOut) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-krem text-malam">
-        <Spinner className="size-8" />
+      <div className="flex min-h-dvh items-center justify-center bg-krem p-5">
+        <ErrorState error={me.error} onRetry={() => me.refetch()} className="w-full max-w-lg" />
       </div>
     );
+  }
+
+  if (!me.data || forbidden) {
+    return <AdminShellSkeleton />;
   }
 
   return (

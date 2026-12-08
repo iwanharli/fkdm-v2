@@ -9,9 +9,12 @@ import { createContext, type ReactNode, useContext, useEffect } from "react";
 import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
+import { MemberShellSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { staffPathFor } from "@/lib/auth";
+import { errorKind } from "@/lib/errors";
 import { rememberNext } from "@/lib/stored-state";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
@@ -50,12 +53,15 @@ export function MemberShell({ children }: { children: ReactNode }) {
   const chat = useChatStatus(!!me.data);
   const { signOut, pending: leaving } = useSignOut();
 
+  // Only a missing or expired session means signing in again; a server or network problem
+  // shows an error with a retry instead of throwing people out.
+  const signedOut = me.isError && errorKind(me.error) === "unauthorized";
   useEffect(() => {
-    if (me.isError) {
+    if (signedOut) {
       rememberNext(pathname);
       router.replace("/login");
     }
-  }, [me.isError, pathname, router]);
+  }, [signedOut, pathname, router]);
 
   // Staff work in the panel; only pelapor file reports.
   const staff = !!me.data && isStaff(me.data.role);
@@ -63,12 +69,16 @@ export function MemberShell({ children }: { children: ReactNode }) {
     if (staff) router.replace(staffPathFor(pathname));
   }, [staff, pathname, router]);
 
-  if (!me.data || staff) {
+  if (me.isError && !signedOut) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-krem text-malam">
-        <Spinner className="size-8" />
+      <div className="flex min-h-dvh items-center justify-center bg-krem p-5">
+        <ErrorState error={me.error} onRetry={() => me.refetch()} className="w-full max-w-lg" />
       </div>
     );
+  }
+
+  if (!me.data || staff) {
+    return <MemberShellSkeleton />;
   }
 
   const user = me.data;

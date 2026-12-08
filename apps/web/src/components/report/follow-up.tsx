@@ -6,6 +6,7 @@ import { Check, MessageSquarePlus, Search, Send, UserPlus, UsersRound, X } from 
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { buttonClass, ConfirmDialog, Dialog } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { apiErrorMessage, orpc } from "@/lib/api";
 import { initials, shortRegion } from "@/lib/format";
@@ -201,7 +202,11 @@ function PickDialog({
       <div className="mt-3 min-h-48">
         {!list.data ? (
           <div className="flex h-48 items-center justify-center text-malam/60">
-            {list.isError ? apiErrorMessage(list.error) : <Spinner className="size-6" />}
+            {list.isError ? (
+              <ErrorState error={list.error} onRetry={() => list.refetch()} compact />
+            ) : (
+              <Spinner className="size-6" />
+            )}
           </div>
         ) : !list.data.length ? (
           <p className="flex h-48 items-center justify-center px-6 text-center text-sm text-tinta/55">

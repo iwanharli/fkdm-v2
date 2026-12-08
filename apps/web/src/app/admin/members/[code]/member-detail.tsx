@@ -19,9 +19,12 @@ import { RankedBars, TrendChart } from "@/components/admin/charts";
 import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { MemberDetailSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { errorKind } from "@/lib/errors";
 import { ago, initials, nf, shortRegion } from "@/lib/format";
 import { patchStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
@@ -55,6 +58,13 @@ export function MemberDetailView() {
       }
     />
   );
+  if (member.isError && errorKind(member.error) !== "notFound")
+    return (
+      <>
+        {header}
+        <ErrorState error={member.error} onRetry={() => member.refetch()} />
+      </>
+    );
   if (member.isError)
     return (
       <>
@@ -71,9 +81,7 @@ export function MemberDetailView() {
     return (
       <>
         {header}
-        <div className="flex h-64 items-center justify-center text-malam/60">
-          <Spinner className="size-7" />
-        </div>
+        <MemberDetailSkeleton />
       </>
     );
 

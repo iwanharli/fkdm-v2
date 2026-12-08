@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SuperadminOnly } from "@/components/admin/superadmin-only";
 import { SettingsView } from "./settings-view";
 
 export const metadata: Metadata = { title: "Pengaturan | Panel Petugas FKDM" };
@@ -11,7 +12,9 @@ export const instant = false;
 export default function SettingsPage() {
   return (
     <Suspense>
-      <SettingsView />
+      <SuperadminOnly title="Pengaturan" what="Pengaturan sistem">
+        <SettingsView />
+      </SuperadminOnly>
     </Suspense>
   );
 }

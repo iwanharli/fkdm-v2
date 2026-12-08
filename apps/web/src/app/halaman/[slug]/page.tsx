@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ContentHero, ContentShell } from "@/components/landing/content-shell";
-import { Spinner } from "@/components/ui/form";
+import { ArticleSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getPage } from "@/lib/content";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -18,9 +19,15 @@ export default function StaticPage({ params }: Props) {
     <ContentShell>
       <Suspense
         fallback={
-          <div className="flex h-96 items-center justify-center text-malam/60">
-            <Spinner className="size-7" />
-          </div>
+          <>
+            <section className="bg-malam pt-32 pb-14">
+              <div className="mx-auto max-w-5xl space-y-4 px-5 sm:px-8">
+                <Skeleton dark className="h-3 w-40" />
+                <Skeleton dark className="h-9 w-72" />
+              </div>
+            </section>
+            <ArticleSkeleton />
+          </>
         }
       >
         <PageBody params={params} />

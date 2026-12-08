@@ -36,11 +36,14 @@ import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
 import { ReportPdfButton } from "@/components/report/pdf-button";
 import { STATUS_LABEL, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { ReportDetailSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { Spinner, Textarea } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
+import { errorKind } from "@/lib/errors";
 import { dateTime, shortRegion } from "@/lib/format";
 import { takeOnce } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
@@ -66,6 +69,13 @@ export function ReportDetailView() {
     if (loaded && takeOnce("review") === code) scrollToReview();
   }, [loaded, code]);
 
+  // Not found and out of the staff region look alike on purpose; anything else is a load error.
+  if (report.isError && errorKind(report.error) !== "notFound")
+    return (
+      <div className="py-10">
+        <ErrorState error={report.error} onRetry={() => report.refetch()} />
+      </div>
+    );
   if (report.isError) {
     return (
       <div className="mx-auto max-w-md py-24 text-center">
@@ -83,11 +93,7 @@ export function ReportDetailView() {
     );
   }
   if (!report.data) {
-    return (
-      <div className="flex h-80 items-center justify-center text-malam/60">
-        <Spinner className="size-7" />
-      </div>
-    );
+    return <ReportDetailSkeleton />;
   }
 
   const r = report.data;

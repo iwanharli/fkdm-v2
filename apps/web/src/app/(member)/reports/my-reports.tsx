@@ -6,7 +6,8 @@ import { ChevronLeft, ChevronRight, FilePlus2, Inbox, Paperclip, UserRound } fro
 import Link from "next/link";
 import { useMe } from "@/components/member-shell";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
-import { Spinner } from "@/components/ui/form";
+import { MemberReportsSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
 import { useStoredFilters } from "@/lib/stored-state";
@@ -156,9 +157,11 @@ export function MyReports() {
       </div>
 
       {!data ? (
-        <div className="flex h-56 items-center justify-center text-malam/60">
-          {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <MemberReportsSkeleton />
+        )
       ) : !data.items.length ? (
         <div className="flex flex-col items-center gap-4 rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-malam/[0.07]">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-malam text-emas">
@@ -184,7 +187,7 @@ export function MyReports() {
           )}
         </div>
       ) : (
-        <div className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")}>
+        <div className={cn("appear transition-opacity", list.isPlaceholderData && "opacity-60")}>
           <ul className="grid gap-3 md:grid-cols-2">
             {data.items.map((r) => (
               <li key={r.code}>

@@ -7,8 +7,9 @@ import { Donut, TrendLines } from "@/components/admin/charts";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
 import { PeriodPicker } from "@/components/admin/period-picker";
+import { DashboardSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/form";
+import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { shortRegion } from "@/lib/format";
 import { ActivityList } from "./activity-list";
@@ -37,16 +38,14 @@ export function DashboardView() {
       />
 
       {!data ? (
-        <div className="flex h-80 items-center justify-center text-malam/60">
-          {query.isError ? (
-            "Data gagal dimuat. Muat ulang halaman."
-          ) : (
-            <Spinner className="size-7" />
-          )}
-        </div>
+        query.isError ? (
+          <ErrorState error={query.error} onRetry={() => query.refetch()} />
+        ) : (
+          <DashboardSkeleton />
+        )
       ) : (
         // Refetch keeps the previous numbers on screen, dimmed, instead of flashing a loader.
-        <div className="space-y-6">
+        <div className="appear space-y-6">
           <KpiTiles totals={data.totals} previous={data.previous} />
 
           <div className="grid gap-6 xl:grid-cols-3">

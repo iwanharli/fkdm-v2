@@ -9,7 +9,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
-import { inputClass, Spinner } from "@/components/ui/form";
+import { MembersSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
+import { inputClass } from "@/components/ui/form";
 import { PagerBar } from "@/components/ui/pagination";
 import { orpc } from "@/lib/api";
 import { ago, initials, nf, shortRegion } from "@/lib/format";
@@ -133,9 +135,11 @@ export function MembersView() {
       </div>
 
       {!data ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
-          {list.isError ? "Data gagal dimuat. Muat ulang halaman." : <Spinner className="size-7" />}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <MembersSkeleton />
+        )
       ) : !data.items.length ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/50 ring-1 ring-malam/[0.07]">
           <UsersRound className="size-9" aria-hidden="true" />
@@ -143,7 +147,7 @@ export function MembersView() {
         </div>
       ) : (
         <>
-          <div className="rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
+          <div className="appear rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
             <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-2xl [&_th:last-child]:rounded-tr-2xl">
               <thead className="bg-malam text-xs font-bold tracking-wide text-white uppercase [&_th]:bg-malam">
                 <tr>

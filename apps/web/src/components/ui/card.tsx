@@ -33,7 +33,7 @@ export function Card({
   return (
     <section
       className={cn(
-        "flex flex-col overflow-hidden bg-white ring-1 ring-malam/[0.07]",
+        "appear flex flex-col overflow-hidden bg-white ring-1 ring-malam/[0.07]",
         navy
           ? "rounded-2xl shadow-[0_2px_8px_rgba(11,31,69,0.08)]"
           : "rounded-3xl shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)]",

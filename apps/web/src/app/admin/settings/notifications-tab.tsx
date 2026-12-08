@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ListSkeleton } from "@/components/skeletons";
 import { buttonClass } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
@@ -25,9 +27,15 @@ export function NotificationsTab() {
 
   if (!emails)
     return (
-      <div className="flex h-40 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
-        {settings.isError ? "Data gagal dimuat." : <Spinner className="size-6" />}
-      </div>
+      <>
+        {settings.isError ? (
+          <ErrorState error={settings.error} onRetry={() => settings.refetch()} />
+        ) : (
+          <div className="rounded-2xl bg-white ring-1 ring-malam/[0.07]">
+            <ListSkeleton label="penerima email" count={2} />
+          </div>
+        )}
+      </>
     );
 
   const value = draft.trim().toLowerCase();

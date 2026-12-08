@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { KembangKelapa } from "@/components/landing/ornaments";
+import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -220,7 +221,11 @@ export function ReportWizard() {
                   ) : (
                     <div className="flex h-40 items-center justify-center text-malam/60">
                       {categories.isError ? (
-                        "Kategori gagal dimuat. Muat ulang halaman."
+                        <ErrorState
+                          error={categories.error}
+                          onRetry={() => categories.refetch()}
+                          compact
+                        />
                       ) : (
                         <Spinner />
                       )}

@@ -4,7 +4,9 @@ import type { ContentPage } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, FilePlus2, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { ListSkeleton } from "@/components/skeletons";
 import { buttonClass, ConfirmDialog, Dialog } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/ui/error-state";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
@@ -41,9 +43,11 @@ export function PagesTab() {
         </button>
       </header>
       {!pages.data ? (
-        <div className="flex h-40 items-center justify-center text-malam/60">
-          {pages.isError ? "Data gagal dimuat." : <Spinner className="size-6" />}
-        </div>
+        pages.isError ? (
+          <ErrorState error={pages.error} onRetry={() => pages.refetch()} compact />
+        ) : (
+          <ListSkeleton label="halaman" count={3} />
+        )
       ) : (
         <ul className="divide-y divide-malam/[0.06]">
           {pages.data.map((p) => (

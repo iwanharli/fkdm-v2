@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { PasswordInput } from "@/components/ui/password-input";
+import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -92,8 +93,9 @@ export function TwoFactorCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
   return (
     <Card tone={tone} icon={ShieldCheck} title="Verifikasi dua langkah">
       {session.isPending ? (
-        <div className="flex h-20 items-center justify-center text-malam/60">
-          <Spinner className="size-5" />
+        <div className="flex items-start gap-3" aria-hidden="true">
+          <Skeleton className="size-9 rounded-xl" />
+          <SkeletonText lines={2} className="flex-1" />
         </div>
       ) : step.name === "idle" ? (
         <div className="space-y-4">

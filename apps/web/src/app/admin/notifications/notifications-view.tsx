@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { NotificationIcon } from "@/components/notification-icon";
-import { Spinner } from "@/components/ui/form";
+import { NotificationsSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
 import { PagerBar } from "@/components/ui/pagination";
 import { orpc } from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -86,13 +87,11 @@ export function NotificationsView() {
       />
 
       {!data ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl bg-white text-malam/60 ring-1 ring-malam/[0.07]">
-          {list.isError ? (
-            "Notifikasi gagal dimuat. Muat ulang halaman."
-          ) : (
-            <Spinner className="size-7" />
-          )}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <NotificationsSkeleton />
+        )
       ) : !data.items.length ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center ring-1 ring-malam/[0.07]">
           <BellOff className="size-9 text-tinta/40" aria-hidden="true" />
@@ -101,7 +100,7 @@ export function NotificationsView() {
         </div>
       ) : (
         <>
-          <div className="space-y-5">
+          <div className="appear space-y-5">
             {groups.map((g) => (
               <section key={g.label} aria-label={g.label}>
                 <h2 className="mb-2 px-1 text-sm font-bold text-malam/70">{g.label}</h2>

@@ -1,0 +1,565 @@
+// Page-shaped loading placeholders: each mirrors its page's real layout so nothing jumps when
+// the data arrives (see globals.css .skeleton and .appear).
+import { Loading, Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+const card = "rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]";
+const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/** Card with the staff panel's navy title bar. */
+function NavyCard({
+  className,
+  children,
+  bodyClass,
+}: {
+  className?: string;
+  children?: React.ReactNode;
+  bodyClass?: string;
+}) {
+  return (
+    <div className={cn(card, "overflow-hidden", className)}>
+      <div className="flex h-14 items-center gap-3 bg-malam px-5">
+        <Skeleton dark className="size-5 rounded-md" />
+        <Skeleton dark className="h-3.5 w-36" />
+      </div>
+      <div className={cn("p-5", bodyClass)}>{children}</div>
+    </div>
+  );
+}
+
+function TableRows({ count = 8, cols = 5 }: { count?: number; cols?: number }) {
+  return (
+    <div className={cn(card, "overflow-hidden")}>
+      <div className="flex h-12 items-center gap-6 bg-malam px-5">
+        {rows(cols).map((i) => (
+          <Skeleton key={i} dark className={cn("h-3", i === 0 ? "w-40" : "w-20")} />
+        ))}
+      </div>
+      {rows(count).map((i) => (
+        <div
+          key={i}
+          className="flex items-center gap-4 border-b border-malam/[0.06] px-5 py-3.5 last:border-0"
+        >
+          <Skeleton className="size-10 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton
+              className={cn("h-3.5", i % 3 === 0 ? "w-3/5" : i % 3 === 1 ? "w-2/5" : "w-1/2")}
+            />
+            <Skeleton className="h-2.5 w-1/4" />
+          </div>
+          {rows(cols - 2).map((j) => (
+            <Skeleton key={j} className="hidden h-3 w-20 lg:block" />
+          ))}
+          <Skeleton className="h-6 w-20 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------- Shells ----------------
+
+export function AdminShellSkeleton() {
+  return (
+    <Loading label="panel petugas" className="min-h-dvh bg-[#f6f1e6] lg:pl-64">
+      <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 bg-malam p-5 lg:flex">
+        <div className="flex items-center gap-3">
+          <Skeleton dark className="size-11 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton dark className="h-3.5 w-28" />
+            <Skeleton dark className="h-2.5 w-20" />
+          </div>
+        </div>
+        <div className="mt-4 space-y-3">
+          {rows(7).map((i) => (
+            <Skeleton key={i} dark className="h-9 w-full rounded-xl" />
+          ))}
+        </div>
+      </div>
+      <div className="flex h-[88px] items-center justify-between bg-white px-6 lg:px-10">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-3 w-64" />
+        </div>
+        <div className="flex gap-3">
+          <Skeleton className="size-11 rounded-full" />
+          <Skeleton className="size-11 rounded-full" />
+        </div>
+      </div>
+      <div className="grid gap-4 p-6 sm:grid-cols-3 lg:p-10">
+        {rows(3).map((i) => (
+          <Skeleton key={i} className="h-36 rounded-2xl" />
+        ))}
+        <Skeleton className="h-72 rounded-2xl sm:col-span-3" />
+      </div>
+    </Loading>
+  );
+}
+
+export function MemberShellSkeleton() {
+  return (
+    <Loading label="halaman" className="min-h-dvh bg-krem">
+      <div className="bg-malam">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
+          <Skeleton dark className="size-10 rounded-full" />
+          <Skeleton dark className="hidden h-4 w-32 sm:block" />
+          <div className="ml-auto flex gap-3">
+            <Skeleton dark className="h-9 w-24 rounded-full" />
+            <Skeleton dark className="size-9 rounded-full" />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto max-w-6xl space-y-6 px-5 pt-12 sm:px-8">
+        <div className="space-y-3">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-8 w-56" />
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {rows(4).map((i) => (
+            <Skeleton key={i} className="h-32 rounded-3xl" />
+          ))}
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
+// ---------------- Staff panel pages ----------------
+
+export function DashboardSkeleton() {
+  return (
+    <Loading label="dashboard" className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {rows(5).map((i) => (
+          <div key={i} className={cn(card, "overflow-hidden")}>
+            <Skeleton className="h-14 rounded-none" />
+            <div className="space-y-3 p-5">
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-2.5 w-32" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+        <NavyCard bodyClass="h-72">
+          <div className="flex h-full items-end gap-2">
+            {rows(24).map((i) => (
+              <Skeleton key={i} className="flex-1 rounded-sm" />
+            ))}
+          </div>
+        </NavyCard>
+        <NavyCard bodyClass="flex h-72 flex-col items-center gap-6">
+          <Skeleton className="size-40 rounded-full" />
+          <SkeletonText lines={2} className="w-full" />
+        </NavyCard>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
+        <NavyCard bodyClass="space-y-4">
+          {rows(5).map((i) => (
+            <div key={i} className="flex items-center gap-4">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-6 w-32 rounded-full" />
+              <Skeleton className="h-3 flex-1" />
+              <Skeleton className="h-6 w-20 rounded-full" />
+            </div>
+          ))}
+        </NavyCard>
+        <NavyCard bodyClass="space-y-5">
+          {rows(4).map((i) => (
+            <div key={i} className="flex gap-3">
+              <Skeleton className="mt-1 size-2.5 rounded-full" />
+              <SkeletonText lines={2} className="flex-1" />
+            </div>
+          ))}
+        </NavyCard>
+      </div>
+    </Loading>
+  );
+}
+
+export function ReportsTableSkeleton() {
+  return (
+    <Loading label="daftar laporan">
+      <TableRows count={10} cols={6} />
+    </Loading>
+  );
+}
+
+export function ReportDetailSkeleton() {
+  return (
+    <Loading label="detail laporan" className="space-y-6">
+      <div className={cn(card, "overflow-hidden")}>
+        <div className="flex items-start gap-5 p-6">
+          <Skeleton className="size-14 rounded-2xl" />
+          <div className="flex-1 space-y-3">
+            <div className="flex gap-2">
+              <Skeleton className="h-6 w-20 rounded-full" />
+              <Skeleton className="h-6 w-28 rounded-full" />
+            </div>
+            <Skeleton className="h-7 w-2/3" />
+            <Skeleton className="h-3 w-72" />
+          </div>
+          <Skeleton className="h-11 w-36 rounded-xl" />
+        </div>
+        <div className="grid grid-cols-2 gap-px bg-malam/[0.06] lg:grid-cols-4">
+          {rows(4).map((i) => (
+            <div key={i} className="space-y-2 bg-krem/40 p-5">
+              <Skeleton className="h-2.5 w-16" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
+        <div className="space-y-6">
+          <NavyCard>
+            <SkeletonText lines={4} />
+          </NavyCard>
+          <NavyCard bodyClass="p-0">
+            <Skeleton className="h-72 rounded-none" />
+          </NavyCard>
+        </div>
+        <div className="space-y-6">
+          <NavyCard bodyClass="space-y-4">
+            <div className="flex justify-between">
+              {rows(3).map((i) => (
+                <Skeleton key={i} className="size-8 rounded-full" />
+              ))}
+            </div>
+            <Skeleton className="h-16 rounded-xl" />
+          </NavyCard>
+          <NavyCard bodyClass="space-y-5">
+            {rows(3).map((i) => (
+              <div key={i} className="flex gap-3">
+                <Skeleton className="size-9 rounded-full" />
+                <SkeletonText lines={2} className="flex-1" />
+              </div>
+            ))}
+          </NavyCard>
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
+export function AnalysisSkeleton() {
+  return (
+    <Loading label="analisis" className="space-y-6">
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className={cn(card, "space-y-4 p-6 xl:col-span-2")}>
+          <div className="flex justify-between">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-7 w-64 rounded-full" />
+          </div>
+          <Skeleton className="h-64 rounded-xl" />
+        </div>
+        <div className="space-y-4 rounded-2xl bg-malam p-6">
+          <div className="flex items-center gap-2">
+            <Skeleton dark className="size-9 rounded-xl" />
+            <Skeleton dark className="h-4 w-40" />
+          </div>
+          {rows(5).map((i) => (
+            <Skeleton key={i} dark className={cn("h-3", i === 4 ? "w-1/2" : "w-full")} />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        {rows(4).map((i) => (
+          <div key={i} className={cn(card, "space-y-4 p-6")}>
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-10 rounded-lg" />
+            <SkeletonText lines={3} />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-2">
+        {rows(2).map((i) => (
+          <div key={i} className={cn(card, "space-y-5 p-6")}>
+            <Skeleton className="h-4 w-40" />
+            {rows(5).map((j) => (
+              <div key={j} className="space-y-2">
+                <Skeleton className="h-3 w-1/3" />
+                <Skeleton
+                  className={cn(
+                    "h-2 rounded-full",
+                    ["w-full", "w-4/5", "w-3/5", "w-2/5", "w-1/4"][j],
+                  )}
+                />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+export function SummariesSkeleton() {
+  return (
+    <Loading label="ringkasan mingguan" className="space-y-4">
+      {rows(3).map((i) => (
+        <div key={i} className={cn(card, "space-y-3 p-5")}>
+          <div className="flex gap-2">
+            <Skeleton className="h-4 w-56" />
+            <Skeleton className="h-4 w-24 rounded-full" />
+          </div>
+          <SkeletonText lines={3} />
+          <div className="flex gap-3 pt-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-24 rounded-full" />
+            <Skeleton className="h-4 w-24 rounded-full" />
+          </div>
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+export function MembersSkeleton() {
+  return (
+    <Loading label="daftar pelapor">
+      <TableRows count={10} cols={7} />
+    </Loading>
+  );
+}
+
+export function MemberDetailSkeleton() {
+  return (
+    <Loading label="detail pelapor" className="space-y-6">
+      <div className={cn(card, "overflow-hidden")}>
+        <div className="flex items-center gap-5 p-6">
+          <Skeleton className="size-16 rounded-2xl" />
+          <div className="flex-1 space-y-3">
+            <Skeleton className="h-7 w-64" />
+            <Skeleton className="h-3 w-96 max-w-full" />
+            <Skeleton className="h-3 w-56" />
+          </div>
+          <Skeleton className="h-20 w-44 rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-2 gap-px bg-malam/[0.06] sm:grid-cols-3 xl:grid-cols-6">
+          {rows(6).map((i) => (
+            <div key={i} className="space-y-2 bg-krem/40 px-6 py-4">
+              <Skeleton className="h-2.5 w-16" />
+              <Skeleton className="h-7 w-10" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[7fr_5fr]">
+        <NavyCard bodyClass="h-64">
+          <div className="flex h-full items-end gap-3">
+            {rows(12).map((i) => (
+              <Skeleton key={i} className="flex-1 rounded-sm" />
+            ))}
+          </div>
+        </NavyCard>
+        <NavyCard bodyClass="space-y-5">
+          {rows(4).map((i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-3 w-1/2" />
+              <Skeleton className="h-2 rounded-full" />
+            </div>
+          ))}
+        </NavyCard>
+      </div>
+    </Loading>
+  );
+}
+
+/** Notification lists, staff and pelapor. */
+export function NotificationsSkeleton() {
+  return (
+    <Loading label="notifikasi" className="space-y-5">
+      {rows(2).map((g) => (
+        <div key={g} className="space-y-2">
+          <Skeleton className="h-3.5 w-24" />
+          <div className={cn(card, "divide-y divide-malam/[0.06]")}>
+            {rows(g ? 2 : 3).map((i) => (
+              <div key={i} className="flex items-center gap-4 px-5 py-4">
+                <Skeleton className="size-10 rounded-full" />
+                <SkeletonText lines={2} className="flex-1" />
+                <Skeleton className="h-3 w-10" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+export function ChangelogSkeleton() {
+  return (
+    <Loading label="catatan rilis" className="relative max-w-4xl space-y-6 pl-9">
+      {rows(3).map((i) => (
+        <div key={i} className={cn(card, "space-y-4 p-6")}>
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-16 rounded-lg" />
+            <Skeleton className="h-7 w-32" />
+          </div>
+          <Skeleton className="h-5 w-1/2" />
+          {rows(3).map((j) => (
+            <div key={j} className="flex gap-2.5">
+              <Skeleton className="size-4 rounded-full" />
+              <SkeletonText lines={2} className="flex-1" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+/** Lists inside settings tabs and similar white cards. */
+export function ListSkeleton({ label, count = 4 }: { label: string; count?: number }) {
+  return (
+    <Loading label={label} className="divide-y divide-malam/[0.06]">
+      {rows(count).map((i) => (
+        <div key={i} className="flex items-center gap-4 px-5 py-4">
+          <SkeletonText lines={2} className="flex-1" />
+          <Skeleton className="size-8 rounded-lg" />
+          <Skeleton className="size-8 rounded-lg" />
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+export function ChatSkeleton() {
+  return (
+    <Loading
+      label="chat"
+      className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+    >
+      <div className="space-y-4 rounded-2xl bg-malam p-6">
+        <Skeleton dark className="size-12 rounded-2xl" />
+        <Skeleton dark className="h-5 w-40" />
+        <Skeleton dark className="h-3 w-full" />
+        <Skeleton dark className="h-3 w-4/5" />
+        <Skeleton dark className="h-11 w-36 rounded-xl" />
+      </div>
+      <div className={cn(card, "divide-y divide-malam/[0.06]")}>
+        <div className="flex justify-between px-5 py-4">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-12" />
+        </div>
+        {rows(4).map((i) => (
+          <div key={i} className="flex items-center gap-3.5 px-5 py-3.5">
+            <Skeleton className="size-9 rounded-xl" />
+            <SkeletonText lines={2} className="flex-1" />
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+/** Profile cards (form fields). */
+export function FormSkeleton({ label, fields = 3 }: { label: string; fields?: number }) {
+  return (
+    <Loading label={label} className="space-y-5">
+      {rows(fields).map((i) => (
+        <div key={i} className="space-y-2">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-11 rounded-xl" />
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+// ---------------- Pelapor pages ----------------
+
+export function MemberReportsSkeleton() {
+  return (
+    <Loading label="laporan" className="grid gap-3 md:grid-cols-2">
+      {rows(6).map((i) => (
+        <div key={i} className="space-y-3 rounded-3xl bg-white p-5 ring-1 ring-malam/[0.07]">
+          <div className="flex justify-between">
+            <Skeleton className="h-6 w-24 rounded-full" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+          <Skeleton className={cn("h-5", i % 2 ? "w-3/4" : "w-2/3")} />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+export function MemberReportDetailSkeleton() {
+  return (
+    <Loading label="detail laporan" className="space-y-6">
+      <div className="space-y-3">
+        <Skeleton className="h-3 w-28" />
+        <div className="flex gap-2">
+          <Skeleton className="h-6 w-24 rounded-full" />
+          <Skeleton className="h-6 w-32" />
+        </div>
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-3 w-80 max-w-full" />
+      </div>
+      <Skeleton className="h-24 rounded-3xl" />
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="space-y-6">
+          {rows(2).map((i) => (
+            <div key={i} className="space-y-4 rounded-3xl bg-white p-6 ring-1 ring-malam/[0.07]">
+              <Skeleton className="h-4 w-36" />
+              <SkeletonText lines={4} />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-6">
+          <Skeleton className="h-64 rounded-3xl" />
+          <Skeleton className="h-28 rounded-3xl" />
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
+// ---------------- Public pages ----------------
+
+export function ArticleSkeleton() {
+  return (
+    <Loading label="halaman" className="mx-auto max-w-3xl space-y-8 px-5 py-14 sm:px-8">
+      {rows(3).map((i) => (
+        <SkeletonText key={i} lines={i === 1 ? 5 : 4} />
+      ))}
+    </Loading>
+  );
+}
+
+export function FaqSkeleton() {
+  return (
+    <Loading label="bantuan" className="space-y-3">
+      <Skeleton className="h-12 rounded-2xl" />
+      {rows(6).map((i) => (
+        <div
+          key={i}
+          className="flex items-center justify-between rounded-2xl bg-white px-5 py-5 ring-1 ring-malam/[0.07]"
+        >
+          <Skeleton className={cn("h-4", i % 2 ? "w-1/2" : "w-2/3")} />
+          <Skeleton className="size-5 rounded-md" />
+        </div>
+      ))}
+    </Loading>
+  );
+}
+
+/** Any table page (categories, users): navy header and rows. */
+export function TableSkeleton({
+  label,
+  count = 8,
+  cols = 5,
+}: {
+  label: string;
+  count?: number;
+  cols?: number;
+}) {
+  return (
+    <Loading label={label}>
+      <TableRows count={count} cols={cols} />
+    </Loading>
+  );
+}

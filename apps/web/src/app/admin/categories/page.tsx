@@ -10,7 +10,7 @@ export const instant = false;
 
 export default function AdminCategoriesPage() {
   return (
-    <SuperadminOnly>
+    <SuperadminOnly title="Kategori" what="Kategori laporan">
       <CategoriesView />
     </SuperadminOnly>
   );

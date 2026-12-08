@@ -6,8 +6,9 @@ import { useState } from "react";
 import { BAR, RankedBars, SegmentBar, TrendChart } from "@/components/admin/charts";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
+import { AnalysisSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/form";
+import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { nf, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -50,16 +51,17 @@ export function AnalysisView() {
       />
 
       {!data ? (
-        <div className="flex h-80 items-center justify-center text-malam/60">
-          {query.isError ? (
-            "Data gagal dimuat. Muat ulang halaman."
-          ) : (
-            <Spinner className="size-7" />
-          )}
-        </div>
+        query.isError ? (
+          <ErrorState error={query.error} onRetry={() => query.refetch()} />
+        ) : (
+          <AnalysisSkeleton />
+        )
       ) : (
         <div
-          className={cn("space-y-6 transition-opacity", query.isPlaceholderData && "opacity-60")}
+          className={cn(
+            "appear space-y-6 transition-opacity",
+            query.isPlaceholderData && "opacity-60",
+          )}
         >
           <div className="grid gap-6 xl:grid-cols-3">
             <Card

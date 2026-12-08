@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellOff, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { NotificationIcon } from "@/components/notification-icon";
-import { Spinner } from "@/components/ui/form";
+import { NotificationsSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -54,9 +55,11 @@ export function NotificationsView() {
       </div>
 
       {!data ? (
-        <div className="flex h-56 items-center justify-center text-malam/60">
-          {list.isError ? "Notifikasi gagal dimuat." : <Spinner className="size-7" />}
-        </div>
+        list.isError ? (
+          <ErrorState error={list.error} onRetry={() => list.refetch()} />
+        ) : (
+          <NotificationsSkeleton />
+        )
       ) : !data.items.length ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-malam/[0.07]">
           <BellOff className="size-9 text-tinta/40" aria-hidden="true" />
@@ -66,7 +69,7 @@ export function NotificationsView() {
           </p>
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07]">
+        <ul className="appear overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07]">
           {data.items.map((n) => {
             const unread = !n.readAt;
             return (

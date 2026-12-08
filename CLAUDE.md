@@ -57,6 +57,11 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
   sekali pakai (tujuan setelah login, buka panel tinjauan): `handOver`/`takeOnce`, `rememberNext`.
   Satu-satunya pengecualian: `?token=` di tautan email reset, yang langsung dipindah ke storage dan URL dibersihkan.
 - `PageHeader`: judul + subjudul, tanpa eyebrow.
+- Data belum siap: skeleton sesuai bentuk halaman dari `components/skeletons.tsx` (bukan spinner); isi muncul
+  dengan kelas `appear`. Gagal memuat: `<ErrorState error onRetry />` (`components/ui/error-state.tsx`) yang
+  membedakan offline, server tak terjangkau, tidak berwenang, tidak ditemukan, dan galat server. Halaman
+  khusus superadmin dibungkus `SuperadminOnly`. Galat tak terduga ditangkap `error.tsx` (publik, admin,
+  pelapor) dan `global-error.tsx`.
 - Nama wilayah dari API selalu nama lengkap; pendekkan di web dengan `shortRegion`.
 
 ## Git

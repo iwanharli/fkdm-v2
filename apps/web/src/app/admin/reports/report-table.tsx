@@ -170,7 +170,7 @@ export function ReportTable({
   return (
     // No scroll box around the table: only the page scrolls, and row menus are not clipped.
     // Separate borders let the header and last row keep the card's rounded corners.
-    <div className="rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
+    <div className="appear rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.08)] ring-1 ring-malam/[0.07]">
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:last-child_td:first-child]:rounded-bl-2xl [&_tbody_tr:last-child_td:last-child]:rounded-br-2xl [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-2xl [&_th:last-child]:rounded-tr-2xl">
         <thead className="bg-malam text-xs font-bold tracking-wide text-white uppercase [&_th]:bg-malam">
           <tr>
