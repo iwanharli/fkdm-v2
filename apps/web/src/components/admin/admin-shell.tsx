@@ -2,7 +2,7 @@
 
 import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { LogOut, Menu, X } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,13 +22,10 @@ import { Monas, Skyline } from "@/components/landing/skyline";
 import { AdminShellSkeleton } from "@/components/skeletons";
 import { useSplash } from "@/components/splash";
 import { ErrorState } from "@/components/ui/error-state";
-import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { errorKind } from "@/lib/errors";
-import { ROLE_LABEL } from "@/lib/format";
-import { rememberNext } from "@/lib/stored-state";
+import { readStored, rememberNext, writeStored } from "@/lib/stored-state";
 import { useAppThemeScope } from "@/lib/theme";
-import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 import { GlobalFiltersProvider } from "./global-filters";
 import { NAV } from "./nav";
@@ -53,6 +50,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const me = useQuery({ ...orpc.me.queryOptions(), retry: false });
   useAppThemeScope();
   const [open, setOpen] = useState(false);
+  // Desktop sidebar narrowed to icons; the choice stays on this device.
+  const [collapsed, setCollapsed] = useState(() =>
+    readStored<boolean>("admin-sidebar-collapsed", false),
+  );
+  const toggleSidebar = () =>
+    setCollapsed((c) => {
+      writeStored("admin-sidebar-collapsed", !c);
+      return !c;
+    });
   const [topbar, setTopbar] = useState<HTMLElement | null>(null);
   const scroller = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -104,10 +110,34 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <MeContext.Provider value={me.data}>
-      <div className="min-h-dvh bg-[#f6f1e6] lg:flex lg:h-dvh lg:flex-col lg:pl-64 print:block print:h-auto print:bg-white print:pl-0">
-        {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block print:hidden">
-          <Sidebar user={me.data} pathname={pathname} />
+      <div
+        className={cn(
+          "min-h-dvh bg-[#f6f1e6] transition-[padding] duration-300 ease-out lg:flex lg:h-dvh lg:flex-col print:block print:h-auto print:bg-white print:pl-0",
+          collapsed ? "lg:pl-20" : "lg:pl-64",
+        )}
+      >
+        {/* Desktop sidebar; the round button on its edge narrows it to icons and back. */}
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 z-40 hidden transition-[width] duration-300 ease-out lg:block print:hidden",
+            collapsed ? "w-20" : "w-64",
+          )}
+        >
+          <Sidebar user={me.data} pathname={pathname} collapsed={collapsed} />
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "Lebarkan menu" : "Ciutkan menu"}
+            title={collapsed ? "Lebarkan menu" : "Ciutkan menu"}
+            className="absolute top-9 -right-3.5 z-10 flex size-7 items-center justify-center rounded-full bg-emas text-[#0b1736] shadow-[0_4px_12px_-2px_rgba(11,23,54,0.5)] ring-2 ring-[#0b1736] transition hover:scale-110 hover:bg-emas-2"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-4" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="size-4" aria-hidden="true" />
+            )}
+          </button>
         </aside>
 
         {/* Mobile drawer */}
@@ -191,13 +221,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
 function Sidebar({
   user,
   pathname,
+  collapsed = false,
   onClose,
 }: {
   user: Me;
   pathname: string;
+  /** Icons only (desktop); labels stay readable to screen readers and as tooltips. */
+  collapsed?: boolean;
   onClose?: () => void;
 }) {
-  const { signOut, pending: leaving } = useSignOut();
   // Desktop sidebar and mobile drawer can both be in the page: keep their SVG ids apart.
   const svgId = `sb${useId().replace(/:/g, "")}`;
   const chatUnread = useChatStatus().data?.unread ?? 0;
@@ -210,7 +242,7 @@ function Sidebar({
       />
       {/* Monas over the night city at the foot of the sidebar; shrinks away on short screens. */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-[4.75rem] -z-10 h-[clamp(0px,calc(100dvh-620px),230px)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[clamp(0px,calc(100dvh-560px),260px)]"
         aria-hidden="true"
       >
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_40%_100%,#3a2a6b_0%,transparent_70%)]" />
@@ -222,14 +254,26 @@ function Sidebar({
         <Monas
           id={`${svgId}-monas`}
           rings={0}
-          className="absolute bottom-0 left-[38%] h-[92%] -translate-x-1/2"
+          className={cn(
+            "absolute bottom-0 -translate-x-1/2 transition-[left,height] duration-300",
+            collapsed ? "left-1/2 h-[70%]" : "left-[38%] h-[92%]",
+          )}
         />
       </div>
 
-      <div className="flex items-center justify-between px-6 pt-6 pb-8">
-        <Link href="/admin" className="flex items-center gap-3">
-          <FkdmLogo preload className="h-11" />
-          <span className="leading-tight">
+      <div
+        className={cn(
+          "flex items-center justify-between pt-6 pb-8 transition-[padding] duration-300",
+          collapsed ? "px-[1.125rem]" : "px-6",
+        )}
+      >
+        <Link
+          href="/admin"
+          className="flex items-center gap-3"
+          aria-label="FKDM Jakarta, Panel Petugas"
+        >
+          <FkdmLogo preload className="h-11 shrink-0" />
+          <span className={cn("leading-tight whitespace-nowrap", collapsed && "sr-only")}>
             <span className="block text-lg font-extrabold">
               FKDM <span className="text-emas">Jakarta</span>
             </span>
@@ -249,7 +293,10 @@ function Sidebar({
       </div>
 
       <nav
-        className="scroll-quiet-dark flex-1 space-y-7 overflow-y-auto px-4"
+        className={cn(
+          "scroll-quiet-dark flex-1 space-y-7 overflow-x-hidden overflow-y-auto pb-6",
+          collapsed ? "px-3" : "px-4",
+        )}
         aria-label="Menu admin"
       >
         {NAV.map((group) => {
@@ -257,9 +304,15 @@ function Sidebar({
           if (!items.length) return null;
           return (
             <div key={group.title}>
-              <p className="px-3 text-xs font-bold tracking-[0.2em] text-white/65 uppercase">
-                {group.title}
-              </p>
+              {collapsed ? (
+                <p className="mx-auto h-px w-8 bg-white/15">
+                  <span className="sr-only">{group.title}</span>
+                </p>
+              ) : (
+                <p className="px-3 text-xs font-bold tracking-[0.2em] whitespace-nowrap text-white/65 uppercase">
+                  {group.title}
+                </p>
+              )}
               <ul className="mt-2 space-y-1">
                 {items.map((item) => {
                   const active =
@@ -274,18 +327,25 @@ function Sidebar({
                           transition={{ type: "spring", stiffness: 500, damping: 40 }}
                         />
                       )}
-                      <Icon
-                        className={cn("size-5", active ? "text-emas" : "text-white/60")}
-                        aria-hidden="true"
-                      />
-                      <span className="flex-1">{item.label}</span>
-                      {item.href === "/admin/chat" && chatUnread > 0 && (
+                      <span className="relative shrink-0">
+                        <Icon
+                          className={cn("size-5", active ? "text-emas" : "text-white/60")}
+                          aria-hidden="true"
+                        />
+                        {collapsed && item.href === "/admin/chat" && chatUnread > 0 && (
+                          <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-ondel ring-2 ring-[#0b1736]" />
+                        )}
+                      </span>
+                      <span className={cn("flex-1 whitespace-nowrap", collapsed && "sr-only")}>
+                        {item.label}
+                      </span>
+                      {!collapsed && item.href === "/admin/chat" && chatUnread > 0 && (
                         <span className="rounded-full bg-ondel px-1.5 py-0.5 text-xs leading-none font-bold text-white tabular-nums">
                           {chatUnread > 99 ? "99+" : chatUnread}
                           <span className="sr-only"> pesan belum dibaca</span>
                         </span>
                       )}
-                      {item.soon && (
+                      {!collapsed && item.soon && (
                         <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold tracking-wide text-white/55 uppercase">
                           Segera
                         </span>
@@ -293,7 +353,8 @@ function Sidebar({
                     </>
                   );
                   const cls = cn(
-                    "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                    "relative flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition",
+                    collapsed ? "justify-center px-0" : "px-3",
                     active ? "bg-white/10 text-white" : "text-white/75",
                     item.soon ? "cursor-default opacity-60" : "hover:bg-white/5 hover:text-white",
                   );
@@ -308,6 +369,7 @@ function Sidebar({
                           href={item.href}
                           className={cls}
                           aria-current={active ? "page" : undefined}
+                          title={collapsed ? item.label : undefined}
                         >
                           {body}
                         </Link>
@@ -320,30 +382,6 @@ function Sidebar({
           );
         })}
       </nav>
-
-      <div className="m-4 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/10 backdrop-blur">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emas font-extrabold text-malam">
-          {user.name.trim().charAt(0).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-sm font-bold" title={user.code}>
-            {user.name}
-          </span>
-          <span className="block truncate text-xs text-white/55">
-            {ROLE_LABEL[user.role] ?? user.role}
-          </span>
-        </span>
-        <button
-          type="button"
-          onClick={signOut}
-          disabled={leaving}
-          className="rounded-lg p-2 text-white/70 transition hover:bg-white/10 hover:text-white"
-          aria-label="Keluar"
-          title="Keluar"
-        >
-          {leaving ? <Spinner className="size-4" /> : <LogOut className="size-4" />}
-        </button>
-      </div>
     </div>
   );
 }
