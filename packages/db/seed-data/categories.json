@@ -202,5 +202,12 @@
     "name": "Ekbang",
     "description": "Seksi Ekonomi Pembangunan: infrastruktur, lingkungan, kebersihan, dan fasilitas umum.",
     "color": "#FB8C00"
+  },
+  {
+    "code": "LK-MON",
+    "parentCode": "LK",
+    "name": "Monitoring Wilayah",
+    "description": "Pemantauan rutin wilayah oleh pelapor: kondisi lingkungan, kegiatan warga, dan situasi terkini di kelurahan/kecamatan.",
+    "color": "#00897B"
   }
 ]
