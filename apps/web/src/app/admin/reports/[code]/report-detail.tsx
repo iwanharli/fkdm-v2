@@ -193,7 +193,12 @@ export function ReportDetailView() {
             )}
           </Fact>
           <Fact icon={UserRound} label="Pelapor">
-            {r.reporter.name}
+            <Link
+              href={`/admin/members/${r.reporter.code}`}
+              className="hover:text-ondel hover:underline"
+            >
+              {r.reporter.name}
+            </Link>
             <span className="flex items-center gap-2 text-xs font-normal text-tinta/55">
               <span className="truncate font-mono">{r.reporter.code}</span>
               <a

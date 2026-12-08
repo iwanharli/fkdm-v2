@@ -67,7 +67,10 @@ Halaman web:
 | `/admin/reports`        | Daftar laporan: cari, filter (status, kategori, wilayah, periode, mendesak), urutan; filter tersimpan di URL                           |
 | `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat)                           |
 | `/admin/map`            | Peta Sebaran: wilayah bertingkat (kota → kecamatan → kelurahan), klaster laporan, panel ringkasan                                      |
-| `/admin/analysis`       | Analisis: tren (harian–tahunan), komposisi status/urgensi/jenis/jenis kelamin, sub-kategori & kecamatan teratas, ringkasan AI mingguan |
+| `/admin/analysis`       | Analisis: tren, komposisi, sub-kategori & kecamatan teratas, kata kunci, ringkasan mingguan                                            |
+| `/admin/analysis/ringkasan`| Riwayat ringkasan mingguan wilayah tugas (AI atau template)                                                                            |
+| `/admin/members`        | Pelapor: peringkat menurut laporan diterima, sesuai wilayah & periode di topbar                                                        |
+| `/admin/members/[kode]` | Detail pelapor: profil, peringkat, angka sepanjang waktu, tren bulanan, bidang, laporan                                                |
 | `/admin/chat`           | Chat petugas: ruang wilayah tugas, pesan belum dibaca, buka FKDM Web Chat                                                              |
 | `/admin/users`          | Pengguna (superadmin): tabel sort/filter/paginasi, tambah/ubah, reset sandi, nonaktifkan/hapus, impor Excel massal                     |
 | `/admin/categories`     | Kategori (superadmin): pohon kategori, filter jenis/tingkat/status, tambah sub, ubah, nonaktifkan, hapus bila belum dipakai            |

@@ -7,7 +7,8 @@
     "build": "tsdown src/index.ts --format esm --platform node",
     "start": "node --env-file=../../.env dist/index.mjs",
     "typecheck": "tsc",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "ai:weekly": "node --env-file=../../.env --import tsx src/ai/run.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.133",

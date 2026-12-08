@@ -5,5 +5,7 @@ export * from "./enums.ts";
 export * from "./exports.ts";
 export * from "./geo.ts";
 export * from "./jobs.ts";
+export * from "./keywords.ts";
 export * from "./management.ts";
 export * from "./password.ts";
+export * from "./scope.ts";

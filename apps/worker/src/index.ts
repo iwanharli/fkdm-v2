@@ -1,6 +1,7 @@
 import { JOB_QUEUE } from "@fkdm/shared";
-import { Worker } from "bullmq";
+import { Queue, Worker } from "bullmq";
 import IORedis from "ioredis";
+import { lastWeekStart, summarizeWeeks } from "./ai/weekly.ts";
 import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
 
 // Background jobs from the API (apps/api/src/queue.ts). Later: push, AI summaries, exports.
@@ -10,7 +11,16 @@ const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379"
 
 const handlers: Record<string, (data: unknown) => Promise<unknown>> = {
   email: sendEmailJob,
+  "ai-weekly": () => summarizeWeeks([lastWeekStart()]),
 };
+const prefix = process.env.QUEUE_PREFIX ?? "bull";
+
+// Every Monday 06:00 WIB: summaries of the week that just ended (v1 ran at the same time).
+await new Queue(JOB_QUEUE, { connection, prefix }).upsertJobScheduler(
+  "ai-weekly",
+  { pattern: "0 6 * * 1", tz: "Asia/Jakarta" },
+  { name: "ai-weekly", opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 } } },
+);
 
 const worker = new Worker(
   JOB_QUEUE,
@@ -19,7 +29,7 @@ const worker = new Worker(
     if (!handle) throw new Error(`Unknown job "${job.name}"`);
     return handle(job.data);
   },
-  { connection, prefix: process.env.QUEUE_PREFIX ?? "bull", concurrency: 5 },
+  { connection, prefix, concurrency: 5 },
 );
 
 worker.on("ready", () => console.log(`Worker listening on queue "${JOB_QUEUE}"`));

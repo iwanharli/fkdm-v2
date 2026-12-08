@@ -2,7 +2,14 @@
 // web and mobile call it without importing any server code.
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { reportEventTypes, reportStatuses, reportUrgencies, userRoles } from "./enums.ts";
+import {
+  genders,
+  reportEventTypes,
+  reportStatuses,
+  reportUrgencies,
+  userRoles,
+  userStatuses,
+} from "./enums.ts";
 import { distanceMeters } from "./geo.ts";
 import {
   categoryRow,
@@ -414,6 +421,31 @@ export const analysisInput = z.object({
 
 const named = z.object({ code: z.string(), name: z.string(), count: z.number() });
 
+/** A week's summary of the reports in one scope, written by the worker (apps/worker/src/ai). */
+export const weeklySummary = z.object({
+  weekStart: z.string(),
+  weekEnd: z.string(),
+  summary: z.string(),
+  /** "template" when written without AI (no API key or the AI call failed). */
+  provider: z.string(),
+  generatedAt: z.date().nullable(),
+  /** Headline numbers the summary was written from. */
+  facts: z
+    .object({
+      total: z.number(),
+      previousTotal: z.number(),
+      changePercent: z.number().nullable(),
+      urgent: z.number(),
+      accepted: z.number(),
+      rejected: z.number(),
+      topCategories: z.array(z.object({ name: z.string(), count: z.number() })),
+      topRegions: z.array(z.object({ name: z.string(), count: z.number() })),
+      keywords: z.array(z.string()),
+    })
+    .nullable(),
+});
+export type WeeklySummary = z.infer<typeof weeklySummary>;
+
 export const analysis = z.object({
   scope: z.object({ code: z.string().nullable(), name: z.string() }),
   total: z.number(),
@@ -429,15 +461,87 @@ export const analysis = z.object({
   gender: z.object({ male: z.number(), female: z.number(), unknown: z.number() }),
   subCategories: z.array(named.extend({ color: z.string().nullable() })),
   districts: z.array(named),
+  /** Frequent two-word phrases in the reports' text, coloured by their usual category. */
+  keywords: z.array(
+    z.object({ phrase: z.string(), count: z.number(), color: z.string().nullable() }),
+  ),
   /** Latest weekly AI summary for this scope, if the worker has produced one. */
-  aiSummary: z
-    .object({
-      weekStart: z.string(),
-      weekEnd: z.string(),
-      summary: z.string(),
-      generatedAt: z.date().nullable(),
-    })
-    .nullable(),
+  aiSummary: weeklySummary.nullable(),
+});
+
+export const membersListInput = z.object({
+  /** Region and period from the top bar, as on the report pages. */
+  regionCode: regionCode.optional(),
+  days: z.number().int().min(1).max(3660).nullable().default(null),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  q: z.string().trim().max(100).optional(),
+  sort: z.enum(["rank", "name", "reports", "lastReport"]).default("rank"),
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(5).max(100).default(20),
+});
+export type MembersListInput = z.input<typeof membersListInput>;
+
+const memberCounts = z.object({
+  reports: z.number(),
+  accepted: z.number(),
+  rejected: z.number(),
+  urgent: z.number(),
+});
+
+export const memberRow = memberCounts.extend({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  regionName: z.string().nullable(),
+  status: z.enum(userStatuses),
+  /** Place by accepted, then all reports, in the period (ties share a place). */
+  rank: z.number(),
+  lastReportAt: z.date().nullable(),
+});
+export type MemberRow = z.infer<typeof memberRow>;
+
+export const membersList = z.object({
+  items: z.array(memberRow),
+  total: z.number(),
+  page: z.number(),
+  pageSize: z.number(),
+  /** Everyone in the list together, for the summary strip. */
+  totals: memberCounts.extend({ members: z.number(), active: z.number() }),
+});
+
+export const memberDetail = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+  status: z.enum(userStatuses),
+  gender: z.enum(genders).nullable(),
+  regionPath: z.array(region),
+  joinedAt: z.date(),
+  lastSignInAt: z.date().nullable(),
+  /** All time. */
+  stats: memberCounts.extend({
+    submitted: z.number(),
+    tagged: z.number(),
+    firstReportAt: z.date().nullable(),
+    lastReportAt: z.date().nullable(),
+  }),
+  /** Place among the volunteers of the caller's scope, all time; null without reports. */
+  rank: z.number().nullable(),
+  rankOf: z.number(),
+  /** Reports per month, last 12 months (WIB), oldest first. */
+  monthly: z.array(z.object({ month: z.string(), count: z.number() })),
+  fields: z.array(z.object({ name: z.string(), color: z.string().nullable(), count: z.number() })),
+});
+export type MemberDetail = z.infer<typeof memberDetail>;
+
+export const aiSummariesList = z.object({
+  items: z.array(weeklySummary),
+  total: z.number(),
+  page: z.number(),
+  pageSize: z.number(),
 });
 
 export type Analysis = z.infer<typeof analysis>;
@@ -576,6 +680,20 @@ export const contract = {
     },
     dashboard: oc.input(dashboardInput).output(dashboard),
     analysis: oc.input(analysisInput).output(analysis),
+    /** Volunteers (pelapor) of the caller's scope ranked by their reports. */
+    members: {
+      list: oc.input(membersListInput).output(membersList),
+      get: oc.input(z.object({ code: z.string() })).output(memberDetail),
+    },
+    /** Weekly summaries for the caller's own scope, newest first. */
+    aiSummaries: oc
+      .input(
+        z.object({
+          page: z.number().int().min(1).default(1),
+          pageSize: z.number().int().min(1).max(52).default(12),
+        }),
+      )
+      .output(aiSummariesList),
     /** Reports with a GPS point for the distribution map. */
     mapPoints: oc.input(mapPointsInput).output(z.array(mapPoint)),
     reports: {

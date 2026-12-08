@@ -6,6 +6,7 @@ import {
   MapPinned,
   MessagesSquare,
   Tags,
+  Trophy,
   Users,
 } from "lucide-react";
 
@@ -27,6 +28,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
       { href: "/admin/reports", label: "Laporan", icon: FileText },
       { href: "/admin/map", label: "Peta Sebaran", icon: MapPinned },
       { href: "/admin/analysis", label: "Analisis", icon: ChartColumn },
+      { href: "/admin/members", label: "Pelapor", icon: Trophy },
       { href: "/admin/chat", label: "Chat", icon: MessagesSquare },
     ],
   },

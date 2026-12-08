@@ -2,7 +2,7 @@ import { schema } from "@fkdm/db";
 import { contract, isCoordinator, isStaff, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { getAnalysis } from "./analysis.ts";
+import { getAnalysis, listAiSummaries } from "./analysis.ts";
 import type { Session } from "./auth.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
@@ -19,6 +19,7 @@ import {
 } from "./management.ts";
 import { getMapPoints, getRegionShapes } from "./map.ts";
 import { chatStatus } from "./matrix/status.ts";
+import { getMember, listMembers } from "./members.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
 import { getProfile, updateProfile } from "./profile.ts";
 import {
@@ -263,6 +264,22 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    members: {
+      list: os.admin.members.list
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) => listMembers(context.scopeCode, input)),
+      get: os.admin.members.get
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) => getMember(context.scopeCode, input.code)),
+    },
+    aiSummaries: os.admin.aiSummaries
+      .use(authed)
+      .use(staff)
+      .handler(({ input, context }) =>
+        listAiSummaries(context.scopeCode, input.page, input.pageSize),
+      ),
     mapPoints: os.admin.mapPoints
       .use(authed)
       .use(staff)

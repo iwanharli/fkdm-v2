@@ -1,8 +1,7 @@
 "use client";
 
-import type { Analysis } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Bot, CircleCheck, CircleX, Clock, Siren } from "lucide-react";
+import { CircleCheck, CircleX, Clock, Siren } from "lucide-react";
 import { useState } from "react";
 import { BAR, RankedBars, SegmentBar, TrendChart } from "@/components/admin/charts";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
@@ -12,6 +11,7 @@ import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { nf, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { AiCard, KeywordsCard } from "./insights";
 
 const GRANULARITY = [
   { label: "Harian", value: "day" },
@@ -175,36 +175,10 @@ export function AnalysisView() {
               <RankedBars rows={data.districts} empty={data.total === 0} />
             </Card>
           </div>
+
+          <KeywordsCard keywords={data.keywords} />
         </div>
       )}
     </>
-  );
-}
-
-function AiCard({ summary }: { summary: Analysis["aiSummary"] }) {
-  return (
-    <section className="flex flex-col rounded-3xl bg-malam p-6 text-white">
-      <h3 className="flex items-center gap-2 font-extrabold">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-emas text-malam">
-          <Bot className="size-5" aria-hidden="true" />
-        </span>
-        Analisis AI mingguan
-      </h3>
-      {summary ? (
-        <>
-          <p className="mt-2 text-xs text-white/55">
-            {summary.weekStart} s.d. {summary.weekEnd}
-          </p>
-          <p className="mt-4 flex-1 border-l-2 border-emas pl-4 text-sm leading-relaxed whitespace-pre-wrap text-white/85">
-            {summary.summary}
-          </p>
-        </>
-      ) : (
-        <p className="mt-4 flex-1 text-sm leading-relaxed text-white/65">
-          Ringkasan AI mingguan belum tersedia untuk wilayah ini. Ringkasan akan muncul setelah
-          layanan analisis AI dijalankan.
-        </p>
-      )}
-    </section>
   );
 }
