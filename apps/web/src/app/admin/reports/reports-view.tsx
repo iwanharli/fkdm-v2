@@ -15,11 +15,10 @@ import { Select } from "@/components/ui/select";
 import { Toast, useToast } from "@/components/ui/toast";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
-import type { PeriodDays } from "@/lib/periods";
-import { useUrlFilters } from "@/lib/use-url-filters";
+import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 import { ExportDialog } from "./export-dialog";
-import { activeChips, FILTER_KEYS, LEGACY_GLOBAL_KEYS, legacyGlobals } from "./filter-chips";
+import { activeChips, FILTER_KEYS } from "./filter-chips";
 import { MoreFilters } from "./more-filters";
 import { ReportTable } from "./report-table";
 
@@ -28,7 +27,7 @@ const DEFAULT_PAGE_SIZE = 10;
 export function ReportsView() {
   const me = useStaff();
   const toast = useToast();
-  const { get, set } = useUrlFilters();
+  const { get, set } = useStoredFilters("admin.reports");
   const [q, setQ] = useState(get("q"));
   const [exporting, setExporting] = useState(false);
 
@@ -42,18 +41,6 @@ export function ReportsView() {
   }, [q]);
 
   const filters = useGlobalFilters();
-
-  // Older links (and dashboard bookmarks) carry region/period in the URL: move them into the
-  // global filters once, then drop them from the URL.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on arrival
-  useEffect(() => {
-    const legacy = legacyGlobals(get);
-    if (!legacy) return;
-    if (legacy.region) filters.setRegion(legacy.region);
-    if (legacy.range) filters.setRange(legacy.range.from, legacy.range.to);
-    else if (legacy.days) filters.setPeriod(legacy.days as PeriodDays);
-    set(Object.fromEntries(LEGACY_GLOBAL_KEYS.map((k) => [k, ""])));
-  }, []);
 
   // Column sort from the URL; unknown values (e.g. old links) fall back to newest first.
   const sort = (reportSortFields as readonly string[]).includes(get("sort"))

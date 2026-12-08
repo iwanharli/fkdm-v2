@@ -2,16 +2,16 @@
 
 import { ArrowLeft, Eye, EyeOff, IdCard, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { AuthCard, submitClass } from "@/components/auth-card";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { api } from "@/lib/api";
 import { homeFor, signIn, verifySecondStep } from "@/lib/auth";
+import { clearNext, readNext } from "@/lib/stored-state";
 
 export function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -24,10 +24,13 @@ export function LoginForm() {
   // Already signed in: skip the form.
   useEffect(() => {
     api.me().then(
-      (me) => router.replace(homeFor(me.role, next)),
+      (me) => {
+        router.replace(homeFor(me.role, readNext()));
+        clearNext();
+      },
       () => {},
     );
-  }, [router, next]);
+  }, [router]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -53,7 +56,8 @@ export function LoginForm() {
 
   async function goHome() {
     const me = await api.me().catch(() => null);
-    router.replace(homeFor(me?.role ?? "member", next));
+    router.replace(homeFor(me?.role ?? "member", readNext()));
+    clearNext();
   }
 
   if (secondStep)

@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { ago, initials, nf, shortRegion } from "@/lib/format";
+import { patchStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
 const GENDER = { male: "Laki-laki", female: "Perempuan" } as const;
@@ -211,7 +212,8 @@ export function MemberDetailView() {
         action={
           s.reports > 0 && (
             <Link
-              href={`/admin/reports?reporter=${m.id}`}
+              href="/admin/reports"
+              onClick={() => patchStoredFilters("admin.reports", { reporter: m.id })}
               className="text-sm font-bold text-emas hover:underline"
             >
               Lihat semua di Laporan

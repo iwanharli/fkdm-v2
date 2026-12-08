@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Spinner } from "@/components/ui/form";
 import { api } from "@/lib/api";
+import { rememberNext } from "@/lib/stored-state";
 
 export function OpenReport() {
   const router = useRouter();
@@ -15,7 +16,10 @@ export function OpenReport() {
     api.me().then(
       (me) => router.replace(isStaff(me.role) ? `/admin/reports/${safe}` : `/reports/${safe}`),
       // Not signed in: come back here after signing in, then go on to the report.
-      () => router.replace(`/login?next=${encodeURIComponent(`/laporan/view/${safe}`)}`),
+      () => {
+        rememberNext(`/laporan/view/${safe}`);
+        router.replace("/login");
+      },
     );
   }, [code, router]);
 

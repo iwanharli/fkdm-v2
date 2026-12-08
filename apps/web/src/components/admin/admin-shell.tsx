@@ -22,6 +22,7 @@ import { Monas, Skyline } from "@/components/landing/skyline";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/format";
+import { rememberNext } from "@/lib/stored-state";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 import { GlobalFiltersProvider } from "./global-filters";
@@ -68,7 +69,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    if (me.isError) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    if (me.isError) {
+      rememberNext(pathname);
+      router.replace("/login");
+    }
     if (forbidden) router.replace("/reports/new");
   }, [me.isError, forbidden, pathname, router]);
 

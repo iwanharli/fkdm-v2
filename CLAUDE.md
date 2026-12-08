@@ -32,7 +32,7 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
   `randomPassword` juga di `@fkdm/shared` (dipakai web dan API).
 - Web bersama:
   - `lib/`: `format.ts` (tanggal, angka, `shortRegion`, `initials`, `ROLE_LABEL`), `periods.ts`,
-    `api.ts` (`orpc`, `apiErrorMessage`), `use-url-filters.ts` (filter di URL), `use-sign-out.ts`,
+    `api.ts` (`orpc`, `apiErrorMessage`), `stored-state.ts` (filter & state halaman di localStorage), `use-sign-out.ts`,
     `user-import-excel.ts`.
   - `components/ui`: `Card` (`tone="navy"`, `busy`), `DataTable` (TanStack Table v9), `Pagination`,
     `Dialog`/`ConfirmDialog`, `Toast`, `IconButton`, `Popover`, `PagerBar`, `AnimatedNumber`, `Select`, form.
@@ -49,9 +49,13 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
 - Halaman di balik login (admin & pelapor) mengekspor `instant = false`: shell baru merender isi setelah
   akun dimuat, jadi validasi instant navigation Next tidak bisa berjalan.
 - Filter wilayah & periode bersifat global (`components/admin/global-filters.tsx`: `GlobalFiltersProvider` di
-  `AdminShell`, disimpan di sessionStorage). Halaman data (dashboard, laporan, peta, analisis) memasang
-  `<GlobalFilters />` di `PageHeader` dan membaca `useGlobalFilters().query`. Jangan simpan wilayah/periode
-  di state halaman atau URL; filter lain milik halaman (status, kategori, …) tetap di URL.
+  `AdminShell`, disimpan di localStorage). Halaman data (dashboard, laporan, peta, analisis) memasang
+  `<GlobalFilters />` di `PageHeader` dan membaca `useGlobalFilters().query`.
+- Semua route bersih: tanpa query string maupun hash. Filter, urutan, halaman, dan tab disimpan di
+  localStorage dengan `useStoredFilters(nama)` (`lib/stored-state.ts`, kunci `fkdm:*`, dihapus saat keluar).
+  Membuka halaman dengan filter tertentu: `patchStoredFilters(nama, {...})` lalu tautan biasa. Serah-terima
+  sekali pakai (tujuan setelah login, buka panel tinjauan): `handOver`/`takeOnce`, `rememberNext`.
+  Satu-satunya pengecualian: `?token=` di tautan email reset, yang langsung dipindah ke storage dan URL dibersihkan.
 - `PageHeader`: judul + subjudul, tanpa eyebrow.
 - Nama wilayah dari API selalu nama lengkap; pendekkan di web dengan `shortRegion`.
 

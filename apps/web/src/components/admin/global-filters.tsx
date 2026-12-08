@@ -3,13 +3,14 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import type { PeriodDays } from "@/lib/periods";
 import { effectiveRegion, staffRegionScope } from "@/lib/region";
+import { readStored, writeStored } from "@/lib/stored-state";
 import { useStaff } from "./admin-shell";
 import { PeriodMenu } from "./header-controls";
 import { RegionSelects } from "./region-selects";
 
 /**
  * The region and period chosen in the top bar. They apply to every report page (dashboard,
- * reports, map, analysis) and are kept while moving between them, for the browser session.
+ * reports, map, analysis) and are kept in localStorage until the person signs out.
  */
 type Filters = {
   /** Deepest chosen region code; "" = all (within the staff member's scope). */
@@ -30,16 +31,11 @@ type GlobalFilters = Filters & {
   query: { regionCode?: string; days: number | null; from?: string; to?: string };
 };
 
-const KEY = "fkdm.admin.filters";
+const KEY = "admin.filters";
 const DEFAULTS: Filters = { region: "", days: 30, from: "", to: "" };
 
 function load(): Filters {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Partial<Filters> | null;
-    return { ...DEFAULTS, ...saved };
-  } catch {
-    return DEFAULTS;
-  }
+  return { ...DEFAULTS, ...readStored<Partial<Filters>>(KEY, {}) };
 }
 
 const Context = createContext<GlobalFilters | null>(null);
@@ -47,7 +43,7 @@ const Context = createContext<GlobalFilters | null>(null);
 export function GlobalFiltersProvider({ children }: { children: ReactNode }) {
   const [filters, setFilters] = useState<Filters>(load);
   const scope = staffRegionScope(useStaff());
-  useEffect(() => sessionStorage.setItem(KEY, JSON.stringify(filters)), [filters]);
+  useEffect(() => writeStored(KEY, filters), [filters]);
 
   const value = useMemo<GlobalFilters>(() => {
     const ranged = !!filters.from || !!filters.to;

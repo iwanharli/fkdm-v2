@@ -19,6 +19,7 @@ import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { rememberNext } from "@/lib/stored-state";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +58,10 @@ export function MemberShell({ children }: { children: ReactNode }) {
   const { signOut, pending: leaving } = useSignOut();
 
   useEffect(() => {
-    if (me.isError) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    if (me.isError) {
+      rememberNext(pathname);
+      router.replace("/login");
+    }
   }, [me.isError, pathname, router]);
 
   if (!me.data) {

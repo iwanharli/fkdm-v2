@@ -42,6 +42,7 @@ import { Spinner, Textarea } from "@/components/ui/form";
 import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
 import { dateTime, shortRegion } from "@/lib/format";
+import { takeOnce } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
 /** Scroll to the review panel (the "Ubah status" button and the list's review shortcut). */
@@ -60,10 +61,10 @@ export function ReportDetailView() {
   });
   const loaded = !!report.data;
 
-  // "#tinjauan" (the review shortcut in the list) opens the page at the review panel.
+  // The review shortcut in the list opens the page at the review panel.
   useEffect(() => {
-    if (loaded && window.location.hash === "#tinjauan") scrollToReview();
-  }, [loaded]);
+    if (loaded && takeOnce("review") === code) scrollToReview();
+  }, [loaded, code]);
 
   if (report.isError) {
     return (

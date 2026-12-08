@@ -9,16 +9,33 @@ import { AuthCard, submitClass } from "@/components/auth-card";
 import { Field, Spinner } from "@/components/ui/form";
 import { PasswordInput, StrengthMeter } from "@/components/ui/password-input";
 import { API_URL, authClient } from "@/lib/auth";
+import { handOver, takeOnce } from "@/lib/stored-state";
 
 export function ResetPasswordForm() {
-  const token = useSearchParams().get("token");
+  // The emailed link carries ?token=; it is moved to this tab's storage and the address bar is
+  // cleaned to /reset-password (also keeps the token out of history). A reload reads it back.
+  const linkToken = useSearchParams().get("token");
+  const [token, setToken] = useState<string | null>(linkToken);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
   const [done, setDone] = useState(false);
   const [pending, setPending] = useState(false);
-  const [checking, setChecking] = useState(!!token);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    if (linkToken) {
+      handOver("resetToken", linkToken);
+      window.history.replaceState(null, "", "/reset-password");
+      return;
+    }
+    const saved = takeOnce("resetToken");
+    if (saved) {
+      handOver("resetToken", saved); // Keep it for another reload until the password is set.
+      setToken(saved);
+    } else setChecking(false);
+  }, [linkToken]);
 
   // Tell people up front when the link is used or expired, before they type a password.
   useEffect(() => {
@@ -39,7 +56,10 @@ export function ResetPasswordForm() {
     setError(null);
     const { error: err } = await authClient.resetPassword({ newPassword: password, token });
     setPending(false);
-    if (!err) return setDone(true);
+    if (!err) {
+      takeOnce("resetToken");
+      return setDone(true);
+    }
     if (err.code === "INVALID_TOKEN") return setExpired(true);
     setError(err.message ?? "Gagal menyimpan kata sandi. Coba lagi.");
   }

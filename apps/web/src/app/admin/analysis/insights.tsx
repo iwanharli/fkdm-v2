@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, Bot, History, Siren } from "lucide-react"
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { nf } from "@/lib/format";
+import { patchStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
 /** "19 Jan s.d. 25 Jan 2026" */
@@ -159,7 +160,8 @@ export function KeywordsCard({ keywords }: { keywords: Analysis["keywords"] }) {
             return (
               <li key={k.phrase}>
                 <Link
-                  href={`/admin/reports?q=${encodeURIComponent(k.phrase)}`}
+                  href="/admin/reports"
+                  onClick={() => patchStoredFilters("admin.reports", { q: k.phrase })}
                   title={`${k.count} laporan`}
                   style={{ fontSize: `${0.8 + w * 0.75}rem` }}
                   className="group inline-flex items-center gap-1.5 rounded-full bg-krem/70 px-3 py-1 font-semibold text-malam ring-1 ring-transparent transition hover:bg-white hover:ring-malam/20"

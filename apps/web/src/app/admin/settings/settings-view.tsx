@@ -3,7 +3,7 @@
 import { BellRing, FileText, LifeBuoy } from "lucide-react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { PageHeader } from "@/components/admin/page-header";
-import { useUrlFilters } from "@/lib/use-url-filters";
+import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 import { FaqTab } from "./faq-tab";
 import { NotificationsTab } from "./notifications-tab";
@@ -18,7 +18,7 @@ const TABS = [
 /** Superadmin settings: public pages, the help FAQ and who hears about urgent reports. */
 export function SettingsView() {
   const me = useStaff();
-  const { get, set } = useUrlFilters();
+  const { get, set } = useStoredFilters("admin.settings");
   const tab = TABS.find((t) => t.value === get("tab")) ?? TABS[0];
 
   if (me.role !== "superadmin")

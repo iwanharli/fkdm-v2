@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChatView } from "@/components/chat/chat-view";
+import { MemberChat } from "./member-chat";
 
 export const metadata: Metadata = { title: "Chat | FKDM Jakarta" };
 
@@ -8,13 +8,5 @@ export const metadata: Metadata = { title: "Chat | FKDM Jakarta" };
 export const instant = false;
 
 export default function ChatPage() {
-  return (
-    <>
-      <div className="mb-8">
-        <p className="text-xs font-bold tracking-[0.25em] text-ondel uppercase">Diskusi wilayah</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-malam sm:text-3xl">Chat</h1>
-      </div>
-      <ChatView />
-    </>
-  );
+  return <MemberChat />;
 }

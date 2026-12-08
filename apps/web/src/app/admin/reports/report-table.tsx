@@ -23,6 +23,7 @@ import { CategoryIcon } from "@/components/report/category-icon";
 import { StatusBadge } from "@/components/report/status-badge";
 import { Popover } from "@/components/ui/popover";
 import { shortRegion } from "@/lib/format";
+import { handOver } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
 const action =
@@ -287,7 +288,8 @@ export function ReportTable({
                   </Link>
                   {canReview && (
                     <Link
-                      href={`/admin/reports/${r.code}#tinjauan`}
+                      href={`/admin/reports/${r.code}`}
+                      onClick={() => handOver("review", r.code)}
                       className={action}
                       aria-label={`Tinjau ${r.code}`}
                       title="Tinjau"

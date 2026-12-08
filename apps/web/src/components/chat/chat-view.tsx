@@ -9,7 +9,6 @@ import {
   MessagesSquare,
   TriangleAlert,
 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
@@ -44,13 +43,8 @@ const LEVEL: Record<number, string> = {
 };
 
 /** The chat page body for volunteers and staff: open the chat, or jump into one room. */
-export function ChatView() {
+export function ChatView({ failed = false }: { failed?: boolean }) {
   const status = useChatStatus();
-  // The API sends people back here with ?error=1 when the homeserver could not be reached.
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setFailed(new URLSearchParams(window.location.search).has("error"));
-  }, []);
 
   const data = status.data;
   if (!data)

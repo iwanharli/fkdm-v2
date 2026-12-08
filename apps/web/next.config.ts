@@ -12,8 +12,12 @@ const nextConfig: NextConfig = {
       // v1 member area (/profile/...), e.g. links in old emails and bookmarks.
       { source: "/profile/index", destination: "/reports", permanent: true },
       { source: "/profile/laporan", destination: "/reports", permanent: true },
-      { source: "/profile/laporan-other", destination: "/reports?view=region", permanent: true },
-      { source: "/profile/laporan/view/:code", destination: "/laporan/view/:code", permanent: true },
+      { source: "/profile/laporan-other", destination: "/reports", permanent: true },
+      {
+        source: "/profile/laporan/view/:code",
+        destination: "/laporan/view/:code",
+        permanent: true,
+      },
       { source: "/profile/laporan/pdf/:code", destination: "/laporan/view/:code", permanent: true },
       { source: "/profile/notifikasi", destination: "/notifications", permanent: true },
       { source: "/profile/inboxchat", destination: "/chat", permanent: true },

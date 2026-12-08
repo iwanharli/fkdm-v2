@@ -33,7 +33,7 @@ export const chatOpen = new Hono().get("/", async (c) => {
     return c.redirect(url);
   } catch (error) {
     console.error("opening chat failed", user.code, error);
-    return c.redirect(`${back}?error=1`);
+    return c.redirect(`${back}/gagal`);
   }
 });
 

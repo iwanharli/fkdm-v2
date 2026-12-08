@@ -13,7 +13,7 @@ import { inputClass, Spinner } from "@/components/ui/form";
 import { PagerBar } from "@/components/ui/pagination";
 import { orpc } from "@/lib/api";
 import { ago, initials, nf, shortRegion } from "@/lib/format";
-import { useUrlFilters } from "@/lib/use-url-filters";
+import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
 type Sort = NonNullable<MembersListInput["sort"]>;
@@ -27,7 +27,7 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 export function MembersView() {
   const router = useRouter();
   const filters = useGlobalFilters();
-  const { get, set } = useUrlFilters();
+  const { get, set } = useStoredFilters("admin.members");
   const [q, setQ] = useState(get("q"));
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the typed text should restart the timer
   useEffect(() => {

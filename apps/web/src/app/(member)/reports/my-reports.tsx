@@ -4,12 +4,12 @@ import { isCoordinator, type ReportsListInput } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, FilePlus2, Inbox, Paperclip, UserRound } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMe } from "@/components/member-shell";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
+import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
 const VIEWS = [
@@ -38,25 +38,24 @@ const VIEWS = [
 
 export function MyReports() {
   const me = useMe();
-  const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const status = params.get("status") ?? "";
-  const page = Math.max(1, Number(params.get("page")) || 1);
+  const { get, set } = useStoredFilters("member.reports");
+  const status = get("status");
+  const page = Math.max(1, Number(get("page")) || 1);
   const coordinator = isCoordinator(me);
   // Own reports, reports the volunteer is tagged on, or (coordinators) all reports of their region.
   const view = (VIEWS.find(
-    (v) => v.value === params.get("view") && (v.value !== "region" || coordinator),
+    (v) => v.value === get("view") && (v.value !== "region" || coordinator),
   ) ?? VIEWS[0]) as (typeof VIEWS)[number];
 
   const go = (patch: { status?: string; page?: number; view?: string }) => {
-    const next = new URLSearchParams();
-    const v = patch.view ?? view.value;
-    if (v) next.set("view", v);
-    const s = patch.status ?? status;
-    if (s) next.set("status", s);
-    if (patch.page && patch.page > 1) next.set("page", String(patch.page));
-    router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
+    set({
+      ...(patch.view !== undefined ? { view: patch.view } : {}),
+      ...(patch.status !== undefined ? { status: patch.status } : {}),
+      ...(patch.page ? { page: patch.page > 1 ? String(patch.page) : "" } : {}),
+    });
+    // Turning a page shows its first card; changing a tab keeps the view where it is.
+    if (patch.page && patch.status === undefined && patch.view === undefined)
+      window.scrollTo({ top: 0 });
   };
 
   const input: ReportsListInput = {

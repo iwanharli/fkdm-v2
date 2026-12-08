@@ -34,7 +34,7 @@ import { Select } from "@/components/ui/select";
 import { Toast, useToast } from "@/components/ui/toast";
 import { orpc } from "@/lib/api";
 import { ago, dateTime, initials, nf, ROLE_LABEL, shortRegion } from "@/lib/format";
-import { useUrlFilters } from "@/lib/use-url-filters";
+import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 import { ImportUsersDialog } from "./import-dialog";
 import { ResetPasswordDialog, UserFormDialog } from "./user-dialogs";
@@ -219,7 +219,7 @@ export function UsersView() {
   const me = useStaff();
   const qc = useQueryClient();
   const toast = useToast();
-  const { get, set } = useUrlFilters();
+  const { get, set } = useStoredFilters("admin.users");
   const [q, setQ] = useState(get("q"));
   const [form, setForm] = useState<{ user: UserRow | null } | null>(null);
   const [resetting, setResetting] = useState<UserRow | null>(null);

@@ -9,9 +9,14 @@ const SESSION_COOKIES = ["better-auth.session_token", "__Secure-better-auth.sess
  */
 export function proxy(request: NextRequest) {
   if (SESSION_COOKIES.some((name) => request.cookies.has(name))) return NextResponse.next();
-  const login = new URL("/login", request.url);
-  login.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
-  return NextResponse.redirect(login);
+  // A clean /login URL; where they were going rides along in a short-lived cookie (read by the login page).
+  const response = NextResponse.redirect(new URL("/login", request.url));
+  response.cookies.set("fkdm_next", request.nextUrl.pathname, {
+    path: "/",
+    maxAge: 600,
+    sameSite: "lax",
+  });
+  return response;
 }
 
 export const config = {

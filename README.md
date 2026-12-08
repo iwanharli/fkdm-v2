@@ -66,7 +66,7 @@ Halaman web:
 | `/notifications`        | Notifikasi (mis. laporan diterima/ditolak)                                                                                             |
 | `/profile`              | Profil pelapor: nama & nomor HP, ganti kata sandi, verifikasi dua langkah, perangkat                                                   |
 | `/admin`                | Panel petugas: dashboard ringkasan (admin, superadmin, pemantau; dibatasi wilayah)                                                     |
-| `/admin/reports`        | Daftar laporan: cari, filter (status, kategori, wilayah, periode, mendesak), urutan; filter tersimpan di URL                           |
+| `/admin/reports`        | Daftar laporan: cari, filter (status, kategori, wilayah, periode, mendesak), urutan; filter tersimpan di browser                         |
 | `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat)                           |
 | `/admin/map`            | Peta Sebaran: wilayah bertingkat (kota → kecamatan → kelurahan), klaster laporan, panel ringkasan                                      |
 | `/admin/analysis`       | Analisis: tren, komposisi, sub-kategori & kecamatan teratas, kata kunci, ringkasan mingguan                                            |
