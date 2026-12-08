@@ -32,7 +32,7 @@ const VIEWS = [
     label: "Laporan wilayah",
     title: "Laporan wilayah",
     empty: "Belum ada laporan di wilayah Anda",
-    hint: "Laporan relawan di wilayah koordinasi Anda akan muncul di sini.",
+    hint: "Laporan pelapor di wilayah koordinasi Anda akan muncul di sini.",
   },
 ] as const;
 

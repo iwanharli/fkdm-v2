@@ -32,7 +32,7 @@ export function Coverage() {
               </>
             }
           >
-            Relawan FKDM tersebar di seluruh wilayah administrasi. Setiap laporan tercatat lengkap
+            Pelapor FKDM tersebar di seluruh wilayah administrasi. Setiap laporan tercatat lengkap
             dengan kelurahan dan titik lokasinya.
           </SectionHeading>
 

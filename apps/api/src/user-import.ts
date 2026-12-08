@@ -15,7 +15,8 @@ import { passwordHasher } from "./password.ts";
 import { rows } from "./sql.ts";
 
 const ROLES: Record<string, UserRole> = {
-  relawan: "member",
+  pelapor: "member",
+  relawan: "member", // v1 / older templates
   member: "member",
   admin: "admin",
   superadmin: "superadmin",

@@ -20,7 +20,7 @@ const DEMO_USERS = [
   },
   {
     code: "RELAWAN",
-    name: "Relawan Demo",
+    name: "Pelapor Demo",
     email: "relawan@fkdm.test",
     role: "member",
     regionCode: "31.74.02.1006",

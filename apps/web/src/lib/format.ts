@@ -34,7 +34,7 @@ export function bucketLabel(start: string, bucket: Bucket, long = false): string
 }
 
 export const ROLE_LABEL: Record<string, string> = {
-  member: "Relawan",
+  member: "Pelapor",
   admin: "Admin",
   superadmin: "Superadmin",
   viewer: "Pemantau",

@@ -46,12 +46,12 @@ export function LoginForm() {
   }
 
   return (
-    <AuthCard title="Masuk" description="Untuk relawan dan petugas FKDM Jakarta." error={error}>
+    <AuthCard title="Masuk" description="Untuk pelapor dan petugas FKDM Jakarta." error={error}>
       <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate>
         <Field
           label="ID Anggota atau email"
           htmlFor="identifier"
-          hint="Relawan: ID Anggota, mis. USR-00012-251208. Petugas: email."
+          hint="Pelapor: ID Anggota, mis. USR-00012-251208. Petugas: email."
         >
           <div className="relative">
             <IdCard

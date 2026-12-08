@@ -205,7 +205,7 @@ export function CategoryDialog({
           <span className="text-sm">
             <b className="text-malam">Aktif</b>
             <span className={cn("block text-xs text-tinta/55")}>
-              Kategori nonaktif tidak muncul di formulir laporan relawan, tetapi laporan lama tetap
+              Kategori nonaktif tidak muncul di formulir laporan, tetapi laporan lama tetap
               memakainya.
             </span>
           </span>

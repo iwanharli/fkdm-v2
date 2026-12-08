@@ -94,7 +94,7 @@ export function ChatView() {
           </span>
           <h2 className="mt-4 text-xl font-extrabold">FKDM Web Chat</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-white/75">
-            Berdiskusi, bertanya, dan berbagi informasi dengan relawan dan petugas di wilayah Anda.
+            Berdiskusi, bertanya, dan berbagi informasi dengan pelapor dan petugas di wilayah Anda.
             Anda otomatis masuk ke ruang wilayah sesuai penugasan.
           </p>
           <a

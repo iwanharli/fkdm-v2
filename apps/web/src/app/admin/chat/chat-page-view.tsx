@@ -8,7 +8,7 @@ export function ChatPageView() {
     <>
       <PageHeader
         title="Chat"
-        subtitle="Diskusi dengan relawan dan petugas di wilayah tugas Anda"
+        subtitle="Diskusi dengan pelapor dan petugas di wilayah tugas Anda"
       />
       <ChatView />
     </>

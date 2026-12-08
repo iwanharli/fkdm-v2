@@ -6,7 +6,7 @@ type Row = ImportUsersInput["rows"][number];
 
 const SHEET = "Pengguna";
 const MAX_ROWS = 500;
-const ROLE_OPTIONS = ["Relawan", "Admin", "Superadmin", "Pemantau"];
+const ROLE_OPTIONS = ["Pelapor", "Admin", "Superadmin", "Pemantau"];
 const NAVY = "FF14213D";
 
 /** Template columns; the header text is also how a filled file is read back. */
@@ -90,10 +90,10 @@ export async function buildTemplate(regions: { label: string }[]) {
     ["Nama lengkap *  : minimal 2 huruf."],
     ["Email *         : harus unik. Dipakai untuk masuk, selain ID Anggota."],
     ["Nomor HP        : opsional, unik, contoh 081234567890."],
-    ["Peran *         : Relawan, Admin, Superadmin, atau Pemantau. Kosong = Relawan."],
+    ["Peran *         : Pelapor, Admin, Superadmin, atau Pemantau. Kosong = Pelapor."],
     ["                  Admin meninjau laporan di wilayahnya; Pemantau hanya melihat."],
     ['Wilayah         : pilih dari daftar (sheet "Wilayah"). Kosong = seluruh Jakarta.'],
-    ["                  Untuk relawan, isi kelurahan tempat ia bertugas."],
+    ["                  Untuk pelapor, isi kelurahan tempat ia bertugas."],
     ["Kata sandi      : opsional, minimal 8 karakter. Kosong = dibuatkan sandi acak."],
     [""],
     [
@@ -117,7 +117,7 @@ export async function buildTemplate(regions: { label: string }[]) {
     "Siti Rahmawati",
     "siti@contoh.id",
     "081234567890",
-    "Relawan",
+    "Pelapor",
     regions.find((r) => r.label.startsWith("31.74.02.1006"))?.label ?? "31.74.02.1006",
     "",
   ]);
@@ -211,7 +211,7 @@ export async function buildResultFile(rows: Row[], result: ImportUsersResult) {
       code: r.code,
       name: src?.name,
       email: src?.email.toLowerCase(),
-      role: src?.role || "Relawan",
+      role: src?.role || "Pelapor",
       password: r.password ?? "(sesuai file)",
     });
   }

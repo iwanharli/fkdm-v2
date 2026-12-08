@@ -40,13 +40,13 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
     `PageHeader` (dirender ke topbar lewat portal; berisi `HeaderControls`: notifikasi & akun),
     `header-controls.tsx` (`PeriodMenu`, bisa dengan rentang tanggal), `RegionSelects` (kota → kecamatan →
     kelurahan untuk topbar; mengunci wilayah petugas), `PeriodPicker`, `charts.tsx`, `RegionPicker`, `SuperadminOnly`.
-  - `components/account` (`ProfileForm`, `ChangePasswordCard`, `SessionsCard`, dipakai admin & relawan),
+  - `components/account` (`ProfileForm`, `ChangePasswordCard`, `SessionsCard`, dipakai admin & pelapor),
     `components/auth-layout.tsx` + `auth-card.tsx` (login, lupa & reset sandi), `ui/password-input.tsx`.
   - `components/report` (badge status + `STATUS_LABEL`, bagian detail laporan), `components/map`,
     `components/landing` (termasuk `Skyline`/`Monas`, beri `id` unik bila dipakai lebih dari sekali).
 - Halaman admin: komponen khusus satu halaman di folder rute (`users/`, `categories/`); dashboard di
   folder privat `app/admin/_dashboard/`.
-- Halaman di balik login (admin & relawan) mengekspor `instant = false`: shell baru merender isi setelah
+- Halaman di balik login (admin & pelapor) mengekspor `instant = false`: shell baru merender isi setelah
   akun dimuat, jadi validasi instant navigation Next tidak bisa berjalan.
 - Filter wilayah & periode bersifat global (`components/admin/global-filters.tsx`: `GlobalFiltersProvider` di
   `AdminShell`, disimpan di sessionStorage). Halaman data (dashboard, laporan, peta, analisis) memasang

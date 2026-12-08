@@ -143,7 +143,7 @@ export const importUsersInput = z.object({
         name: z.string().max(200),
         email: z.string().max(200),
         phone: z.string().max(40),
-        /** Role label from the template (Relawan, Admin, ...) or its code (member, admin, ...). */
+        /** Role label from the template (Pelapor, Admin, ...) or its code (member, admin, ...). */
         role: z.string().max(40),
         /** A region code, or a template value starting with one ("31.74.02.1006 · Cipete Utara ..."). */
         region: z.string().max(200),

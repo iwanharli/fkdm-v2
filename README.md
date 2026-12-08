@@ -6,8 +6,8 @@ Monorepo aplikasi FKDM: API, worker, web, dan aplikasi Android/iOS.
 | --------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
 | `apps/api`            | API untuk web dan mobile                    | Hono, oRPC, Better Auth                                           |
 | `apps/worker`         | Job latar: email, push, AI, PDF/Excel       | BullMQ, Vercel AI SDK, React Email, exceljs, sharp                |
-| `apps/web`            | Portal publik, relawan, admin               | Next.js 16, Tailwind 4, shadcn/ui, TanStack Query/Table, MapLibre |
-| `apps/mobile`         | APK relawan                                 | Expo SDK 58, Expo Router, Uniwind (Tailwind 4)                    |
+| `apps/web`            | Portal publik, pelapor, admin               | Next.js 16, Tailwind 4, shadcn/ui, TanStack Query/Table, MapLibre |
+| `apps/mobile`         | APK pelapor                                 | Expo SDK 58, Expo Router, Uniwind (Tailwind 4)                    |
 | `packages/db`         | Skema dan migrasi                           | PostgreSQL 17+ (PostGIS, ltree, pg_trgm, citext), Drizzle ORM     |
 | `packages/shared`     | Zod schema dan konstanta bersama            | Zod 4                                                             |
 | `tools/migrate-v1`    | Salin data v1 (Laravel) ke v2; aman diulang | postgres.js, Drizzle                                              |
@@ -33,7 +33,7 @@ Monorepo aplikasi FKDM: API, worker, web, dan aplikasi Android/iOS.
 | Peran                             | ID Anggota | Email               | Kata sandi |
 | --------------------------------- | ---------- | ------------------- | ---------- |
 | Admin (superadmin, semua wilayah) | `admin`    | `admin@fkdm.test`   | `demo1234` |
-| Relawan (Kel. Pasar Manggis)      | `relawan`  | `relawan@fkdm.test` | `demo1234` |
+| Pelapor (Kel. Pasar Manggis)      | `relawan`  | `relawan@fkdm.test` | `demo1234` |
 
 Hanya untuk pengembangan; skrip menolak berjalan bila `NODE_ENV=production`.
 
@@ -53,15 +53,15 @@ Halaman web:
 | Route                   | Isi                                                                                                                                    |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                     | Landing page                                                                                                                           |
-| `/login`                | Login relawan (ID Anggota) dan petugas (email)                                                                                         |
+| `/login`                | Login pelapor (ID Anggota) dan petugas (email)                                                                                         |
 | `/forgot-password`      | Lupa kata sandi: ID Anggota atau email, tautan reset dikirim ke email terdaftar                                                        |
 | `/reset-password`       | Buat kata sandi baru dari tautan email (60 menit, sekali pakai)                                                                        |
 | `/reports/new`          | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor                   |
 | `/reports`              | Laporan: milik sendiri, ditandai untuk saya, dan laporan wilayah (koordinator)                                                         |
-| `/reports/[kode]`       | Detail laporan: keputusan, relawan ditandai, komentar; koordinator bisa menandai relawan                                               |
+| `/reports/[kode]`       | Detail laporan: keputusan, pelapor ditandai, komentar; koordinator bisa menandai pelapor                                               |
 | `/chat`                 | Chat wilayah (Matrix): ruang wilayah + pesan belum dibaca, buka FKDM Web Chat                                                          |
 | `/notifications`        | Notifikasi (mis. laporan diterima/ditolak)                                                                                             |
-| `/profile`              | Profil relawan: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |
+| `/profile`              | Profil pelapor: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |
 | `/admin`                | Panel petugas: dashboard ringkasan (admin, superadmin, pemantau; dibatasi wilayah)                                                     |
 | `/admin/reports`        | Daftar laporan: cari, filter (status, kategori, wilayah, periode, mendesak), urutan; filter tersimpan di URL                           |
 | `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat)                           |

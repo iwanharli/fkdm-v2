@@ -22,7 +22,7 @@ test("template has the input sheet, a guide and the region list", async () => {
   expect(wb.worksheets.map((s) => s.name)).toEqual(["Pengguna", "Petunjuk", "Wilayah"]);
   expect(wb.getWorksheet("Wilayah")?.getCell("A3").text).toBe("31.74.02.1006 · Pasar Manggis");
   expect(wb.getWorksheet("Pengguna")?.getCell("D2").dataValidation.formulae).toEqual([
-    '"Relawan,Admin,Superadmin,Pemantau"',
+    '"Pelapor,Admin,Superadmin,Pemantau"',
   ]);
 });
 
@@ -32,7 +32,7 @@ test("reads filled rows with their sheet row numbers and skips blank rows", asyn
       "Siti",
       { text: "siti@contoh.id", hyperlink: "mailto:siti@contoh.id" },
       "0812",
-      "Relawan",
+      "Pelapor",
       regions[1]?.label,
       "",
     ],
@@ -45,7 +45,7 @@ test("reads filled rows with their sheet row numbers and skips blank rows", asyn
       name: "Siti",
       email: "siti@contoh.id",
       phone: "0812",
-      role: "Relawan",
+      role: "Pelapor",
       region: regions[1]?.label,
       password: "",
     },

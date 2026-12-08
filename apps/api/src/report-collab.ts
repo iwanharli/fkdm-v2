@@ -68,7 +68,7 @@ export async function addComment(code: string, body: string, viewer: Viewer) {
 export async function assignCandidates(code: string, q: string, viewer: Viewer) {
   const report = await reportFor(code, viewer);
   if (!report.canAssign)
-    throw new ORPCError("FORBIDDEN", { message: "Anda tidak dapat menandai relawan" });
+    throw new ORPCError("FORBIDDEN", { message: "Anda tidak dapat menandai pelapor" });
   return candidates(report, q, undefined, viewer.id);
 }
 
@@ -97,11 +97,11 @@ async function candidates(
 export async function assignVolunteers(code: string, userIds: string[], viewer: Viewer) {
   const report = await reportFor(code, viewer);
   if (!report.canAssign)
-    throw new ORPCError("FORBIDDEN", { message: "Anda tidak dapat menandai relawan" });
+    throw new ORPCError("FORBIDDEN", { message: "Anda tidak dapat menandai pelapor" });
   // Only people the picker offered: never someone outside the district, inactive, or the reporter.
   const picked = await candidates(report, "", [...new Set(userIds)], viewer.id);
   if (!picked.length)
-    throw new ORPCError("BAD_REQUEST", { message: "Relawan tidak dapat ditandai" });
+    throw new ORPCError("BAD_REQUEST", { message: "Pelapor tidak dapat ditandai" });
 
   await db.transaction(async (tx) => {
     await tx
@@ -145,7 +145,7 @@ export async function unassignVolunteer(code: string, userId: string, viewer: Vi
       )
       .returning({ userId: schema.reportAssignees.userId });
     if (!removed.length)
-      throw new ORPCError("NOT_FOUND", { message: "Relawan tidak ditandai pada laporan ini" });
+      throw new ORPCError("NOT_FOUND", { message: "Pelapor tidak ditandai pada laporan ini" });
     const [u] = await tx
       .select({ name: schema.users.name, code: schema.users.code })
       .from(schema.users)

@@ -115,7 +115,7 @@ export function Hero() {
                   className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 py-3.5 text-[0.95rem] font-semibold sm:px-7 sm:py-4 sm:text-base text-white backdrop-blur transition hover:border-white/50 hover:bg-white/10"
                 >
                   <span>
-                    <span className="hidden sm:inline">Masuk </span>Area Relawan
+                    <span className="hidden sm:inline">Masuk </span>Area Pelapor
                   </span>
                 </Link>
               </div>

@@ -87,7 +87,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
               </span>
             </Link>
 
-            <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Menu relawan">
+            <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Menu pelapor">
               {LINKS.map((l) => (
                 <Link
                   key={l.href}
@@ -157,7 +157,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
         {showTabs && (
           <nav
             className="fixed inset-x-0 bottom-0 z-40 border-t border-malam/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
-            aria-label="Menu relawan"
+            aria-label="Menu pelapor"
           >
             <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
               <Tab

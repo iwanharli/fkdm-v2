@@ -75,7 +75,7 @@ export function ForgotPasswordForm() {
         <Field
           label="ID Anggota atau email"
           htmlFor="identifier"
-          hint="Relawan: ID Anggota, mis. USR-00012-251208. Petugas: email."
+          hint="Pelapor: ID Anggota, mis. USR-00012-251208. Petugas: email."
         >
           <div className="relative">
             <IdCard

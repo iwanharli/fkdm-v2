@@ -18,7 +18,7 @@ export const ABOUT_TEXT =
 export const PILLARS = [
   {
     title: "Cepat",
-    text: "Laporan relawan langsung masuk ke sistem dan diterima petugas wilayah tanpa antre berkas.",
+    text: "Laporan pelapor langsung masuk ke sistem dan diterima petugas wilayah tanpa antre berkas.",
   },
   {
     title: "Tepat",
@@ -31,7 +31,7 @@ export const PILLARS = [
 ] as const;
 
 export const FLOW = [
-  { level: "Relawan", note: "Melihat dan melaporkan gejala di lingkungannya" },
+  { level: "Pelapor", note: "Melihat dan melaporkan gejala di lingkungannya" },
   { level: "Kelurahan", note: "Laporan diterima dan diverifikasi" },
   { level: "Kecamatan", note: "Dikoordinasikan lintas kelurahan" },
   { level: "Kota Administrasi", note: "Ditangani bersama perangkat daerah" },
@@ -40,8 +40,8 @@ export const FLOW = [
 
 export const STEPS = [
   {
-    title: "Masuk sebagai relawan",
-    text: "Gunakan akun relawan FKDM Anda di Area Relawan.",
+    title: "Masuk sebagai pelapor",
+    text: "Gunakan akun pelapor FKDM Anda di Area Pelapor.",
   },
   {
     title: "Ceritakan kejadiannya",

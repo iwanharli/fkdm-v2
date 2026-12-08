@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Masuk — FKDM Jakarta" };
 export default function LoginPage() {
   return (
     <AuthLayout
-      eyebrow="Portal Relawan & Petugas"
+      eyebrow="Portal Pelapor & Petugas"
       heading={
         <>
           Selamat datang kembali,{" "}
@@ -17,7 +17,7 @@ export default function LoginPage() {
       points={[
         "Kirim laporan lengkap dengan lokasi dan foto",
         "Pantau tindak lanjut setiap laporan",
-        "Satu akun untuk relawan dan petugas",
+        "Satu akun untuk pelapor dan petugas",
       ]}
     >
       <LoginForm />

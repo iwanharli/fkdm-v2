@@ -41,7 +41,7 @@ export function AssigneesCard({
     <Card
       tone={tone}
       icon={UsersRound}
-      title="Relawan ditandai"
+      title="Pelapor ditandai"
       action={
         report.canAssign && (
           <button
@@ -61,7 +61,7 @@ export function AssigneesCard({
     >
       {!report.assignees.length ? (
         <p className="text-sm text-tinta/55">
-          Belum ada relawan yang ditandai. Tandai relawan di wilayah ini untuk membantu
+          Belum ada pelapor yang ditandai. Tandai pelapor di wilayah ini untuk membantu
           menindaklanjuti.
         </p>
       ) : (
@@ -109,7 +109,7 @@ export function AssigneesCard({
           await refresh();
           setRemoving(null);
         }}
-        title="Lepas tanda relawan?"
+        title="Lepas tanda pelapor?"
         description={
           <>
             <b className="text-malam">{removing?.name}</b> tidak lagi bisa membuka laporan ini,
@@ -156,13 +156,13 @@ function PickDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Tandai relawan"
-      description="Relawan yang ditandai mendapat notifikasi dan dapat membuka serta mengomentari laporan ini."
+      title="Tandai pelapor"
+      description="Pelapor yang ditandai mendapat notifikasi dan dapat membuka serta mengomentari laporan ini."
       footer={
         <>
           {assign.error && (
             <p role="alert" className="mr-auto self-center text-sm font-semibold text-ondel">
-              {apiErrorMessage(assign.error, "Gagal menandai relawan.")}
+              {apiErrorMessage(assign.error, "Gagal menandai pelapor.")}
             </p>
           )}
           <button type="button" className={buttonClass.secondary} onClick={onClose}>
@@ -179,13 +179,13 @@ function PickDialog({
             }}
           >
             {assign.isPending && <Spinner className="size-4" />}
-            Tandai {picked.size ? `${picked.size} relawan` : ""}
+            Tandai {picked.size ? `${picked.size} pelapor` : ""}
           </button>
         </>
       }
     >
       <label className="relative block">
-        <span className="sr-only">Cari relawan</span>
+        <span className="sr-only">Cari pelapor</span>
         <Search
           className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/40"
           aria-hidden="true"
@@ -206,8 +206,8 @@ function PickDialog({
         ) : !list.data.length ? (
           <p className="flex h-48 items-center justify-center px-6 text-center text-sm text-tinta/55">
             {query
-              ? "Tidak ada relawan yang cocok."
-              : "Tidak ada relawan aktif lain di kecamatan ini yang bisa ditandai."}
+              ? "Tidak ada pelapor yang cocok."
+              : "Tidak ada pelapor aktif lain di kecamatan ini yang bisa ditandai."}
           </p>
         ) : (
           <ul className="divide-y divide-malam/[0.06] rounded-2xl ring-1 ring-malam/[0.08]">
@@ -298,7 +298,7 @@ export function CommentForm({ code }: { code: string }) {
           </p>
         ) : (
           <p className="text-xs text-tinta/45">
-            Pelapor, relawan yang ditandai, dan petugas peninjau mendapat notifikasi.
+            Pembuat laporan, pelapor yang ditandai, dan petugas peninjau mendapat notifikasi.
           </p>
         )}
         <button

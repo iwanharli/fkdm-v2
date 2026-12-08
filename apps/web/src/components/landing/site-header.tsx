@@ -64,7 +64,7 @@ export function SiteHeader() {
             href="/login"
             className="text-sm font-semibold text-white/80 transition hover:text-white"
           >
-            Masuk Relawan
+            Masuk Pelapor
           </Link>
           <Link
             href="/reports/new"
@@ -106,7 +106,7 @@ export function SiteHeader() {
               href="/login"
               className="flex-1 rounded-full border border-white/25 py-3 text-center font-semibold text-white"
             >
-              Masuk Relawan
+              Masuk Pelapor
             </Link>
             <Link
               href="/reports/new"
