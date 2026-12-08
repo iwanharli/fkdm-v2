@@ -18,7 +18,10 @@ export function Coverage() {
       id="wilayah"
       className="relative isolate scroll-mt-20 overflow-hidden bg-malam py-24 text-white sm:py-32"
     >
-      <GigiBalang id="gb-coverage" className="absolute top-0 left-0 h-6 text-white" />
+      <GigiBalang
+        id="gb-coverage"
+        className="absolute top-0 left-0 h-6 text-white dark:text-night-2"
+      />
 
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2">
         <div>

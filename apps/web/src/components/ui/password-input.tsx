@@ -12,14 +12,14 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<typeo
   return (
     <div className="relative">
       <LockKeyhole
-        className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35"
+        className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35 dark:text-white/35"
         aria-hidden="true"
       />
       <Input {...props} type={show ? "text" : "password"} className={cn("px-12", className)} />
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-tinta/45 transition hover:bg-malam/5 hover:text-malam"
+        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-tinta/45 transition hover:bg-malam/5 hover:text-malam dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white"
         aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
       >
         {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -47,8 +47,8 @@ export function StrengthMeter({ password }: { password: string }) {
           />
         ))}
       </div>
-      <p className="mt-1 text-xs text-tinta/60">
-        Kekuatan: <b className="text-malam">{label}</b>
+      <p className="mt-1 text-xs text-tinta/60 dark:text-white/60">
+        Kekuatan: <b className="text-malam dark:text-white">{label}</b>
       </p>
     </div>
   );

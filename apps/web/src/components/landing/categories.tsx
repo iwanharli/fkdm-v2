@@ -7,7 +7,7 @@ export function Categories() {
   return (
     <section
       id="kategori"
-      className="relative isolate scroll-mt-20 overflow-hidden bg-white py-24 sm:py-32"
+      className="relative isolate scroll-mt-20 overflow-hidden bg-white py-24 dark:bg-night-2 sm:py-32"
     >
       <KembangKelapa className="absolute -top-28 -left-28 -z-10 size-96 animate-spin-slower opacity-10" />
 
@@ -16,8 +16,8 @@ export function Categories() {
           eyebrow="Kategori Laporan"
           title={
             <>
-              Dipetakan per <Accent className="text-ondel">bidang</Accent>, ditangani per{" "}
-              <Accent className="text-kelapa">seksi</Accent>
+              Dipetakan per <Accent className="text-ondel dark:text-[#ff7b86]">bidang</Accent>,
+              ditangani per <Accent className="text-kelapa">seksi</Accent>
             </>
           }
         >
@@ -27,7 +27,7 @@ export function Categories() {
 
         <div className="mt-16 grid gap-8 lg:grid-cols-5">
           <Reveal className="lg:col-span-3">
-            <div className="h-full rounded-[2rem] bg-malam p-7 text-white sm:p-10">
+            <div className="h-full rounded-[2rem] bg-malam p-7 text-white ring-white/10 sm:p-10 dark:ring-1">
               <p className="text-xs font-bold tracking-[0.25em] text-emas uppercase">
                 {EARLY_WARNING.code}
               </p>
@@ -63,25 +63,31 @@ export function Categories() {
           </Reveal>
 
           <Reveal className="lg:col-span-2" delay={0.15}>
-            <div className="h-full rounded-[2rem] border border-malam/10 bg-krem p-7 sm:p-10">
+            <div className="h-full rounded-[2rem] border border-malam/10 bg-krem p-7 sm:p-10 dark:border-white/10 dark:bg-night">
               <p className="text-xs font-bold tracking-[0.25em] text-ondel uppercase">
                 {INCIDENT_REPORTS.code}
               </p>
-              <h3 className="mt-2 text-3xl font-extrabold text-malam">{INCIDENT_REPORTS.name}</h3>
-              <p className="mt-2 text-tinta/65">{INCIDENT_REPORTS.description}</p>
+              <h3 className="mt-2 text-3xl font-extrabold text-malam dark:text-white">
+                {INCIDENT_REPORTS.name}
+              </h3>
+              <p className="mt-2 text-tinta/65 dark:text-white/60">
+                {INCIDENT_REPORTS.description}
+              </p>
               <ul className="mt-8 space-y-4">
                 {INCIDENT_REPORTS.sections.map((s) => (
                   <li
                     key={s.name}
-                    className="flex gap-4 rounded-2xl bg-white p-5 shadow-[0_12px_30px_-20px_rgba(11,23,54,0.4)] transition hover:translate-x-1"
+                    className="flex gap-4 rounded-2xl bg-white p-5 shadow-[0_12px_30px_-20px_rgba(11,23,54,0.4)] dark:bg-night-2 dark:shadow-none dark:ring-1 dark:ring-white/10 transition hover:translate-x-1"
                   >
                     <span
                       className="mt-1 h-10 w-1.5 shrink-0 rounded-full"
                       style={{ background: s.color }}
                     />
                     <span>
-                      <span className="block font-extrabold text-malam">Seksi {s.name}</span>
-                      <span className="mt-1 block text-sm leading-relaxed text-tinta/65">
+                      <span className="block font-extrabold text-malam dark:text-white">
+                        Seksi {s.name}
+                      </span>
+                      <span className="mt-1 block text-sm leading-relaxed text-tinta/65 dark:text-white/60">
                         {s.text}
                       </span>
                     </span>

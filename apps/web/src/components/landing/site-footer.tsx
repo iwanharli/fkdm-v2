@@ -7,7 +7,7 @@ import { SectionLink } from "./section-link";
 export function SiteFooter() {
   return (
     <footer className="relative bg-malam pt-16 text-white/70">
-      <GigiBalang id="gb-footer" className="absolute top-0 left-0 h-6 text-krem" />
+      <GigiBalang id="gb-footer" className="absolute top-0 left-0 h-6 text-krem dark:text-night" />
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[2fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-3 text-white">

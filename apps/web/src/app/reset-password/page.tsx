@@ -11,7 +11,9 @@ export default function ResetPasswordPage() {
       heading={
         <>
           Satu langkah lagi,{" "}
-          <span className="font-serif font-normal text-emas italic">siap bertugas.</span>
+          <span className="font-serif font-normal text-ondel italic dark:text-emas">
+            siap bertugas.
+          </span>
         </>
       }
       points={[

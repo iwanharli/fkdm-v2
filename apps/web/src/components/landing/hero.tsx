@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { HERO_TEXT, MARQUEE } from "./content";
+import { DaySky, SelamatDatang } from "./daylight";
 import { DaysToFiveHundred, Parallax, Reveal } from "./motion";
 import { GigiBalang, KembangKelapa, Sparkle } from "./ornaments";
 import { SectionLink } from "./section-link";
@@ -20,10 +21,13 @@ const STARS = Array.from({ length: 80 }, (_, i) => ({
 
 export function Hero() {
   return (
-    <section className="relative isolate flex flex-col overflow-hidden bg-malam text-white">
-      {/* Night sky */}
-      <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_50%_115%,#3a2a6b_0%,#1c2f63_32%,#0b1736_70%)]" />
-      <div className="absolute inset-0 -z-10">
+    <section className="relative isolate flex flex-col overflow-hidden bg-langit text-malam dark:bg-malam dark:text-white">
+      {/* Light theme: morning over Bundaran HI. Dark theme: night sky with stars. */}
+      <div className="dark:hidden">
+        <DaySky />
+      </div>
+      <div className="absolute inset-0 -z-20 hidden bg-[radial-gradient(ellipse_at_50%_115%,#3a2a6b_0%,#1c2f63_32%,#0b1736_70%)] dark:block" />
+      <div className="absolute inset-0 -z-10 hidden dark:block">
         {STARS.map((s) => (
           <span
             key={`${s.left}-${s.top}`}
@@ -40,14 +44,14 @@ export function Hero() {
       </div>
 
       {/* Ondel-ondel crown sprays drifting in the corners */}
-      <KembangKelapa className="absolute -top-28 -left-28 -z-10 size-64 animate-spin-slow opacity-20 sm:size-[26rem] sm:opacity-30" />
+      <KembangKelapa className="absolute -top-28 -left-28 -z-10 size-64 animate-spin-slow opacity-15 sm:size-[26rem] sm:opacity-20 dark:opacity-20 dark:sm:opacity-30" />
       <KembangKelapa
-        className="absolute top-40 -right-28 -z-10 hidden size-72 animate-spin-slower opacity-20 sm:block"
+        className="absolute top-40 -right-28 -z-10 hidden size-72 animate-spin-slower opacity-20 sm:dark:block"
         petals="var(--color-krem)"
         accent="var(--color-emas)"
       />
-      <Sparkle className="absolute top-32 left-[12%] -z-10 size-4 animate-float text-emas" />
-      <Sparkle className="absolute top-56 right-[18%] -z-10 size-3 animate-float text-emas-2 [animation-delay:2s]" />
+      <Sparkle className="absolute top-32 left-[12%] -z-10 size-4 animate-float text-ondel/60 dark:text-emas" />
+      <Sparkle className="absolute top-56 right-[18%] -z-10 hidden size-3 animate-float text-emas-2 [animation-delay:2s] dark:block" />
 
       {/*
         First screen: text and skyline fill it, leaving just the gigi balang trim at the bottom edge;
@@ -58,10 +62,10 @@ export function Hero() {
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pt-24 pb-6 text-center sm:px-8 lg:pb-[13svh] lg:text-left">
           <div className="lg:max-w-[38rem] xl:max-w-[42rem]">
             <Reveal>
-              <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-emas/40 bg-emas/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-emas-2 sm:text-sm">
+              <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-ondel/25 bg-white/60 px-4 py-1.5 text-xs font-semibold tracking-wide text-ondel-2 shadow-sm backdrop-blur sm:text-sm dark:border-emas/40 dark:bg-emas/10 dark:text-emas-2 dark:shadow-none">
                 <Sparkles className="size-4" aria-hidden="true" />
                 Menuju 500 Tahun Jakarta · 22 Juni 2027
-                <span className="hidden text-white/70 sm:inline">
+                <span className="hidden text-malam/60 sm:inline dark:text-white/70">
                   · <DaysToFiveHundred />
                 </span>
               </p>
@@ -72,12 +76,12 @@ export function Hero() {
                 Jaga Jakarta,
                 <br />
                 mulai dari{" "}
-                <span className="relative inline-block font-serif font-normal text-emas italic">
+                <span className="relative inline-block font-serif font-normal text-ondel italic dark:text-emas">
                   lingkungan kita
                   <svg
                     viewBox="0 0 300 14"
                     aria-hidden="true"
-                    className="absolute -bottom-2 left-0 w-full text-ondel"
+                    className="absolute -bottom-2 left-0 w-full text-emas dark:text-ondel"
                     preserveAspectRatio="none"
                   >
                     <path
@@ -94,7 +98,7 @@ export function Hero() {
             </Reveal>
 
             <Reveal delay={0.2}>
-              <p className="mx-auto mt-6 max-w-3xl text-[0.95rem] lg:mx-0 lg:max-w-xl leading-relaxed text-pretty text-white/75 sm:text-lg short:mt-4 short:sm:text-base">
+              <p className="mx-auto mt-6 max-w-3xl text-[0.95rem] lg:mx-0 lg:max-w-xl leading-relaxed text-pretty text-malam/75 sm:text-lg dark:text-white/75 short:mt-4 short:sm:text-base">
                 {HERO_TEXT}
               </p>
             </Reveal>
@@ -114,7 +118,7 @@ export function Hero() {
                 {/* Secondary: learn how before signing in, not a second way into the same page. */}
                 <SectionLink
                   id="cara-lapor"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-5 py-3.5 text-[0.95rem] font-semibold sm:px-7 sm:py-4 sm:text-base text-white backdrop-blur transition hover:border-white/50 hover:bg-white/10"
+                  className="inline-flex items-center gap-2 rounded-full border border-malam/15 bg-white/60 px-5 py-3.5 text-[0.95rem] font-semibold text-malam backdrop-blur transition hover:border-malam/30 hover:bg-white/90 sm:px-7 sm:py-4 sm:text-base dark:border-white/25 dark:bg-white/5 dark:text-white dark:hover:border-white/50 dark:hover:bg-white/10"
                 >
                   Lihat cara melapor
                 </SectionLink>
@@ -122,7 +126,7 @@ export function Hero() {
             </Reveal>
 
             <Reveal delay={0.4}>
-              <ul className="mt-7 hidden flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/65 sm:flex lg:justify-start short:hidden">
+              <ul className="mt-7 hidden flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm font-medium text-malam/70 sm:flex lg:justify-start short:hidden dark:font-normal dark:text-white/65">
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="size-4 text-kelapa" aria-hidden="true" /> Satu pintu
                   laporan
@@ -143,17 +147,32 @@ export function Hero() {
           speed={0.12}
           className="relative -mb-1 lg:absolute lg:inset-x-0 lg:-bottom-1 lg:mb-0"
         >
-          <Skyline
-            className="h-[clamp(180px,30svh,420px)] min-h-[12vw] w-full overflow-visible sm:h-[clamp(200px,32svh,420px)] lg:h-[clamp(170px,26svh,320px)]"
-            monasClassName="lg:hidden"
-          />
-          <Monas className="pointer-events-none absolute bottom-0 left-[75%] hidden h-[min(calc(100svh-230px),660px)] -translate-x-1/2 lg:block xl:left-[73%]" />
+          <div className="hidden dark:block">
+            <Skyline
+              className="h-[clamp(180px,30svh,420px)] min-h-[12vw] w-full overflow-visible sm:h-[clamp(200px,32svh,420px)] lg:h-[clamp(170px,26svh,320px)]"
+              monasClassName="lg:hidden"
+            />
+            <Monas className="pointer-events-none absolute bottom-0 left-[75%] hidden h-[min(calc(100svh-230px),660px)] -translate-x-1/2 lg:block xl:left-[73%]" />
+          </div>
+          {/* By day the Selamat Datang monument stands where Monas stands at night. */}
+          <div className="dark:hidden">
+            <Skyline
+              id="skyline-day"
+              day
+              className="h-[clamp(180px,30svh,420px)] min-h-[12vw] w-full overflow-visible sm:h-[clamp(200px,32svh,420px)] lg:h-[clamp(170px,26svh,320px)]"
+              monasClassName="hidden"
+            />
+            <SelamatDatang className="pointer-events-none absolute bottom-0 left-1/2 h-[clamp(190px,31svh,330px)] -translate-x-1/2 lg:left-[75%] lg:h-[min(calc(100svh-210px),680px)] xl:left-[73%]" />
+          </div>
         </Parallax>
       </div>
 
       {/* Gigi balang trim, then the category marquee */}
       <div className="relative bg-ondel">
-        <GigiBalang id="gb-hero" className="absolute -top-px left-0 h-6 text-malam" />
+        <GigiBalang
+          id="gb-hero"
+          className="absolute -top-px left-0 h-6 text-[#6f8fae] dark:text-malam"
+        />
         <div className="flex overflow-hidden pt-8 pb-5" aria-hidden="true">
           <div className="flex shrink-0 animate-marquee items-center gap-10 pr-10 whitespace-nowrap">
             {/* The list is rendered twice so the -50% scroll loops seamlessly. */}

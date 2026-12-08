@@ -13,7 +13,7 @@ import { Vision } from "@/components/landing/vision";
 
 export default function Home() {
   return (
-    <>
+    <div className="theme-scope">
       <SectionLink
         id="tentang"
         className="sr-only z-[60] rounded-full bg-emas px-4 py-2 font-bold text-malam focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
@@ -34,6 +34,6 @@ export default function Home() {
       <SiteFooter />
       <ScrollToTop />
       <ScrollOnArrive />
-    </>
+    </div>
   );
 }

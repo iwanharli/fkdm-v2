@@ -13,7 +13,11 @@ export function Flow() {
       id="alur"
       className="relative isolate scroll-mt-20 overflow-hidden bg-malam py-24 text-white sm:py-32"
     >
-      <GigiBalang id="gb-flow" flip={false} className="absolute top-0 left-0 h-6 text-krem" />
+      <GigiBalang
+        id="gb-flow"
+        flip={false}
+        className="absolute top-0 left-0 h-6 text-krem dark:text-night"
+      />
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_20%_20%,rgba(245,184,46,0.12),transparent_40%),radial-gradient(circle_at_80%_80%,rgba(214,40,57,0.15),transparent_45%)]" />
 
       <div className="mx-auto max-w-7xl px-5 sm:px-8">

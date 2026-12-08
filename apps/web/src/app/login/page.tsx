@@ -11,7 +11,9 @@ export default function LoginPage() {
       heading={
         <>
           Selamat datang kembali,{" "}
-          <span className="font-serif font-normal text-emas italic">penjaga Jakarta.</span>
+          <span className="font-serif font-normal text-ondel italic dark:text-emas">
+            penjaga Jakarta.
+          </span>
         </>
       }
       points={[

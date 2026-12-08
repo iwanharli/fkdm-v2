@@ -85,7 +85,7 @@ export function LoginForm() {
         >
           <div className="relative">
             <IdCard
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35 dark:text-white/35"
               aria-hidden="true"
             />
             <Input
@@ -107,7 +107,7 @@ export function LoginForm() {
         <Field label="Kata sandi" htmlFor="password">
           <div className="relative">
             <LockKeyhole
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35 dark:text-white/35"
               aria-hidden="true"
             />
             <Input
@@ -124,7 +124,7 @@ export function LoginForm() {
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-tinta/45 transition hover:bg-malam/5 hover:text-malam"
+              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1.5 text-tinta/45 transition hover:bg-malam/5 hover:text-malam dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white"
               aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
             >
               {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -133,7 +133,7 @@ export function LoginForm() {
         </Field>
 
         <div className="flex items-center justify-between gap-4 text-sm">
-          <label className="flex cursor-pointer items-center gap-2 text-tinta/70 select-none">
+          <label className="flex cursor-pointer items-center gap-2 text-tinta/70 select-none dark:text-white/70">
             <input
               type="checkbox"
               checked={rememberMe}
@@ -144,7 +144,7 @@ export function LoginForm() {
           </label>
           <Link
             href="/forgot-password"
-            className="font-semibold text-malam underline-offset-4 hover:text-ondel hover:underline"
+            className="font-semibold text-malam underline-offset-4 hover:text-ondel hover:underline dark:text-white"
           >
             Lupa kata sandi?
           </Link>
@@ -199,7 +199,7 @@ function SecondStep({ onBack, onDone }: { onBack: () => void; onDone: () => Prom
         <Field label={kind === "totp" ? "Kode autentikator" : "Kode cadangan"} htmlFor="code">
           <div className="relative">
             <ShieldCheck
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35 dark:text-white/35"
               aria-hidden="true"
             />
             <Input
@@ -220,7 +220,7 @@ function SecondStep({ onBack, onDone }: { onBack: () => void; onDone: () => Prom
           </div>
         </Field>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <label className="flex cursor-pointer items-center gap-2 text-tinta/70 select-none">
+          <label className="flex cursor-pointer items-center gap-2 text-tinta/70 select-none dark:text-white/70">
             <input
               type="checkbox"
               checked={trust}
@@ -236,7 +236,7 @@ function SecondStep({ onBack, onDone }: { onBack: () => void; onDone: () => Prom
               setCode("");
               setError(null);
             }}
-            className="font-semibold text-malam underline-offset-4 hover:text-ondel hover:underline"
+            className="font-semibold text-malam underline-offset-4 hover:text-ondel hover:underline dark:text-white"
           >
             {kind === "totp" ? "Pakai kode cadangan" : "Pakai aplikasi autentikator"}
           </button>
@@ -249,7 +249,7 @@ function SecondStep({ onBack, onDone }: { onBack: () => void; onDone: () => Prom
         <button
           type="button"
           onClick={onBack}
-          className="mx-auto flex items-center gap-1.5 text-sm font-semibold text-tinta/60 hover:text-malam"
+          className="mx-auto flex items-center gap-1.5 text-sm font-semibold text-tinta/60 hover:text-malam dark:text-white/60 dark:hover:text-white"
         >
           <ArrowLeft className="size-4" aria-hidden="true" /> Kembali
         </button>

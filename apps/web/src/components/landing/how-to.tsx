@@ -10,17 +10,18 @@ export function HowTo() {
   return (
     <section
       id="cara-lapor"
-      className="relative isolate scroll-mt-20 overflow-hidden bg-krem py-24 sm:py-32"
+      className="relative isolate scroll-mt-20 overflow-hidden bg-krem py-24 dark:bg-night sm:py-32"
     >
       <GigiBalang id="gb-howto" className="absolute top-0 left-0 h-6 text-malam" />
-      <KawungPattern id="kawung-howto" className="-z-10 text-ondel/[0.05]" />
+      <KawungPattern id="kawung-howto" className="-z-10 text-ondel/[0.05] dark:text-white/[0.03]" />
 
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <SectionHeading
           eyebrow="Cara Melapor"
           title={
             <>
-              Empat langkah, <Accent className="text-ondel">kurang dari lima menit</Accent>
+              Empat langkah,{" "}
+              <Accent className="text-ondel dark:text-[#ff7b86]">kurang dari lima menit</Accent>
             </>
           }
         >
@@ -32,7 +33,7 @@ export function HowTo() {
             const Icon = ICONS[i] ?? LogIn;
             return (
               <Reveal key={s.title} delay={i * 0.1}>
-                <li className="group relative h-full rounded-3xl bg-malam p-7 text-white transition duration-500 hover:-translate-y-1.5">
+                <li className="group relative h-full rounded-3xl bg-malam p-7 text-white transition duration-500 hover:-translate-y-1.5 dark:bg-night-2 dark:ring-1 dark:ring-white/10">
                   <span className="absolute -top-4 right-6 font-serif text-7xl leading-none text-emas/25 italic transition group-hover:text-emas/45">
                     {String(i + 1).padStart(2, "0")}
                   </span>

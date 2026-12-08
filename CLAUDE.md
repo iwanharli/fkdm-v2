@@ -63,6 +63,11 @@ Rencana dan skema target: vault `~/Harlixuan/PROJECT/_DOCS/fkdm/fkdm - Rencana v
   khusus superadmin dibungkus `SuperadminOnly`. Galat tak terduga ditangkap `error.tsx` (publik, admin,
   pelapor) dan `global-error.tsx`.
 - Nama wilayah dari API selalu nama lengkap; pendekkan di web dengan `shortRegion`.
+- Tema terang/gelap: `<html data-theme>` diset skrip `lib/theme-script.ts` sebelum render (pilihan di
+  localStorage `fkdm-theme`, selain itu setelan perangkat); `ThemeToggle` + `useTheme` (`lib/theme.ts`).
+  Varian `dark:` hanya berlaku di dalam `.theme-scope` (saat ini halaman publik: landing, bantuan, halaman
+  statis, login/lupa/reset sandi). Halaman di dalam scope wajib punya pasangan `dark:` untuk warna terangnya.
+  Hero terang memakai `components/landing/daylight.tsx` (langit pagi + Patung Selamat Datang, SVG sendiri).
 
 ## Git
 

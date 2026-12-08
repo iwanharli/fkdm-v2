@@ -44,7 +44,7 @@ export function ForgotPasswordForm() {
         >
           <MailCheck className="size-10" aria-hidden="true" />
         </motion.div>
-        <ul className="mt-8 space-y-2 text-sm text-tinta/65">
+        <ul className="mt-8 space-y-2 text-sm text-tinta/65 dark:text-white/65">
           <li>• Tautan berlaku 60 menit dan hanya bisa dipakai sekali.</li>
           <li>• Tidak ada di kotak masuk? Periksa folder Spam atau Promosi.</li>
           <li>• Email tidak terdaftar atau sudah tidak aktif? Hubungi koordinator wilayah Anda.</li>
@@ -57,7 +57,7 @@ export function ForgotPasswordForm() {
         <button
           type="button"
           onClick={() => setSent(null)}
-          className="mt-4 w-full text-center text-sm font-semibold text-malam underline-offset-4 hover:underline"
+          className="mt-4 w-full text-center text-sm font-semibold text-malam underline-offset-4 hover:underline dark:text-white"
         >
           Kirim ulang ke akun lain
         </button>
@@ -79,7 +79,7 @@ export function ForgotPasswordForm() {
         >
           <div className="relative">
             <IdCard
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35"
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35 dark:text-white/35"
               aria-hidden="true"
             />
             <Input
@@ -103,7 +103,7 @@ export function ForgotPasswordForm() {
         </button>
         <Link
           href="/login"
-          className="flex items-center justify-center gap-1.5 text-sm font-semibold text-malam underline-offset-4 hover:underline"
+          className="flex items-center justify-center gap-1.5 text-sm font-semibold text-malam underline-offset-4 hover:underline dark:text-white"
         >
           <ArrowLeft className="size-4" aria-hidden="true" /> Kembali ke halaman masuk
         </Link>

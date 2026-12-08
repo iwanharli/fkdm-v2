@@ -10,7 +10,8 @@ export default function ForgotPasswordPage() {
       eyebrow="Pemulihan akun"
       heading={
         <>
-          Lupa kata sandi? <span className="font-serif font-normal text-emas italic">Tenang.</span>
+          Lupa kata sandi?{" "}
+          <span className="font-serif font-normal text-ondel italic dark:text-emas">Tenang.</span>
         </>
       }
       points={[

@@ -5,7 +5,7 @@ import { KembangKelapa, Sparkle } from "./ornaments";
 
 export function CallToAction() {
   return (
-    <section className="bg-krem px-5 pb-24 sm:px-8 sm:pb-32">
+    <section className="bg-krem px-5 dark:bg-night pb-24 sm:px-8 sm:pb-32">
       <Reveal className="mx-auto max-w-6xl">
         <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-ondel via-ondel-2 to-[#7a1530] px-8 py-16 text-center text-white sm:px-16 sm:py-20">
           <KembangKelapa

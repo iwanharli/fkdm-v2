@@ -21,10 +21,10 @@ export function AuthCard({
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-[2rem] border border-malam/10 bg-white/90 p-7 shadow-[0_30px_80px_-40px_rgba(11,23,54,0.55)] backdrop-blur sm:p-10"
+      className="rounded-[2rem] border border-malam/10 bg-white/90 p-7 shadow-[0_30px_80px_-40px_rgba(11,23,54,0.55)] backdrop-blur sm:p-10 dark:border-white/10 dark:bg-night-2/90"
     >
-      <h1 className="text-3xl font-extrabold tracking-tight text-malam">{title}</h1>
-      <div className="mt-2 text-tinta/60">{description}</div>
+      <h1 className="text-3xl font-extrabold tracking-tight text-malam dark:text-white">{title}</h1>
+      <div className="mt-2 text-tinta/60 dark:text-white/60">{description}</div>
 
       <AnimatePresence>
         {error && (
@@ -47,4 +47,4 @@ export function AuthCard({
 
 /** Full-width primary submit button with the gold-red underline. */
 export const submitClass =
-  "group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-malam py-3.5 font-bold text-white shadow-[0_14px_30px_-14px_rgba(11,23,54,0.8)] transition hover:bg-malam-2 disabled:cursor-wait disabled:opacity-80";
+  "group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-malam py-3.5 font-bold text-white shadow-[0_14px_30px_-14px_rgba(11,23,54,0.8)] transition hover:bg-malam-2 disabled:cursor-wait disabled:opacity-80 dark:bg-emas dark:text-malam dark:shadow-[0_14px_30px_-14px_rgba(245,184,46,0.6)] dark:hover:bg-emas-2";

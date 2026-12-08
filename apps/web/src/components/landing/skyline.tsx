@@ -31,6 +31,9 @@ function buildRow(seed: number, minH: number, maxH: number, gapAroundMonas: numb
   return out;
 }
 
+/** Front-row building colour by day; the hero's bottom trim matches it. */
+export const DAY_FRONT = "#6f8fae";
+
 const BACK = buildRow(7, 130, 300, 90);
 const FRONT = buildRow(42, 70, 200, 150);
 
@@ -126,9 +129,12 @@ export function Skyline({
   className,
   monasClassName,
   id = "skyline",
+  day = false,
 }: {
   className?: string;
   monasClassName?: string;
+  /** Daylight colours (light theme): hazy blue buildings, unlit windows. */
+  day?: boolean;
   /** Prefix for gradient ids; give each skyline on a page its own. */
   id?: string;
 }) {
@@ -142,8 +148,8 @@ export function Skyline({
     >
       <defs>
         <linearGradient id={`${id}-back`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#23396f" />
-          <stop offset="1" stopColor="#172a57" />
+          <stop offset="0" stopColor={day ? "#b4cde0" : "#23396f"} />
+          <stop offset="1" stopColor={day ? "#9dbad1" : "#172a57"} />
         </linearGradient>
         <MonasDefs id={`${id}-monas`} />
       </defs>
@@ -158,12 +164,12 @@ export function Skyline({
         <MonasShape id={`${id}-monas`} cx={W / 2} />
       </g>
 
-      <g fill="#0d1a3d">
+      <g fill={day ? DAY_FRONT : "#0d1a3d"}>
         {FRONT.map((b) => (
           <path key={`f${b.x}`} d={buildingPath(b)} />
         ))}
       </g>
-      <g fill="var(--color-emas-2)">
+      <g fill={day ? "#dbe9f3" : "var(--color-emas-2)"} opacity={day ? 0.55 : 1}>
         {FRONT.flatMap((b, i) =>
           windows(b, i + 11).map((w) => (
             <rect
@@ -173,7 +179,7 @@ export function Skyline({
               width="5"
               height="7"
               rx="1"
-              className="animate-blink"
+              className={day ? undefined : "animate-blink"}
               style={{ animationDelay: `${w.delay}ms` }}
             />
           )),
