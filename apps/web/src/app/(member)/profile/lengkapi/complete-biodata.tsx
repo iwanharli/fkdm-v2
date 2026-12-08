@@ -11,9 +11,7 @@ export function CompleteBiodata() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="text-2xl font-extrabold tracking-tight text-malam">
-          Lengkapi biodata
-        </h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-malam">Lengkapi biodata</h1>
         <p className="mt-1 text-sm text-tinta/70">
           {me.biodataMissing.length
             ? "Lengkapi biodata sebelum membuat laporan. Data ini membantu petugas memverifikasi dan menindaklanjuti laporan Anda."

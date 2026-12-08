@@ -108,7 +108,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
       <div className="relative isolate min-h-dvh bg-krem">
         <KawungPattern id="kawung-member" className="-z-10 text-malam/[0.035]" />
         <header className="relative bg-malam text-white">
-          <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
+          <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-6 px-5 sm:px-8 xl:px-12">
             <Link href="/reports" className="flex items-center gap-3">
               <FkdmLogo preload className="h-10" />
               <span className="text-lg font-extrabold">
@@ -208,7 +208,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
 
         <main
           className={cn(
-            "mx-auto max-w-6xl px-5 pt-12 sm:px-8",
+            "mx-auto max-w-[88rem] px-5 pt-12 sm:px-8 xl:px-12",
             showTabs ? "pb-32 md:pb-12" : "pb-12",
           )}
         >

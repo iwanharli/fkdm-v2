@@ -100,7 +100,7 @@ export function MemberShellSkeleton() {
   return (
     <Loading label="halaman" className="min-h-dvh bg-krem">
       <div className="bg-malam">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-6 px-5 sm:px-8 xl:px-12">
           <Skeleton dark className="size-10 rounded-full" />
           <Skeleton dark className="hidden h-4 w-32 sm:block" />
           <div className="ml-auto flex gap-3">
@@ -109,7 +109,7 @@ export function MemberShellSkeleton() {
           </div>
         </div>
       </div>
-      <div className="mx-auto max-w-6xl space-y-6 px-5 pt-12 sm:px-8">
+      <div className="mx-auto max-w-[88rem] space-y-6 px-5 pt-12 sm:px-8 xl:px-12">
         <div className="space-y-3">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="h-8 w-56" />
