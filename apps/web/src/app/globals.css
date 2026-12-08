@@ -628,56 +628,72 @@
    The panels are written with light-theme classes (bg-krem, text-malam, ring-malam/10, ...).
    Rather than a dark: twin for each, the palette turns: malam becomes the light ink (headings,
    borders, tints), tinta the light body text, krem the night page; white cards and the blue-grey
-   title bars get night surfaces. Solid navy (buttons, icon tiles, sidebar) and text on gold keep
-   their own colours. */
+   title bars get night surfaces. Solid navy (buttons, icon tiles, overlays) and text on gold keep
+   their own colours. Anything that must look the same in both themes uses a literal colour
+   (e.g. bg-[#0b1736] for the sidebar and the pelapor header). */
 :root {
-  /* Chart ink and gaps (see components/admin/charts.tsx); night values below. */
+  /* Chart ink and gaps (see components/admin/charts.tsx). */
   --chart-ink: #1c2f63;
   --chart-grid: #ece5d6;
   --chart-gap: #fff;
 }
+
+/* Palette */
 [data-theme="dark"] body.app-theme {
-  --chart-ink: #8fb0ff;
-  --chart-grid: rgb(255 255 255 / 0.08);
-  --chart-gap: #111d40;
-  --color-krem: #0a1330;
+  --night-page: #0a1330;
+  --night-card: #111d40;
+  --night-bar: #16244c;
+  --color-krem: var(--night-page);
   --color-krem-2: #15224a;
   --color-tinta: #d9deea;
   --color-malam: #eef1f8;
+  --chart-ink: #8fb0ff;
+  --chart-grid: rgb(255 255 255 / 0.08);
+  --chart-gap: var(--night-card);
   color-scheme: dark;
-  background: #0a1330;
+  background: var(--night-page);
 }
-/* Cards and fields: a night surface with a faint sheen from the top edge. */
-[data-theme="dark"] .app-theme :is(.bg-white, .bg-white\/95) {
-  background-color: #111d40;
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 160px);
-}
-/* Floating glass: the admin top bar once the page scrolls, and similar overlays. */
-[data-theme="dark"] .app-theme :is(.bg-white\/85, .bg-\[\#f6f1e6\]\/85) {
-  background-color: rgb(10 19 48 / 0.78);
-}
+
+/* Surfaces */
 /* The page: night with a soft blue glow top right and a trace of gold bottom left. */
-[data-theme="dark"] .app-theme :is(.bg-\[\#f6f1e6\]) {
-  background-color: #0a1330;
+[data-theme="dark"] .app-theme .bg-\[\#f6f1e6\] {
+  background-color: var(--night-page);
   background-image:
     radial-gradient(70rem 40rem at 90% -10%, rgb(61 123 240 / 0.13), transparent 60%),
     radial-gradient(50rem 30rem at 0% 110%, rgb(245 184 46 / 0.06), transparent 60%);
 }
+/* Cards and fields, with a faint sheen from the top edge. */
+[data-theme="dark"] .app-theme :is(.bg-white, .bg-white\/95) {
+  background-color: var(--night-card);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 160px);
+}
 /* Card title bars and table heads. */
 [data-theme="dark"] .app-theme :is(.bg-\[\#eef1f7\], .\[\&_th\]\:bg-\[\#eef1f7\] th) {
-  background-color: #16244c;
+  background-color: var(--night-bar);
   background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent);
 }
-/* Quiet scrollbars: light thumbs on night. */
-[data-theme="dark"] .app-theme .scroll-quiet {
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+/* Floating glass: the admin top bar once the page scrolls. */
+[data-theme="dark"] .app-theme :is(.bg-white\/85, .bg-\[\#f6f1e6\]\/85) {
+  background-color: rgb(10 19 48 / 0.78);
 }
-[data-theme="dark"] .app-theme .scroll-quiet::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.16);
+/* Tinted boxes: notes, activity tags. */
+[data-theme="dark"] .app-theme .bg-white\/70 {
+  background-color: rgb(255 255 255 / 0.06);
 }
-[data-theme="dark"] .app-theme :is(.ring-\[\#f6f1e6\]) {
-  --tw-ring-color: #0a1330;
+[data-theme="dark"] .app-theme :is(.bg-\[\#eaf1ff\], .bg-\[\#efe7ff\]) {
+  background-color: rgb(255 255 255 / 0.08);
 }
+/* Rings that cut a mark out of a card or the page cut it out of the night versions. */
+[data-theme="dark"] .app-theme .ring-white {
+  --tw-ring-color: var(--night-card);
+}
+[data-theme="dark"] .app-theme .ring-\[\#f6f1e6\] {
+  --tw-ring-color: var(--night-page);
+}
+[data-theme="dark"] .app-theme dialog::backdrop {
+  background-color: rgb(3 7 20 / 0.72);
+}
+
 /* Navy surfaces (buttons, icon tiles, overlays, photo shades) bring the original navy back for
    themselves and their content, so what sits on them looks as in the light theme. */
 [data-theme="dark"] .app-theme :is(.bg-malam, .hover\:bg-malam:hover) {
@@ -704,6 +720,12 @@
   ) {
   --color-malam: #050b1f;
 }
+/* Dark text stays dark on gold. */
+[data-theme="dark"] .app-theme :is(.bg-emas, .bg-emas-2, .hover\:bg-emas-2:hover),
+[data-theme="dark"] .app-theme :is(.bg-emas, .bg-emas-2) .text-malam {
+  color: #0b1736;
+}
+
 /* Dark accent text made readable on night surfaces. */
 [data-theme="dark"] .app-theme :is(.text-\[\#1d6b4c\], .text-\[\#0e8a5f\]) {
   color: #5fd3a1;
@@ -714,23 +736,24 @@
 [data-theme="dark"] .app-theme :is(.text-\[\#1d4fd7\], .text-\[\#1a5aa3\]) {
   color: #8fb0ff;
 }
-[data-theme="dark"] .app-theme :is(.text-\[\#6a35c9\]) {
+[data-theme="dark"] .app-theme .text-\[\#6a35c9\] {
   color: #c4a5ff;
 }
-[data-theme="dark"] .app-theme :is(.text-ondel-2) {
+[data-theme="dark"] .app-theme .text-ondel-2 {
   color: #ff8a94;
 }
-[data-theme="dark"] .app-theme :is(.bg-\[\#eaf1ff\], .bg-\[\#efe7ff\]) {
-  background-color: rgb(255 255 255 / 0.08);
+
+/* Quiet scrollbars: light thumbs on night. */
+[data-theme="dark"] .app-theme .scroll-quiet {
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
 }
-/* Dark text stays dark on gold. */
-[data-theme="dark"] .app-theme :is(.bg-emas, .bg-emas-2, .hover\:bg-emas-2:hover),
-[data-theme="dark"] .app-theme :is(.bg-emas, .bg-emas-2) .text-malam {
-  color: #0b1736;
+[data-theme="dark"] .app-theme .scroll-quiet::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.16);
 }
-/* Map controls on night maps. */
+
+/* Map controls on night maps (the tiles themselves: MapTheme in components/map/base.tsx). */
 [data-theme="dark"] .app-theme .maplibregl-ctrl-group {
-  background: #16244c;
+  background: var(--night-bar);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
 }
 [data-theme="dark"] .app-theme .maplibregl-ctrl-group button + button {
@@ -745,16 +768,4 @@
 }
 [data-theme="dark"] .app-theme .maplibregl-ctrl-attrib a {
   color: rgb(255 255 255 / 0.75);
-}
-/* Notes on tinted boxes. */
-[data-theme="dark"] .app-theme .bg-white\/70 {
-  background-color: rgb(255 255 255 / 0.06);
-}
-/* Rings that cut a mark out of a white card cut it out of the night card instead. */
-[data-theme="dark"] .app-theme .ring-white {
-  --tw-ring-color: #111d40;
-}
-/* Modal backdrop: a deeper night behind dialogs. */
-[data-theme="dark"] .app-theme dialog::backdrop {
-  background-color: rgb(3 7 20 / 0.72);
 }

@@ -29,3 +29,19 @@ export function nowLocal(): string {
   d.setSeconds(0, 0);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
+
+/** A blank report, dated now. */
+export function emptyForm(): ReportForm {
+  return {
+    categoryId: "",
+    title: "",
+    description: "",
+    occurredAt: nowLocal(),
+    locationText: "",
+    location: null,
+    reporterLocation: null,
+    suggestedAction: "",
+    stakeholder: "",
+    urgency: "normal",
+  };
+}

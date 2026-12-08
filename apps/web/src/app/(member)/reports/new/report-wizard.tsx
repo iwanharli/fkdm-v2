@@ -7,9 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CircleCheckBig,
   ClipboardList,
-  Copy,
   FileText,
   History,
   Lightbulb,
@@ -22,23 +20,21 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { KembangKelapa } from "@/components/landing/ornaments";
 import { scrollMemberTop, useMe } from "@/components/member-shell";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
-import { clearDraftFiles, loadDraftFiles, saveDraftFiles } from "@/lib/draft-files";
-import { readStored, writeStored } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 import { AttachmentsStep } from "./attachments-step";
 import { CategoryStep } from "./category-step";
 import { EventStep } from "./event-step";
-import { nowLocal, type ReportForm, reportFormSchema, STEPS } from "./form-schema";
+import { emptyForm, type ReportForm, reportFormSchema, STEPS } from "./form-schema";
 import { LocationStep } from "./location-step";
+import { ReportSent } from "./report-sent";
+import { useReportDraft } from "./use-report-draft";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -66,36 +62,11 @@ const STEP_INFO: { icon: LucideIcon; hint: string; tip: string }[] = [
   },
 ];
 
-function emptyForm(): ReportForm {
-  return {
-    categoryId: "",
-    title: "",
-    description: "",
-    occurredAt: nowLocal(),
-    locationText: "",
-    location: null,
-    reporterLocation: null,
-    suggestedAction: "",
-    stakeholder: "",
-    urgency: "normal",
-  };
-}
-
-/** An unsent report kept on this device, so a closed tab or lost connection costs nothing. */
-type Draft = {
-  values: ReportForm;
-  categoryPath: string[];
-  step: number;
-  key: string;
-  savedAt: number;
-};
-
 const fmtClock = (t: number) =>
   new Date(t).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 export function ReportWizard() {
   const me = useMe();
-  const draftName = `report-draft:${me.id}`;
   const categories = useQuery({ ...orpc.categories.list.queryOptions(), staleTime: 5 * 60_000 });
   const form = useForm<ReportForm>({
     resolver: zodResolver(reportFormSchema),
@@ -110,67 +81,19 @@ export function ReportWizard() {
   const [submitError, setSubmitError] = useState<string>();
   const [created, setCreated] = useState<string | null>(null);
   const create = useMutation(orpc.reports.create.mutationOptions());
-  // Sent with the report: a resend after a lost answer returns the saved report, not a copy.
-  const [submissionKey, setSubmissionKey] = useState(() => crypto.randomUUID());
-  const [ready, setReady] = useState(false);
-  const [restoredAt, setRestoredAt] = useState<number | null>(null);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const draft = useReportDraft({
+    userId: me.id,
+    form,
+    extras: { categoryPath, step, files },
+    onRestore: (d) => {
+      setCategoryPath(d.categoryPath);
+      setStep(d.step);
+      setFiles(d.files);
+    },
+    paused: !!created,
+  });
 
   const values = useWatch({ control: form.control });
-
-  // Pick up an unsent draft once. The GPS position is not restored: it must be fresh.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: restore once on mount
-  useEffect(() => {
-    const draft = readStored<Draft | null>(draftName, null);
-    if (!draft) {
-      setReady(true);
-      return;
-    }
-    form.reset({ ...emptyForm(), ...draft.values, reporterLocation: null });
-    setCategoryPath(draft.categoryPath);
-    setStep(Math.min(draft.step, 2));
-    setSubmissionKey(draft.key);
-    setRestoredAt(draft.savedAt);
-    loadDraftFiles(draftName).then((saved) => {
-      setFiles(saved);
-      setReady(true);
-    });
-  }, []);
-
-  const hasContent =
-    categoryPath.length > 0 ||
-    !!values.title ||
-    !!values.description ||
-    !!values.locationText ||
-    files.length > 0;
-  // `values` only triggers the save; the draft itself is read in full from the form.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: save after every change
-  useEffect(() => {
-    if (!ready || created || !hasContent) return;
-    const t = setTimeout(() => {
-      const now = Date.now();
-      writeStored(draftName, {
-        values: { ...form.getValues(), reporterLocation: null },
-        categoryPath,
-        step,
-        key: submissionKey,
-        savedAt: now,
-      } satisfies Draft);
-      setSavedAt(now);
-    }, 600);
-    return () => clearTimeout(t);
-  }, [ready, created, hasContent, values, categoryPath, step, submissionKey, draftName]);
-  useEffect(() => {
-    if (ready && !created) saveDraftFiles(draftName, files);
-  }, [ready, created, files, draftName]);
-
-  function discardDraft() {
-    writeStored(draftName, null);
-    clearDraftFiles(draftName);
-    setSubmissionKey(crypto.randomUUID());
-    setRestoredAt(null);
-    setSavedAt(null);
-  }
   const categoryName = (id?: string) => categories.data?.find((c) => c.id === id)?.name;
 
   async function goTo(target: number) {
@@ -199,10 +122,10 @@ export function ReportWizard() {
         stakeholder: data.stakeholder || undefined,
         customCategory: undefined,
         attachments: files,
-        submissionKey,
+        submissionKey: draft.submissionKey,
       });
       setCreated(result.code);
-      discardDraft();
+      draft.discard();
     } catch (error) {
       const e = error as { message?: string; data?: { issues?: { message: string }[] } };
       setSubmitError(
@@ -212,7 +135,7 @@ export function ReportWizard() {
   }
 
   function startOver() {
-    discardDraft();
+    draft.discard();
     form.reset(emptyForm());
     setFiles([]);
     setCategoryPath([]);
@@ -220,7 +143,7 @@ export function ReportWizard() {
     setStep(0);
   }
 
-  if (created) return <Success code={created} onAnother={startOver} />;
+  if (created) return <ReportSent code={created} onAnother={startOver} />;
 
   const last = step === STEPS.length - 1;
 
@@ -309,12 +232,12 @@ export function ReportWizard() {
           noValidate
           className="min-w-0"
         >
-          {restoredAt && (
+          {draft.restoredAt && (
             <div className="appear mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm text-malam ring-1 ring-malam/[0.07]">
               <History className="size-5 shrink-0 text-ondel" aria-hidden="true" />
               <span className="min-w-0 flex-1">
-                <b>Draf dari {fmtClock(restoredAt)} dipulihkan.</b> Perbarui lokasi Anda sebelum
-                mengirim.
+                <b>Draf dari {fmtClock(draft.restoredAt)} dipulihkan.</b> Perbarui lokasi Anda
+                sebelum mengirim.
               </span>
               <button
                 type="button"
@@ -330,10 +253,10 @@ export function ReportWizard() {
             subtitle={`Langkah ${step + 1} dari ${STEPS.length} · ${STEP_INFO[step]?.hint ?? ""}`}
             icon={STEP_INFO[step]?.icon}
             action={
-              savedAt && (
+              draft.savedAt && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-tinta/55">
                   <Save className="size-3.5" aria-hidden="true" /> Draf tersimpan{" "}
-                  {new Date(savedAt).toLocaleTimeString("id-ID", {
+                  {new Date(draft.savedAt).toLocaleTimeString("id-ID", {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}
@@ -511,59 +434,5 @@ function Summary({
         </dd>
       </div>
     </div>
-  );
-}
-
-function Success({ code, onAnother }: { code: string; onAnother: () => void }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <motion.section
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease }}
-      className="relative mx-auto max-w-xl overflow-hidden rounded-[2rem] bg-malam px-8 py-14 text-center text-white"
-    >
-      <KembangKelapa className="absolute -top-16 -left-16 size-52 animate-spin-slow opacity-25" />
-      <KembangKelapa className="absolute -right-16 -bottom-16 size-52 animate-spin-slower opacity-25" />
-      <motion.span
-        initial={{ scale: 0, rotate: -30 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.15 }}
-        className="relative mx-auto flex size-20 items-center justify-center rounded-full bg-kelapa shadow-[0_0_0_10px_rgba(42,157,111,0.2)]"
-      >
-        <CircleCheckBig className="size-10" aria-hidden="true" />
-      </motion.span>
-      <h1 className="relative mt-7 text-3xl font-extrabold">Laporan terkirim</h1>
-      <p className="relative mx-auto mt-3 max-w-sm text-white/70">
-        Terima kasih telah menjaga Jakarta. Simpan kode berikut untuk memantau tindak lanjutnya.
-      </p>
-      <button
-        type="button"
-        onClick={() => navigator.clipboard?.writeText(code).then(() => setCopied(true))}
-        className="relative mt-7 inline-flex items-center gap-3 rounded-2xl border border-emas/40 bg-emas/10 px-6 py-4 font-mono text-2xl font-bold tracking-wider text-emas transition hover:bg-emas/20"
-      >
-        {code}
-        {copied ? (
-          <Check className="size-5" aria-label="Tersalin" />
-        ) : (
-          <Copy className="size-5" aria-label="Salin kode" />
-        )}
-      </button>
-      <div className="relative mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-        <Link
-          href={`/reports/${code}`}
-          className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
-        >
-          Lihat laporan
-        </Link>
-        <button
-          type="button"
-          onClick={onAnother}
-          className="rounded-full border border-white/25 px-6 py-3 font-semibold transition hover:border-white/50"
-        >
-          Buat laporan lain
-        </button>
-      </div>
-    </motion.section>
   );
 }
