@@ -166,35 +166,56 @@ export const reportFields = z.object({
 
 type LocationFields = Pick<z.infer<typeof reportFields>, "location" | "reporterLocation">;
 
-/** GPS rules shared by the form and the API. */
-export function checkReportLocation(value: LocationFields, ctx: z.RefinementCtx) {
+/**
+ * Whether a report needs the reporter on the spot, decided by its root category: incident
+ * reports (Laporan Kejadian) do; early information (Informasi Awal) does not, since it is often
+ * heard elsewhere (a planned demonstration, tension between groups) and asking for a 300 m walk
+ * would keep it from being reported, or send the reporter towards danger.
+ */
+export const needsOnSite = (rootCategoryCode: string | null | undefined) =>
+  rootCategoryCode !== "IA";
+
+/**
+ * GPS problems of a report. Always: the reporter's own position, recent. On the spot only:
+ * a precise fix and the incident within MAX_INCIDENT_DISTANCE_M of it.
+ */
+export function locationIssues(
+  value: LocationFields,
+  onSite: boolean,
+): { path: "location" | "reporterLocation"; message: string }[] {
   const { location, reporterLocation: me } = value;
-  if (!location || !me) return;
-  if (me.accuracy > MAX_GPS_ACCURACY_M) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["reporterLocation"],
+  if (!location || !me) return [];
+  const out: ReturnType<typeof locationIssues> = [];
+  if (onSite && me.accuracy > MAX_GPS_ACCURACY_M)
+    out.push({
+      path: "reporterLocation",
       message: `Akurasi GPS ${Math.round(me.accuracy)} m terlalu rendah (maks. ${MAX_GPS_ACCURACY_M} m). Aktifkan GPS atau pindah ke tempat terbuka, lalu perbarui lokasi.`,
     });
-  }
-  if (Date.now() - me.capturedAt.getTime() > MAX_GPS_AGE_MS) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["reporterLocation"],
+  if (Date.now() - me.capturedAt.getTime() > MAX_GPS_AGE_MS)
+    out.push({
+      path: "reporterLocation",
       message: `Posisi Anda sudah lebih dari ${MAX_GPS_AGE_MS / 60_000} menit. Perbarui lokasi Anda.`,
     });
-  }
   // Small allowance for rounding between the browser and the server.
-  if (distanceMeters(me, location) > MAX_INCIDENT_DISTANCE_M + 0.5) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["location"],
+  if (onSite && distanceMeters(me, location) > MAX_INCIDENT_DISTANCE_M + 0.5)
+    out.push({
+      path: "location",
       message: `Titik kejadian maksimal ${MAX_INCIDENT_DISTANCE_M} m dari posisi Anda.`,
     });
-  }
+  return out;
 }
 
-export const createReportInput = reportFields.superRefine(checkReportLocation);
+/** The same rules as a zod refinement (the form passes the kind it knows from the category). */
+export function checkReportLocation(value: LocationFields, ctx: z.RefinementCtx, onSite = true) {
+  for (const issue of locationIssues(value, onSite))
+    ctx.addIssue({ code: "custom", path: [issue.path], message: issue.message });
+}
+
+// The API only knows the kind once it has looked the category up: the schema checks what holds
+// for every report, createReport adds the on-the-spot rules for incident reports.
+export const createReportInput = reportFields.superRefine((v, ctx) =>
+  checkReportLocation(v, ctx, false),
+);
 
 export type CreateReportInput = z.infer<typeof createReportInput>;
 

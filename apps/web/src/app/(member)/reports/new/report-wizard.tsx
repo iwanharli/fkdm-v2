@@ -1,6 +1,11 @@
 "use client";
 
-import { createReportInput, MAX_GPS_AGE_MS, MAX_INCIDENT_DISTANCE_M } from "@fkdm/shared";
+import {
+  createReportInput,
+  MAX_GPS_AGE_MS,
+  MAX_INCIDENT_DISTANCE_M,
+  needsOnSite,
+} from "@fkdm/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -39,7 +44,7 @@ import { useReportDraft } from "./use-report-draft";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /** Per step: its icon, a one-line purpose, and a tip shown beside the form. */
-const STEP_INFO: { icon: LucideIcon; hint: string; tip: string }[] = [
+const STEP_INFO: { icon: LucideIcon; hint: string; tip: string; tipEarly?: string }[] = [
   {
     icon: Tags,
     hint: "Pilih jenis dan bidang laporan",
@@ -49,11 +54,14 @@ const STEP_INFO: { icon: LucideIcon; hint: string; tip: string }[] = [
     icon: FileText,
     hint: "Ceritakan apa yang terjadi",
     tip: "Tulis fakta yang Anda lihat sendiri: apa yang terjadi, siapa yang terlibat, dan kondisinya sekarang.",
+    tipEarly:
+      "Sebutkan dari mana Anda tahu (melihat sendiri, mendengar dari warga, media sosial) dan kapan, agar petugas bisa menilai kebenarannya.",
   },
   {
     icon: MapPin,
     hint: "Tandai titik kejadian di peta",
     tip: `Titik kejadian paling jauh ${MAX_INCIDENT_DISTANCE_M} m dari posisi Anda, dan posisi Anda harus diperbarui paling lama ${MAX_GPS_AGE_MS / 60_000} menit sebelum laporan dikirim.`,
+    tipEarly: `Informasi awal tidak harus dilaporkan dari lokasinya: geser penanda ke wilayah yang dimaksud. Posisi Anda tetap dicatat dan harus diperbarui paling lama ${MAX_GPS_AGE_MS / 60_000} menit sebelum dikirim.`,
   },
   {
     icon: Paperclip,
@@ -115,8 +123,9 @@ export function ReportWizard() {
     setFilesError(undefined);
     setSubmitError(undefined);
     try {
+      const { onSite: _form, ...report } = data;
       const result = await create.mutateAsync({
-        ...data,
+        ...report,
         occurredAt: new Date(data.occurredAt),
         suggestedAction: data.suggestedAction || undefined,
         stakeholder: data.stakeholder || undefined,
@@ -280,6 +289,8 @@ export function ReportWizard() {
                       path={categoryPath}
                       onPathChange={(path, leaf) => {
                         setCategoryPath(path);
+                        const root = categories.data.find((c) => c.id === path[0]);
+                        form.setValue("onSite", needsOnSite(root?.code));
                         form.setValue("categoryId", leaf ?? "", {
                           shouldValidate: form.formState.isSubmitted || !!leaf,
                         });
@@ -392,7 +403,7 @@ export function ReportWizard() {
             </Card>
             <p className="flex gap-3 rounded-2xl bg-emas/15 px-4 py-3.5 text-sm leading-relaxed text-malam ring-1 ring-emas/40">
               <Lightbulb className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
-              {STEP_INFO[step]?.tip}
+              {(!values.onSite && STEP_INFO[step]?.tipEarly) || STEP_INFO[step]?.tip}
             </p>
           </div>
         </aside>

@@ -23,7 +23,8 @@ export default function LocationMap({
 }: {
   /** Volunteer's GPS position: centre of the allowed circle. */
   me: LatLng;
-  radius: number;
+  /** Allowed distance from `me`, drawn as a circle; none for early information. */
+  radius?: number;
   /** Incident point. */
   value: LatLng | null;
   onChange: (point: LatLng) => void;
@@ -32,13 +33,13 @@ export default function LocationMap({
 
   // Show the whole allowed circle, again whenever the GPS position is refreshed.
   useEffect(() => {
-    map.current?.fitBounds(around(me, radius), { padding: 24, duration: 900 });
+    map.current?.fitBounds(around(me, radius ?? 600), { padding: 24, duration: 900 });
   }, [me, radius]);
 
   return (
     <MapView
       ref={map}
-      initialViewState={{ bounds: around(me, radius), fitBoundsOptions: { padding: 24 } }}
+      initialViewState={{ bounds: around(me, radius ?? 600), fitBoundsOptions: { padding: 24 } }}
       mapStyle={MAP_STYLE}
       style={{ width: "100%", height: "100%" }}
       cursor="crosshair"
@@ -46,7 +47,7 @@ export default function LocationMap({
     >
       <NavigationControl position="top-right" showCompass={false} />
       <MapTheme />
-      <RadiusCircle id="allowed" center={me} radius={radius} />
+      {radius !== undefined && <RadiusCircle id="allowed" center={me} radius={radius} />}
       <Marker latitude={me.lat} longitude={me.lng} anchor="center">
         <PersonDot label="Posisi Anda" />
       </Marker>

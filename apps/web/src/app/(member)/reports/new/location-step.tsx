@@ -34,16 +34,18 @@ export function LocationStep() {
   const { control, setValue, register, formState } = useFormContext<ReportForm>();
   const me = useWatch({ control, name: "reporterLocation" });
   const location = useWatch({ control, name: "location" });
+  // Incident reports keep the point near the reporter; early information may point anywhere.
+  const onSite = useWatch({ control, name: "onSite" }) ?? true;
   const [gps, setGps] = useState<GpsState>(me ? "ready" : "locating");
   const [clamped, setClamped] = useState(false);
 
   const setIncident = useCallback(
     (point: LatLng, center: LatLng) => {
-      const inside = clampToRadius(center, point, MAX_INCIDENT_DISTANCE_M);
+      const inside = onSite ? clampToRadius(center, point, MAX_INCIDENT_DISTANCE_M) : point;
       setClamped(inside !== point);
       setValue("location", inside, { shouldValidate: formState.isSubmitted, shouldDirty: true });
     },
-    [setValue, formState.isSubmitted],
+    [setValue, formState.isSubmitted, onSite],
   );
 
   const locate = useCallback(() => {
@@ -84,7 +86,7 @@ export function LocationStep() {
   const area = region.data;
 
   const distance = me && location ? distanceMeters(me, location) : null;
-  const lowAccuracy = !!me && me.accuracy > MAX_GPS_ACCURACY_M;
+  const lowAccuracy = onSite && !!me && me.accuracy > MAX_GPS_ACCURACY_M;
   const gpsError = formState.errors.reporterLocation?.message;
   const pointError = formState.errors.location?.message;
 
@@ -100,8 +102,10 @@ export function LocationStep() {
               {gps === "denied" ? "Izin lokasi ditolak" : "Lokasi perangkat tidak tersedia"}
             </p>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-white/70">
-              Laporan FKDM wajib menyertakan lokasi GPS Anda, dan titik kejadian maksimal{" "}
-              {MAX_INCIDENT_DISTANCE_M} m dari posisi Anda.{" "}
+              Laporan FKDM wajib menyertakan lokasi GPS Anda
+              {onSite
+                ? `, dan titik kejadian maksimal ${MAX_INCIDENT_DISTANCE_M} m dari posisi Anda.`
+                : "."}{" "}
               {gps === "denied"
                 ? "Izinkan akses lokasi untuk situs ini di pengaturan browser, lalu coba lagi."
                 : "Pastikan GPS/lokasi perangkat aktif, lalu coba lagi."}
@@ -146,7 +150,7 @@ export function LocationStep() {
             {me ? (
               <LocationMap
                 me={me}
-                radius={MAX_INCIDENT_DISTANCE_M}
+                radius={onSite ? MAX_INCIDENT_DISTANCE_M : undefined}
                 value={location ?? null}
                 onChange={(p) => setIncident(p, me)}
               />
@@ -159,9 +163,10 @@ export function LocationStep() {
           </div>
           {me && (
             <p className="bg-white px-4 py-3 text-sm text-tinta/70">
-              Ketuk peta atau geser penanda merah ke titik kejadian, di dalam lingkaran{" "}
-              {MAX_INCIDENT_DISTANCE_M} m.
-              {distance !== null && (
+              {onSite
+                ? `Ketuk peta atau geser penanda merah ke titik kejadian, di dalam lingkaran ${MAX_INCIDENT_DISTANCE_M} m.`
+                : "Ketuk peta atau geser penanda merah ke wilayah yang dimaksud informasi ini; boleh jauh dari posisi Anda."}
+              {onSite && distance !== null && (
                 <span className="font-semibold text-malam">
                   {" "}
                   Jarak dari posisi Anda: {Math.round(distance)} m.

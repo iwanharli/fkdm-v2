@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createReportInput } from "./contract.ts";
+import { createReportInput, locationIssues, needsOnSite } from "./contract.ts";
 import { destination } from "./geo.ts";
 
 const me = { lat: -6.2088, lng: 106.8456 };
@@ -22,23 +22,31 @@ const messages = (input: unknown) => {
   const r = createReportInput.safeParse(input);
   return r.success ? [] : r.error.issues.map((i) => i.message);
 };
+const onSite = (location: typeof me, reporter = fix()) =>
+  locationIssues({ location, reporterLocation: reporter }, true).map((i) => i.message);
 
-test("accepts an incident point within 300 m of a fresh, precise fix", () => {
+test("only early information (IA) may be reported away from the spot", () => {
+  expect(needsOnSite("IA")).toBe(false);
+  expect(needsOnSite("LK")).toBe(true);
+  expect(needsOnSite(null)).toBe(true);
+});
+
+test("incident reports: within 300 m of a precise fix", () => {
+  expect(onSite(destination(me, 90, 290))).toEqual([]);
+  expect(onSite(destination(me, 90, 320))).toEqual([
+    "Titik kejadian maksimal 300 m dari posisi Anda.",
+  ]);
+  expect(onSite(me, fix({ accuracy: 900 }))[0]).toMatch(/Akurasi GPS 900 m/);
+});
+
+test("early information: anywhere, any accuracy, but the reporter's position is still fresh", () => {
   expect(
-    messages({ ...base, reporterLocation: fix(), location: destination(me, 90, 290) }),
+    messages({
+      ...base,
+      reporterLocation: fix({ accuracy: 900 }),
+      location: destination(me, 90, 8000),
+    }),
   ).toEqual([]);
-});
-
-test("rejects points further than 300 m", () => {
-  expect(
-    messages({ ...base, reporterLocation: fix(), location: destination(me, 90, 320) }),
-  ).toEqual(["Titik kejadian maksimal 300 m dari posisi Anda."]);
-});
-
-test("rejects imprecise or stale GPS and missing locations", () => {
-  expect(messages({ ...base, reporterLocation: fix({ accuracy: 900 }), location: me })[0]).toMatch(
-    /Akurasi GPS 900 m/,
-  );
   expect(
     messages({
       ...base,
@@ -46,6 +54,9 @@ test("rejects imprecise or stale GPS and missing locations", () => {
       location: me,
     })[0],
   ).toMatch(/lebih dari 5 menit/);
+});
+
+test("both positions are required", () => {
   expect(messages({ ...base, reporterLocation: null, location: me })).toContain(
     "Aktifkan lokasi perangkat Anda",
   );

@@ -11,8 +11,10 @@ export const reportFormSchema = reportFields
         (v) => new Date(v).getTime() <= Date.now() + 5 * 60_000,
         "Waktu kejadian tidak boleh di masa depan",
       ),
+    /** Form only (not sent): the chosen kind needs the reporter on the spot (see needsOnSite). */
+    onSite: z.boolean(),
   })
-  .superRefine(checkReportLocation);
+  .superRefine((v, ctx) => checkReportLocation(v, ctx, v.onSite));
 
 export type ReportForm = z.input<typeof reportFormSchema>;
 
@@ -43,5 +45,6 @@ export function emptyForm(): ReportForm {
     suggestedAction: "",
     stakeholder: "",
     urgency: "normal",
+    onSite: true,
   };
 }

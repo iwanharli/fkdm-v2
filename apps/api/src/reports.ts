@@ -8,7 +8,7 @@ import type {
   reviewReportInput,
   z,
 } from "@fkdm/shared";
-import { isCoordinator, isStaff } from "@fkdm/shared";
+import { isCoordinator, isStaff, locationIssues, needsOnSite } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
@@ -534,10 +534,19 @@ export async function createReport(
   if (child)
     throw new ORPCError("BAD_REQUEST", { message: "Pilih sub-kategori yang paling spesifik" });
 
-  // The schema already enforced GPS accuracy, freshness and the distance rule.
   const { location, reporterLocation } = input;
   if (!location || !reporterLocation)
     throw new ORPCError("BAD_REQUEST", { message: "Lokasi wajib diisi" });
+  // The schema checked what holds for every report; incident reports (not early information)
+  // also need a precise fix with the incident close to the reporter.
+  const [root] = await rows<{ code: string }>(sql`
+    with recursive up as (
+      select id, parent_id, code from ${schema.categories} where id = ${category.id}
+      union all
+      select c.id, c.parent_id, c.code from ${schema.categories} c join up on c.id = up.parent_id
+    ) select code from up where parent_id is null`);
+  const [issue] = locationIssues(input, needsOnSite(root?.code));
+  if (issue) throw new ORPCError("BAD_REQUEST", { message: issue.message });
 
   // Region comes from the incident point, never from the client: the deepest region containing it.
   const point = sql`ST_SetSRID(ST_MakePoint(${location.lng}, ${location.lat}), 4326)`;
