@@ -7,11 +7,14 @@ import type { Session } from "./auth.ts";
 import {
   allPages,
   deletePage,
+  deleteRelease,
   getSettings,
   helpContent,
+  listReleases,
   publicPage,
   saveFaq,
   savePage,
+  saveRelease,
   saveUrgentEmails,
 } from "./content.ts";
 import { getDashboard } from "./dashboard.ts";
@@ -279,6 +282,20 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    releases: {
+      list: os.admin.releases.list
+        .use(authed)
+        .use(staff)
+        .handler(({ context }) => listReleases(context.session.user.role === "superadmin")),
+      save: os.admin.releases.save
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveRelease(input, context.actor)),
+      delete: os.admin.releases.delete
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => deleteRelease(input.id, context.actor)),
+    },
     settings: {
       get: os.admin.settings.get
         .use(authed)

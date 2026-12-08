@@ -2,7 +2,7 @@
 // web and mobile call it without importing any server code.
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { contentPage, faqList, pageInput } from "./content.ts";
+import { contentPage, faqList, pageInput, release, releaseInput } from "./content.ts";
 import {
   genders,
   reportEventTypes,
@@ -692,6 +692,12 @@ export const contract = {
     },
     dashboard: oc.input(dashboardInput).output(dashboard),
     analysis: oc.input(analysisInput).output(analysis),
+    /** Release notes: staff read published versions; superadmins also drafts and edit them. */
+    releases: {
+      list: oc.output(z.array(release)),
+      save: oc.input(releaseInput).output(z.object({ id: z.uuid() })),
+      delete: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
+    },
     /** Superadmin only: system settings. */
     settings: {
       get: oc.output(z.object({ urgentEmails: z.array(z.string()), faqs: faqList })),

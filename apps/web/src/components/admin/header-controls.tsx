@@ -9,6 +9,7 @@ import {
   CheckCheck,
   ChevronDown,
   LogOut,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -267,6 +268,12 @@ function AccountMenu() {
             className="flex w-full items-center gap-2 px-4 py-3 text-sm font-semibold text-malam hover:bg-krem/60"
           >
             <UserRound className="size-4" aria-hidden="true" /> Profil & keamanan
+          </Link>
+          <Link
+            href="/admin/changelog"
+            className="flex w-full items-center gap-2 px-4 py-3 text-sm font-semibold text-malam hover:bg-krem/60"
+          >
+            <Sparkles className="size-4" aria-hidden="true" /> Catatan rilis
           </Link>
           <button
             type="button"

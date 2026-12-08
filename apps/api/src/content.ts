@@ -1,9 +1,16 @@
 // Static pages (Tentang Kami, Kebijakan Privasi, ...) and the help page's FAQ. Page bodies are
 // HTML written by superadmins or migrated from v1; they are sanitised on save and on read.
 import { schema } from "@fkdm/db";
-import { DEFAULT_FAQ, type FaqItem, faqList, type pageInput, type z } from "@fkdm/shared";
+import {
+  DEFAULT_FAQ,
+  type FaqItem,
+  faqList,
+  type pageInput,
+  type releaseInput,
+  type z,
+} from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import sanitizeHtml from "sanitize-html";
 import { db } from "./db.ts";
 import { type Actor, audit } from "./management.ts";
@@ -166,5 +173,87 @@ export async function saveUrgentEmails(emails: string[], actor: Actor) {
   await audit(actor, "settings.urgent_emails", "setting", URGENT_EMAILS_SETTING, {
     count: unique.length,
   });
+  return { ok: true as const };
+}
+
+// ---------------- Release notes ----------------
+
+type ReleaseInput = z.output<typeof releaseInput>;
+
+/** Published versions, newest first; superadmins also see drafts. */
+export async function listReleases(withDrafts: boolean) {
+  const found = await db
+    .select({
+      id: schema.appReleases.id,
+      version: schema.appReleases.version,
+      title: schema.appReleases.title,
+      headline: schema.appReleases.headline,
+      releasedOn: schema.appReleases.releasedOn,
+      items: schema.appReleases.items,
+      isStable: schema.appReleases.isStable,
+    })
+    .from(schema.appReleases)
+    .where(withDrafts ? undefined : eq(schema.appReleases.isStable, true))
+    .orderBy(desc(schema.appReleases.releasedOn), desc(schema.appReleases.createdAt));
+  // v1 items are {text, subtext}; anything else is shown as plain text.
+  return found.map((r) => ({
+    ...r,
+    items: (Array.isArray(r.items) ? r.items : []).map((it) =>
+      typeof it === "object" && it && "text" in it
+        ? {
+            text: String(it.text),
+            subtext: "subtext" in it && it.subtext ? String(it.subtext) : "",
+          }
+        : { text: String(it), subtext: "" },
+    ),
+  }));
+}
+
+export async function saveRelease(input: ReleaseInput, actor: Actor) {
+  const values = {
+    version: input.version,
+    title: input.title || null,
+    headline: input.headline || null,
+    releasedOn: input.releasedOn,
+    items: input.items.map((it) => (it.subtext ? it : { text: it.text })),
+    isStable: input.isStable,
+  };
+  let id = input.id;
+  try {
+    if (id) {
+      const updated = await db
+        .update(schema.appReleases)
+        .set(values)
+        .where(eq(schema.appReleases.id, id))
+        .returning({ id: schema.appReleases.id });
+      if (!updated.length) throw new ORPCError("NOT_FOUND", { message: "Versi tidak ditemukan" });
+    } else {
+      const [row] = await db
+        .insert(schema.appReleases)
+        .values(values)
+        .returning({ id: schema.appReleases.id });
+      id = row?.id;
+    }
+  } catch (error) {
+    const pg =
+      (error as { cause?: { code?: string }; code?: string }).cause ?? (error as { code?: string });
+    if (pg.code === "23505")
+      throw new ORPCError("CONFLICT", { message: `Versi ${input.version} sudah ada` });
+    throw error;
+  }
+  if (!id) throw new Error("Release was not saved");
+  await audit(actor, input.id ? "release.update" : "release.create", "release", id, {
+    version: input.version,
+  });
+  return { id };
+}
+
+export async function deleteRelease(id: string, actor: Actor) {
+  const removed = await db
+    .delete(schema.appReleases)
+    .where(eq(schema.appReleases.id, id))
+    .returning({ version: schema.appReleases.version });
+  if (!removed.length) throw new ORPCError("NOT_FOUND", { message: "Versi tidak ditemukan" });
+  await audit(actor, "release.delete", "release", id, { version: removed[0]?.version });
   return { ok: true as const };
 }

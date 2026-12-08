@@ -77,3 +77,36 @@ export const DEFAULT_FAQ: FaqItem[] = [
       "Ruang diskusi wilayah tempat pelapor dan petugas berbagi informasi. Anda otomatis masuk ke ruang kelurahan dan kecamatan tempat Anda bertugas.",
   },
 ];
+
+/** One version's release notes (v1 t_web_version). */
+export const releaseItem = z.object({
+  text: z.string().trim().min(2, "Isi poin minimal 2 karakter").max(200),
+  subtext: z.string().trim().max(500).optional().or(z.literal("")),
+});
+export const release = z.object({
+  id: z.uuid(),
+  version: z.string(),
+  title: z.string().nullable(),
+  headline: z.string().nullable(),
+  /** YYYY-MM-DD */
+  releasedOn: z.string(),
+  items: z.array(releaseItem),
+  /** Drafts (not stable) are visible to superadmins only. */
+  isStable: z.boolean(),
+});
+export type Release = z.infer<typeof release>;
+
+export const releaseInput = z.object({
+  id: z.uuid().optional(),
+  version: z
+    .string()
+    .trim()
+    .min(1, "Versi wajib diisi")
+    .max(20)
+    .regex(/^v?\d+(\.\d+){0,3}(-[a-z0-9.]+)?$/i, "Format versi mis. 3.0.0"),
+  title: z.string().trim().max(120),
+  headline: z.string().trim().max(500),
+  releasedOn: z.iso.date("Tanggal tidak valid"),
+  items: z.array(releaseItem).min(1, "Tambahkan minimal satu poin").max(40),
+  isStable: z.boolean(),
+});
