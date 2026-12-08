@@ -3,21 +3,16 @@
 import type { MemberDashboard } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
-  BellRing,
   CalendarDays,
   CircleCheck,
-  CircleX,
   Clock,
   FilePlus2,
   IdCard,
   type LucideIcon,
   MapPinned,
-  MessageSquare,
   Sparkles,
   TrendingDown,
   TrendingUp,
-  UserPlus,
   Zap,
 } from "lucide-react";
 import Link from "next/link";
@@ -146,45 +141,7 @@ export function MemberHome() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <Panel title="Perlu perhatian Anda" icon={BellRing} className="lg:col-span-2">
-          {d.attention.length === 0 ? (
-            <Empty
-              icon={CircleCheck}
-              text="Tidak ada yang perlu ditindaklanjuti."
-              hint="Keputusan petugas, komentar baru, dan laporan yang menandai Anda akan muncul di sini."
-            />
-          ) : (
-            <ul className="divide-y divide-malam/[0.06]">
-              {d.attention.map((a) => (
-                <li key={`${a.kind}-${a.code}-${a.at.toISOString()}`}>
-                  <Link
-                    href={`/reports/${a.code}`}
-                    className="group flex gap-3 rounded-xl px-2 py-3 transition hover:bg-krem/60"
-                  >
-                    <AttentionIcon kind={a.kind} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-semibold text-tinta/55">
-                        {ATTENTION_LABEL[a.kind]} · {ago(a.at)}
-                      </span>
-                      <span className="block truncate font-bold text-malam group-hover:text-ondel">
-                        {a.title}
-                      </span>
-                      {a.text && (
-                        <span className="mt-0.5 line-clamp-1 text-sm text-tinta/65">{a.text}</span>
-                      )}
-                    </span>
-                    <ArrowRight
-                      className="mt-5 size-4 shrink-0 text-tinta/60 transition group-hover:translate-x-0.5 group-hover:text-ondel"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title="Aktivitas Anda" icon={TrendingUp}>
+        <Panel title="Aktivitas Anda" icon={TrendingUp} className="lg:col-start-3 lg:row-start-1">
           <MonthlyBars months={d.monthly} />
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-malam/[0.06] pt-4 text-sm">
             <div>
@@ -203,7 +160,7 @@ export function MemberHome() {
         <Panel
           title={`Laporan terakhir${d.recent.length ? ` (${d.recent.length})` : ""}`}
           icon={FilePlus2}
-          className="lg:col-span-2"
+          className="lg:col-span-2 lg:row-span-2 lg:row-start-1"
           action={
             <Link href="/reports" className="text-sm font-bold text-ondel hover:underline">
               Lihat semua
@@ -221,7 +178,7 @@ export function MemberHome() {
             // the bottom edge fading while there is more below.
             <div
               className={cn(
-                "scroll-quiet -mr-3 max-h-[21rem] overflow-y-auto pr-2",
+                "scroll-quiet -mr-3 max-h-[21rem] overflow-y-auto pr-2 lg:max-h-[40rem]",
                 d.recent.length > 5 &&
                   "[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)] pb-6",
               )}
@@ -255,6 +212,7 @@ export function MemberHome() {
         <Panel
           title={`Situasi ${d.area.name ? shortRegion(d.area.name) : "wilayah"}`}
           icon={MapPinned}
+          className="lg:col-start-3"
         >
           <AreaWeek week={d.area.week} lastWeek={d.area.lastWeek} />
           {d.area.topCategories.length > 0 && (
@@ -286,29 +244,6 @@ export function MemberHome() {
         </Panel>
       </div>
     </div>
-  );
-}
-
-const ATTENTION_LABEL: Record<MemberDashboard["attention"][number]["kind"], string> = {
-  accepted: "Laporan diterima",
-  rejected: "Laporan ditolak",
-  comment: "Komentar baru",
-  tagged: "Anda ditandai",
-};
-
-function AttentionIcon({ kind }: { kind: MemberDashboard["attention"][number]["kind"] }) {
-  const [Icon, tone] = {
-    accepted: [CircleCheck, "bg-kelapa/15 text-[#1d6b4c]"],
-    rejected: [CircleX, "bg-ondel/10 text-ondel"],
-    comment: [MessageSquare, "bg-malam/[0.07] text-malam"],
-    tagged: [UserPlus, "bg-emas/20 text-[#9a6a00]"],
-  }[kind] as [typeof CircleCheck, string];
-  return (
-    <span
-      className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl", tone)}
-    >
-      <Icon className="size-4" aria-hidden="true" />
-    </span>
   );
 }
 

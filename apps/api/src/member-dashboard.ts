@@ -5,8 +5,6 @@ import type { MemberDashboard } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
 import { rows } from "./sql.ts";
 
-const DAY = 86_400_000;
-
 export async function memberDashboard(
   userId: string,
   regionCode: string | null,
@@ -24,31 +22,6 @@ export async function memberDashboard(
       count(*) filter (where ${R.urgency} = 'high')::int as urgent,
       count(*) filter (where ${R.createdAt} >= date_trunc('month', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta')::int as "thisMonth"
     from ${R} where ${mine}`);
-
-  // Passed as ISO text: raw SQL parameters do not take Date objects.
-  const since = new Date(Date.now() - 14 * DAY).toISOString();
-  const attention = await rows<{
-    kind: string;
-    code: string;
-    title: string;
-    text: string | null;
-    at: string;
-  }>(sql`
-    (select ${R.status}::text as kind, ${R.code} as code, ${R.title} as title,
-        (select e.body from ${schema.reportEvents} e where e.report_id = ${R.id} and e.type = 'status_changed'
-          order by e.created_at desc limit 1) as text,
-        ${R.reviewedAt} as at
-      from ${R} where ${mine} and ${R.status} <> 'submitted' and ${R.reviewedAt} >= ${since})
-    union all
-    (select 'comment', r.code, r.title, e.body, e.created_at
-      from ${schema.reportEvents} e join ${R} r on r.id = e.report_id
-      where r.reporter_id = ${userId} and r.deleted_at is null and e.type = 'comment'
-        and e.actor_id is distinct from ${userId} and e.created_at >= ${since})
-    union all
-    (select 'tagged', r.code, r.title, a.note, a.created_at
-      from ${schema.reportAssignees} a join ${R} r on r.id = a.report_id
-      where a.user_id = ${userId} and r.deleted_at is null and r.status = 'submitted')
-    order by at desc limit 6`);
 
   const recent = await rows<MemberDashboard["recent"][number]>(sql`
     select ${R.code} as code, ${R.title} as title, ${R.status} as status, ${R.urgency} as urgency,
@@ -96,13 +69,6 @@ export async function memberDashboard(
   return {
     regionName: regionName?.name ?? null,
     counts: counts ?? { thisMonth: 0, submitted: 0, accepted: 0, rejected: 0, urgent: 0, total: 0 },
-    attention: attention.map((a) => ({
-      kind: a.kind as MemberDashboard["attention"][number]["kind"],
-      code: a.code,
-      title: a.title,
-      text: a.text,
-      at: new Date(a.at),
-    })),
     recent: recent.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })),
     monthly,
     acceptedRate: decided ? Math.round(((counts?.accepted ?? 0) / decided) * 100) : null,

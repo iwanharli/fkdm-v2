@@ -494,24 +494,18 @@ export function MemberHomeSkeleton() {
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
-        {(
-          [
-            ["attention", 2],
-            ["activity", 1],
-            ["recent", 2],
-            ["area", 1],
-          ] as const
-        ).map(([id, span]) => (
-          <div
-            key={id}
-            className={cn(
-              "space-y-3 rounded-2xl bg-white p-5 ring-1 ring-malam/[0.07]",
-              span === 2 && "lg:col-span-2",
-            )}
-          >
-            <Skeleton className="h-4 w-40" />
-            {rows(span === 2 ? 4 : 3).map((j) => (
-              <Skeleton key={j} className={cn("h-10", j % 2 ? "w-11/12" : "w-full")} />
+        {/* Latest reports on the left (two rows tall); activity and area stacked right. */}
+        <div className="space-y-3 rounded-2xl bg-white p-5 ring-1 ring-malam/[0.07] lg:col-span-2 lg:row-span-2">
+          <Skeleton className="h-4 w-40" />
+          {rows(7).map((j) => (
+            <Skeleton key={j} className={cn("h-12", j % 2 ? "w-11/12" : "w-full")} />
+          ))}
+        </div>
+        {(["activity", "area"] as const).map((id) => (
+          <div key={id} className="space-y-3 rounded-2xl bg-white p-5 ring-1 ring-malam/[0.07]">
+            <Skeleton className="h-4 w-32" />
+            {rows(3).map((j) => (
+              <Skeleton key={j} className="h-10 w-full" />
             ))}
           </div>
         ))}

@@ -65,16 +65,6 @@ export const memberDashboard = z.object({
     urgent: z.number(),
     total: z.number(),
   }),
-  /** Decisions and comments on their reports, and reports they are tagged on (last 14 days). */
-  attention: z.array(
-    z.object({
-      kind: z.enum(["accepted", "rejected", "comment", "tagged"]),
-      code: z.string(),
-      title: z.string(),
-      text: z.string().nullable(),
-      at: z.date(),
-    }),
-  ),
   recent: z.array(
     z.object({
       code: z.string(),
@@ -666,7 +656,7 @@ export const contract = {
   reports: {
     create: oc.input(createReportInput).output(z.object({ code: z.string() })),
     /** The signed-in user's own reports. */
-    /** Pelapor home page (own figures, attention list, area aggregates). */
+    /** Pelapor home page (own figures, latest reports, area aggregates). */
     dashboard: oc.output(memberDashboard),
     mine: oc.input(reportsListInput).output(reportsList),
     /**
