@@ -58,14 +58,12 @@ await db
 await db
   .insert(schema.accounts)
   .values({ userId: user.id, accountId: user.id, providerId: "credential", password: hash });
-await db
-  .insert(schema.auditLogs)
-  .values({
-    actorId: null,
-    action: "user.create_cli",
-    entityType: "user",
-    entityId: user.id,
-    meta: { code, role },
-  });
+await db.insert(schema.auditLogs).values({
+  actorId: null,
+  action: "user.create_cli",
+  entityType: "user",
+  entityId: user.id,
+  meta: { code, role },
+});
 console.log(`${role.padEnd(10)} ${code} (${name}) siap`);
 await db.$client.end();
