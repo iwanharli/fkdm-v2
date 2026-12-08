@@ -37,6 +37,7 @@ import { AttachmentsStep } from "./attachments-step";
 import { CategoryStep } from "./category-step";
 import { EventStep } from "./event-step";
 import { emptyForm, type ReportForm, reportFormSchema, STEPS } from "./form-schema";
+import { FromPrevious, type Template } from "./from-previous";
 import { LocationStep } from "./location-step";
 import { ReportSent } from "./report-sent";
 import { useReportDraft } from "./use-report-draft";
@@ -102,6 +103,28 @@ export function ReportWizard() {
   });
 
   const values = useWatch({ control: form.control });
+  function pickCategory(path: string[], leaf: string | null) {
+    setCategoryPath(path);
+    const root = categories.data?.find((c) => c.id === path[0]);
+    form.setValue("onSite", needsOnSite(root?.code));
+    form.setValue("categoryId", leaf ?? "", {
+      shouldValidate: form.formState.isSubmitted || !!leaf,
+    });
+  }
+
+  function applyTemplate(t: Template) {
+    pickCategory(t.path, t.path[t.path.length - 1] ?? null);
+    const opts = { shouldDirty: true };
+    form.setValue("title", t.title, opts);
+    form.setValue("description", t.description, opts);
+    form.setValue("urgency", t.urgency, opts);
+    form.setValue("sensitive", t.sensitive, opts);
+    // Straight to the copied text, so it is read (and the date checked) before going on.
+    setDirection(1);
+    setStep(1);
+    scrollMemberTop("smooth");
+  }
+
   const categoryName = (id?: string) => categories.data?.find((c) => c.id === id)?.name;
 
   async function goTo(target: number) {
@@ -284,19 +307,18 @@ export function ReportWizard() {
               >
                 {step === 0 &&
                   (categories.data ? (
-                    <CategoryStep
-                      categories={categories.data}
-                      path={categoryPath}
-                      onPathChange={(path, leaf) => {
-                        setCategoryPath(path);
-                        const root = categories.data.find((c) => c.id === path[0]);
-                        form.setValue("onSite", needsOnSite(root?.code));
-                        form.setValue("categoryId", leaf ?? "", {
-                          shouldValidate: form.formState.isSubmitted || !!leaf,
-                        });
-                      }}
-                      error={form.formState.errors.categoryId?.message}
-                    />
+                    <>
+                      {/* Only on a blank form: a template never overwrites what was typed. */}
+                      {!categoryPath.length && !values.title && !values.description && (
+                        <FromPrevious categories={categories.data} onUse={applyTemplate} />
+                      )}
+                      <CategoryStep
+                        categories={categories.data}
+                        path={categoryPath}
+                        onPathChange={pickCategory}
+                        error={form.formState.errors.categoryId?.message}
+                      />
+                    </>
                   ) : (
                     <div className="flex h-40 items-center justify-center text-malam/60">
                       {categories.isError ? (
