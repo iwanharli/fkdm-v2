@@ -88,6 +88,7 @@ export async function listUsers(input: z.output<typeof usersListInput>) {
         u.region_code as "regionCode", g.name as "regionName",
         (select count(*) from ${schema.reports} r where r.reporter_id = u.id and r.deleted_at is null)::int as reports,
         u.last_active_at as "lastActiveAt", u.created_at as "createdAt",
+        u.two_factor_enabled as "twoFactorEnabled",
         count(*) over ()::int as total
       ${from}
       where ${withRole}
@@ -232,6 +233,20 @@ export async function resetPassword(input: z.output<typeof resetPasswordInput>, 
   // The old password may have leaked: end every session.
   await signOutEverywhere(input.id);
   await audit(actor, "user.reset_password", "user", input.id);
+  return { ok: true as const };
+}
+
+export async function resetTwoFactor(id: string, actor: Actor) {
+  const updated = await db.transaction(async (tx) => {
+    await tx.delete(schema.twoFactors).where(eq(schema.twoFactors.userId, id));
+    return tx
+      .update(schema.users)
+      .set({ twoFactorEnabled: false })
+      .where(eq(schema.users.id, id))
+      .returning({ id: schema.users.id });
+  });
+  if (!updated.length) throw new ORPCError("NOT_FOUND", { message: "Pengguna tidak ditemukan" });
+  await audit(actor, "user.reset_two_factor", "user", id);
   return { ok: true as const };
 }
 

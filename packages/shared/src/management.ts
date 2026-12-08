@@ -33,6 +33,8 @@ export const userRow = z.object({
   reports: z.number(),
   lastActiveAt: z.date().nullable(),
   createdAt: z.date(),
+  /** Signs in with an authenticator code as well as the password. */
+  twoFactorEnabled: z.boolean(),
 });
 
 export const usersList = z.object({

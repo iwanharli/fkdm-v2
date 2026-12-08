@@ -1,13 +1,13 @@
 "use client";
 
-import { Eye, EyeOff, IdCard, LockKeyhole } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, IdCard, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { AuthCard, submitClass } from "@/components/auth-card";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { api } from "@/lib/api";
-import { homeFor, signIn } from "@/lib/auth";
+import { homeFor, signIn, verifySecondStep } from "@/lib/auth";
 
 export function LoginForm() {
   const router = useRouter();
@@ -18,6 +18,8 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // After a correct password on an account with two-step sign-in.
+  const [secondStep, setSecondStep] = useState(false);
 
   // Already signed in: skip the form.
   useEffect(() => {
@@ -41,9 +43,29 @@ export function LoginForm() {
       setError(result.message);
       return;
     }
+    if (result.twoFactor) {
+      setPending(false);
+      setSecondStep(true);
+      return;
+    }
+    await goHome();
+  }
+
+  async function goHome() {
     const me = await api.me().catch(() => null);
     router.replace(homeFor(me?.role ?? "member", next));
   }
+
+  if (secondStep)
+    return (
+      <SecondStep
+        onBack={() => {
+          setSecondStep(false);
+          setPassword("");
+        }}
+        onDone={goHome}
+      />
+    );
 
   return (
     <AuthCard title="Masuk" description="Untuk pelapor dan petugas FKDM Jakarta." error={error}>
@@ -124,6 +146,104 @@ export function LoginForm() {
           <span className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emas via-ondel to-emas" />
           {pending ? <Spinner /> : null}
           {pending ? "Memeriksa…" : "Masuk"}
+        </button>
+      </form>
+    </AuthCard>
+  );
+}
+
+function SecondStep({ onBack, onDone }: { onBack: () => void; onDone: () => Promise<void> }) {
+  const [kind, setKind] = useState<"totp" | "backup">("totp");
+  const [code, setCode] = useState("");
+  const [trust, setTrust] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const value = kind === "totp" ? code.replace(/\D/g, "") : code.trim();
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (kind === "totp" ? value.length !== 6 : value.length < 6) {
+      setError(kind === "totp" ? "Masukkan 6 digit kode." : "Masukkan kode cadangan.");
+      return;
+    }
+    setPending(true);
+    setError(null);
+    const result = await verifySecondStep(value, kind, trust);
+    if (!result.ok) {
+      setPending(false);
+      setError(result.message);
+      return;
+    }
+    await onDone();
+  }
+
+  return (
+    <AuthCard
+      title="Verifikasi dua langkah"
+      description={
+        kind === "totp"
+          ? "Buka aplikasi autentikator (mis. Google Authenticator) dan masukkan 6 digit kode untuk FKDM Jakarta."
+          : "Masukkan salah satu kode cadangan yang Anda simpan saat mengaktifkan verifikasi dua langkah."
+      }
+      error={error}
+    >
+      <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate>
+        <Field label={kind === "totp" ? "Kode autentikator" : "Kode cadangan"} htmlFor="code">
+          <div className="relative">
+            <ShieldCheck
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-tinta/35"
+              aria-hidden="true"
+            />
+            <Input
+              id="code"
+              name="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              inputMode={kind === "totp" ? "numeric" : "text"}
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={kind === "totp" ? 7 : 40}
+              placeholder={kind === "totp" ? "123456" : "xxxxx-xxxxx"}
+              aria-invalid={!!error || undefined}
+              className="pl-12 font-mono text-lg tracking-[0.3em]"
+              autoFocus
+            />
+          </div>
+        </Field>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <label className="flex cursor-pointer items-center gap-2 text-tinta/70 select-none">
+            <input
+              type="checkbox"
+              checked={trust}
+              onChange={(e) => setTrust(e.target.checked)}
+              className="size-4 rounded accent-ondel"
+            />
+            Percayai perangkat ini 30 hari
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setKind(kind === "totp" ? "backup" : "totp");
+              setCode("");
+              setError(null);
+            }}
+            className="font-semibold text-malam underline-offset-4 hover:text-ondel hover:underline"
+          >
+            {kind === "totp" ? "Pakai kode cadangan" : "Pakai aplikasi autentikator"}
+          </button>
+        </div>
+        <button type="submit" disabled={pending} className={submitClass}>
+          <span className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emas via-ondel to-emas" />
+          {pending ? <Spinner /> : null}
+          {pending ? "Memeriksa…" : "Verifikasi"}
+        </button>
+        <button
+          type="button"
+          onClick={onBack}
+          className="mx-auto flex items-center gap-1.5 text-sm font-semibold text-tinta/60 hover:text-malam"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" /> Kembali
         </button>
       </form>
     </AuthCard>

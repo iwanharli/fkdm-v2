@@ -3,6 +3,7 @@
 import { ChangePasswordCard } from "@/components/account/change-password";
 import { ProfileForm } from "@/components/account/profile-form";
 import { SessionsCard } from "@/components/account/sessions";
+import { TwoFactorCard } from "@/components/account/two-factor";
 
 export function ProfileView() {
   return (
@@ -17,6 +18,7 @@ export function ProfileView() {
         <ProfileForm />
         <div className="space-y-6">
           <ChangePasswordCard />
+          <TwoFactorCard />
           <SessionsCard />
         </div>
       </div>

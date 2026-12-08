@@ -55,6 +55,8 @@ Halaman web:
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                     | Landing page                                                                                                                           |
 | `/login`                | Login pelapor (ID Anggota) dan petugas (email)                                                                                         |
+| `/bantuan`              | Bantuan: FAQ dengan pencarian, tautan halaman informasi                                                                                |
+| `/halaman/[slug]`       | Halaman statis (Tentang Kami, Kebijakan Privasi, ...), dikelola di Pengaturan                                                          |
 | `/forgot-password`      | Lupa kata sandi: ID Anggota atau email, tautan reset dikirim ke email terdaftar                                                        |
 | `/reset-password`       | Buat kata sandi baru dari tautan email (60 menit, sekali pakai)                                                                        |
 | `/reports/new`          | Form laporan 4 langkah (butuh login). Lokasi wajib dari GPS perangkat; titik kejadian maks. 50 m dari posisi pelapor                   |
@@ -62,7 +64,7 @@ Halaman web:
 | `/reports/[kode]`       | Detail laporan: keputusan, pelapor ditandai, komentar; koordinator bisa menandai pelapor                                               |
 | `/chat`                 | Chat wilayah (Matrix): ruang wilayah + pesan belum dibaca, buka FKDM Web Chat                                                          |
 | `/notifications`        | Notifikasi (mis. laporan diterima/ditolak)                                                                                             |
-| `/profile`              | Profil pelapor: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |
+| `/profile`              | Profil pelapor: nama & nomor HP, ganti kata sandi, verifikasi dua langkah, perangkat                                                   |
 | `/admin`                | Panel petugas: dashboard ringkasan (admin, superadmin, pemantau; dibatasi wilayah)                                                     |
 | `/admin/reports`        | Daftar laporan: cari, filter (status, kategori, wilayah, periode, mendesak), urutan; filter tersimpan di URL                           |
 | `/admin/reports/[kode]` | Detail laporan: foto, peta (titik kejadian + posisi pelapor), riwayat, terima/tolak (pemantau hanya melihat)                           |
@@ -74,8 +76,10 @@ Halaman web:
 | `/admin/chat`           | Chat petugas: ruang wilayah tugas, pesan belum dibaca, buka FKDM Web Chat                                                              |
 | `/admin/users`          | Pengguna (superadmin): tabel sort/filter/paginasi, tambah/ubah, reset sandi, nonaktifkan/hapus, impor Excel massal                     |
 | `/admin/categories`     | Kategori (superadmin): pohon kategori, filter jenis/tingkat/status, tambah sub, ubah, nonaktifkan, hapus bila belum dipakai            |
+| `/admin/changelog`      | Catatan rilis; superadmin menambah dan mengubah versi                                                                                  |
+| `/admin/settings`       | Pengaturan (superadmin): halaman publik, FAQ Bantuan, email laporan mendesak                                                           |
 | `/admin/notifications`  | Semua notifikasi petugas (laporan baru/mendesak di wilayahnya), per hari                                                               |
-| `/admin/profile`        | Profil petugas: nama & nomor HP, ganti kata sandi, perangkat yang masuk                                                                |
+| `/admin/profile`        | Profil petugas: nama & nomor HP, ganti kata sandi, verifikasi dua langkah, perangkat                                                   |
 
 URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
 (menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di

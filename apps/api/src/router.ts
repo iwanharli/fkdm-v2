@@ -27,6 +27,7 @@ import {
   removeCategory,
   removeUser,
   resetPassword,
+  resetTwoFactor,
   updateCategory,
   updateUser,
 } from "./management.ts";
@@ -237,6 +238,10 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input, context }) => resetPassword(input, context.actor)),
+      resetTwoFactor: os.admin.users.resetTwoFactor
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => resetTwoFactor(input.id, context.actor)),
       remove: os.admin.users.remove
         .use(authed)
         .use(superadmin)

@@ -675,6 +675,10 @@ export const contract = {
       create: oc.input(createUserInput).output(z.object({ id: z.uuid(), code: z.string() })),
       update: oc.input(updateUserInput).output(z.object({ ok: z.literal(true) })),
       resetPassword: oc.input(resetPasswordInput).output(z.object({ ok: z.literal(true) })),
+      /** Turns off two-step sign-in for someone who lost their authenticator and backup codes. */
+      resetTwoFactor: oc
+        .input(z.object({ id: z.uuid() }))
+        .output(z.object({ ok: z.literal(true) })),
       /** Soft delete: the user can no longer sign in; their reports stay. */
       remove: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
       /** Bulk create from the Excel template; with dryRun only checks the rows. */

@@ -3,6 +3,7 @@ import { schema } from "@fkdm/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
+import { twoFactor } from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "./db.ts";
 import { passwordHasher } from "./password.ts";
@@ -46,6 +47,7 @@ export const auth = betterAuth({
       session: schema.sessions,
       account: schema.accounts,
       verification: schema.verifications,
+      twoFactor: schema.twoFactors,
     },
   }),
   // Ids come from the database default (uuidv7).
@@ -92,7 +94,11 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [process.env.WEB_URL ?? "http://localhost:3000", "fkdm://"],
-  plugins: [expo()],
+  plugins: [
+    expo(),
+    // Optional TOTP (authenticator app) per account; backup codes for a lost phone.
+    twoFactor({ issuer: "FKDM Jakarta", backupCodeOptions: { amount: 10 } }),
+  ],
   databaseHooks: {
     session: {
       create: {

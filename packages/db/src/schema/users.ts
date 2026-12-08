@@ -3,6 +3,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   pgSequence,
   pgTable,
   text,
@@ -37,6 +38,8 @@ export const users = pgTable(
     status: userStatus().notNull().default("active"),
     regionCode: text().references(() => regions.code),
     lastActiveAt: timestamp({ withTimezone: true }),
+    /** Better Auth two-factor plugin: TOTP required at sign-in. */
+    twoFactorEnabled: boolean().notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: timestamp({ withTimezone: true }),
@@ -64,6 +67,23 @@ export const memberProfiles = pgTable(
 );
 
 // ---- Better Auth tables ----
+
+/** TOTP secret and hashed backup codes (Better Auth two-factor plugin). */
+export const twoFactors = pgTable(
+  "two_factors",
+  {
+    id: id(),
+    secret: text().notNull(),
+    backupCodes: text().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    verified: boolean().notNull().default(true),
+    failedVerificationCount: integer().notNull().default(0),
+    lockedUntil: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.userId), index().on(t.secret)],
+);
 
 export const sessions = pgTable(
   "sessions",

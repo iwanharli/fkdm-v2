@@ -16,6 +16,8 @@ import {
   Pencil,
   Power,
   Search,
+  ShieldCheck,
+  ShieldOff,
   Trash2,
   UserPlus,
   X,
@@ -56,6 +58,7 @@ type Actions = {
   reset: (u: UserRow) => void;
   toggle: (u: UserRow) => void;
   remove: (u: UserRow) => void;
+  resetTwoFactor: (u: UserRow) => void;
 };
 
 function buildColumns(a: Actions) {
@@ -77,6 +80,12 @@ function buildColumns(a: Actions) {
           <div className="min-w-0">
             <p className="flex items-center gap-2 font-bold text-malam">
               <span className="truncate">{u.name}</span>
+              {u.twoFactorEnabled && (
+                <ShieldCheck
+                  className="size-4 shrink-0 text-[#1d6b4c]"
+                  aria-label="Verifikasi dua langkah aktif"
+                />
+              )}
               {u.id === a.meId && (
                 <span className="rounded-full bg-ondel/10 px-2 py-0.5 text-[10px] font-bold text-ondel uppercase">
                   Anda
@@ -179,6 +188,14 @@ function buildColumns(a: Actions) {
             <IconButton label="Reset kata sandi" onClick={() => a.reset(u)}>
               <KeyRound className="size-4" />
             </IconButton>
+            {u.twoFactorEnabled && (
+              <IconButton
+                label="Matikan verifikasi dua langkah"
+                onClick={() => a.resetTwoFactor(u)}
+              >
+                <ShieldOff className="size-4" />
+              </IconButton>
+            )}
             <IconButton
               label={u.status === "active" ? "Nonaktifkan" : "Aktifkan"}
               onClick={() => a.toggle(u)}
@@ -196,7 +213,7 @@ function buildColumns(a: Actions) {
   ]);
 }
 
-type Confirm = { kind: "toggle" | "remove"; user: UserRow } | null;
+type Confirm = { kind: "toggle" | "remove" | "twoFactor"; user: UserRow } | null;
 
 export function UsersView() {
   const me = useStaff();
@@ -248,6 +265,7 @@ export function UsersView() {
 
   const update = useMutation(orpc.admin.users.update.mutationOptions());
   const remove = useMutation(orpc.admin.users.remove.mutationOptions());
+  const resetTwoFactor = useMutation(orpc.admin.users.resetTwoFactor.mutationOptions());
 
   const columns = useMemo(
     () =>
@@ -257,6 +275,7 @@ export function UsersView() {
         reset: setResetting,
         toggle: (user) => setConfirm({ kind: "toggle", user }),
         remove: (user) => setConfirm({ kind: "remove", user }),
+        resetTwoFactor: (user) => setConfirm({ kind: "twoFactor", user }),
       }),
     [me.id],
   );
@@ -290,6 +309,9 @@ export function UsersView() {
     if (confirm.kind === "remove") {
       await remove.mutateAsync({ id: u.id });
       refresh(`${u.name} dihapus.`);
+    } else if (confirm.kind === "twoFactor") {
+      await resetTwoFactor.mutateAsync({ id: u.id });
+      refresh(`Verifikasi dua langkah ${u.name} dimatikan.`);
     } else {
       const status = u.status === "active" ? "suspended" : "active";
       await update.mutateAsync({
@@ -305,7 +327,7 @@ export function UsersView() {
     }
     setConfirm(null);
   }
-  const confirmError = (remove.error ?? update.error)?.message;
+  const confirmError = (remove.error ?? update.error ?? resetTwoFactor.error)?.message;
 
   return (
     <>
@@ -480,31 +502,38 @@ export function UsersView() {
           setConfirm(null);
           remove.reset();
           update.reset();
+          resetTwoFactor.reset();
         }}
         onConfirm={() => runConfirm().catch(() => {})}
-        pending={remove.isPending || update.isPending}
+        pending={remove.isPending || update.isPending || resetTwoFactor.isPending}
         error={confirmError}
         danger={confirm?.kind === "remove" || confirm?.user.status === "active"}
         title={
-          confirm?.kind === "remove"
-            ? "Hapus pengguna?"
-            : confirm?.user.status === "active"
-              ? "Nonaktifkan pengguna?"
-              : "Aktifkan pengguna?"
+          confirm?.kind === "twoFactor"
+            ? "Matikan verifikasi dua langkah?"
+            : confirm?.kind === "remove"
+              ? "Hapus pengguna?"
+              : confirm?.user.status === "active"
+                ? "Nonaktifkan pengguna?"
+                : "Aktifkan pengguna?"
         }
         description={
-          confirm?.kind === "remove"
-            ? `${confirm.user.name} tidak bisa masuk lagi dan hilang dari daftar. Laporannya tetap tersimpan.`
-            : confirm?.user.status === "active"
-              ? `${confirm.user.name} langsung dikeluarkan dan tidak bisa masuk sampai diaktifkan kembali.`
-              : `${confirm?.user.name} bisa masuk kembali.`
+          confirm?.kind === "twoFactor"
+            ? `Lakukan hanya bila ${confirm.user.name} kehilangan aplikasi autentikator dan kode cadangan, setelah identitasnya dipastikan. Ia bisa masuk dengan kata sandi saja lalu mengaktifkannya lagi.`
+            : confirm?.kind === "remove"
+              ? `${confirm.user.name} tidak bisa masuk lagi dan hilang dari daftar. Laporannya tetap tersimpan.`
+              : confirm?.user.status === "active"
+                ? `${confirm.user.name} langsung dikeluarkan dan tidak bisa masuk sampai diaktifkan kembali.`
+                : `${confirm?.user.name} bisa masuk kembali.`
         }
         confirmLabel={
-          confirm?.kind === "remove"
-            ? "Hapus"
-            : confirm?.user.status === "active"
-              ? "Nonaktifkan"
-              : "Aktifkan"
+          confirm?.kind === "twoFactor"
+            ? "Matikan"
+            : confirm?.kind === "remove"
+              ? "Hapus"
+              : confirm?.user.status === "active"
+                ? "Nonaktifkan"
+                : "Aktifkan"
         }
       />
       {importing && <ImportUsersDialog onClose={() => setImporting(false)} onDone={refresh} />}
