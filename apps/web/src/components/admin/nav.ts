@@ -92,7 +92,6 @@ export const NAV: { title: string; items: NavItem[] }[] = [
         label: "Log Audit",
         icon: ScrollText,
         roles: ["superadmin"],
-        soon: true,
       },
     ],
   },

@@ -713,6 +713,38 @@ export const areaAlertInput = z.object({
   hours: z.number().int().min(1).max(72),
 });
 
+/** Groups of audit actions (by prefix) for filtering the audit log. */
+export const auditGroups = {
+  akun: ["user.", "auth."],
+  profil: ["profile."],
+  ekspor: ["export.", "attachment."],
+  kategori: ["category."],
+  imbauan: ["area_alert."],
+  sistem: ["settings.", "release."],
+} as const;
+
+export const auditListInput = z.object({
+  /** Actor name or member ID, or the affected object's id/code. */
+  q: z.string().trim().max(100).optional(),
+  group: z
+    .enum(Object.keys(auditGroups) as [keyof typeof auditGroups, ...(keyof typeof auditGroups)[]])
+    .optional(),
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(10).max(100).default(25),
+});
+
+export const auditEntry = z.object({
+  id: z.uuid(),
+  action: z.string(),
+  entityType: z.string().nullable(),
+  entityId: z.string().nullable(),
+  actorName: z.string().nullable(),
+  actorCode: z.string().nullable(),
+  meta: z.record(z.string(), z.unknown()).nullable(),
+  ip: z.string().nullable(),
+  createdAt: z.date(),
+});
+
 export const contract = {
   ping: oc
     .input(z.object({ name: z.string().optional() }))
@@ -883,6 +915,10 @@ export const contract = {
         ),
       }),
     ),
+    /** Superadmin only: who did what, newest first. */
+    audit: oc
+      .input(auditListInput)
+      .output(z.object({ items: z.array(auditEntry), total: z.number() })),
     /** Admins and superadmins: reports waiting for review in their region, most pressing first. */
     queue: oc.output(
       z.object({

@@ -12,7 +12,7 @@ export const instant = false;
 export default function SettingsPage() {
   return (
     <Suspense>
-      <SuperadminOnly title="Pengaturan" what="Pengaturan sistem">
+      <SuperadminOnly title="Pengaturan sistem" what="Pengaturan sistem">
         <SettingsView />
       </SuperadminOnly>
     </Suspense>

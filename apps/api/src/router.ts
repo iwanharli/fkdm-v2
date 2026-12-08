@@ -4,6 +4,7 @@ import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
 import { createAlert, endAlert, listAlerts } from "./area-alerts.ts";
+import { listAudit } from "./audit-log.ts";
 import type { Session } from "./auth.ts";
 import { biodataMissing, getBiodata, saveBiodata } from "./biodata.ts";
 import {
@@ -341,6 +342,10 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    audit: os.admin.audit
+      .use(authed)
+      .use(superadmin)
+      .handler(({ input }) => listAudit(input)),
     earlyWarning: os.admin.earlyWarning
       .use(authed)
       .use(staff)
