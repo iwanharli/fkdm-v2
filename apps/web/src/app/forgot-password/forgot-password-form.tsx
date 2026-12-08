@@ -47,7 +47,9 @@ export function ForgotPasswordForm() {
         <ul className="mt-8 space-y-2 text-sm text-tinta/65 dark:text-white/65">
           <li>• Tautan berlaku 60 menit dan hanya bisa dipakai sekali.</li>
           <li>• Tidak ada di kotak masuk? Periksa folder Spam atau Promosi.</li>
-          <li>• Email tidak terdaftar atau sudah tidak aktif? Hubungi koordinator wilayah Anda.</li>
+          <li>
+            • Email tidak terdaftar atau sudah tidak aktif? Hubungi petugas FKDM wilayah Anda.
+          </li>
         </ul>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link href="/login" className={submitClass}>

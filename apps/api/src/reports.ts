@@ -280,14 +280,15 @@ export async function findInScope(code: string, access: Access) {
 export async function reportFor(code: string, viewer: Viewer) {
   const report = await findInScope(code, viewerAccess(viewer));
   const staff = isStaff(viewer.role);
-  // Viewers only read. Volunteers who can open a report (reporter, tagged, coordinator) may discuss it;
-  // coordinators may tag volunteers on reports in their own region.
+  // Viewers only read. Pelapor who can open a report (reporter, tagged, or one above kelurahan
+  // level looking at their region) may discuss it. Tagging pelapor for follow-up is the
+  // officers' job (admin, superadmin), not other pelapor's (decision Dec 2026).
   const acts = staff ? viewer.role !== "viewer" : true;
   return {
     ...report,
     canReview: staff && acts,
     canComment: acts,
-    canAssign: staff ? acts : report.inCoordinatorRegion,
+    canAssign: staff && acts,
   };
 }
 

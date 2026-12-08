@@ -85,7 +85,7 @@ async function HelpBody() {
         <div className="rounded-3xl bg-white p-6 ring-1 ring-malam/[0.07] dark:bg-night-2 dark:ring-white/10">
           <p className="font-extrabold text-malam dark:text-white">Masih butuh bantuan?</p>
           <p className="mt-1.5 text-sm leading-relaxed text-tinta/65 dark:text-white/65">
-            Hubungi koordinator FKDM di wilayah Anda, atau petugas melalui menu Chat setelah masuk.
+            Hubungi petugas FKDM di wilayah Anda melalui menu Chat setelah masuk.
           </p>
           <p className="mt-3 inline-flex items-center gap-2 text-sm text-tinta/60 dark:text-white/60">
             <Mail className="size-4" aria-hidden="true" /> Akun bermasalah? Gunakan Lupa kata sandi.

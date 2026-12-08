@@ -53,7 +53,7 @@ export const signIn = new Hono().post("/", async (c) => {
   const error = (await response.json().catch(() => ({}))) as { code?: string };
   if (error.code === "FAILED_TO_CREATE_SESSION") {
     return c.json(
-      { code: "ACCOUNT_INACTIVE", message: "Akun tidak aktif. Hubungi koordinator wilayah Anda." },
+      { code: "ACCOUNT_INACTIVE", message: "Akun tidak aktif. Hubungi petugas FKDM wilayah Anda." },
       403,
     );
   }

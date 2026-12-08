@@ -39,7 +39,7 @@ export const DEFAULT_FAQ: FaqItem[] = [
   {
     question: "Siapa yang bisa mengirim laporan?",
     answer:
-      "Pelapor FKDM yang sudah terdaftar. Masuk dengan ID Anggota dan kata sandi yang diberikan koordinator wilayah Anda.",
+      "Pelapor FKDM yang sudah terdaftar. Masuk dengan ID Anggota dan kata sandi yang diberikan petugas FKDM wilayah Anda.",
   },
   {
     question: "Bagaimana cara mengirim laporan?",

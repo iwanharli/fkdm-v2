@@ -208,7 +208,7 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                   ? b.regionName.split(" › ").map(shortRegion).join(" › ")
                   : "Belum diatur"
               }
-              hint="Diatur oleh admin; hubungi koordinator bila perlu diubah."
+              hint="Diatur oleh admin; hubungi petugas FKDM wilayah Anda bila perlu diubah."
               className="@5xl:col-span-2"
             />
           </div>

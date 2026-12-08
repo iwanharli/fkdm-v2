@@ -30,7 +30,7 @@ const VIEWS = [
     short: "Ditandai",
     title: "Ditandai untuk saya",
     empty: "Belum ada laporan yang ditandai",
-    hint: "Koordinator atau petugas dapat menandai Anda untuk membantu menindaklanjuti laporan di wilayah Anda.",
+    hint: "Petugas FKDM dapat menandai Anda untuk membantu menindaklanjuti laporan di wilayah Anda.",
   },
   {
     value: "region",
@@ -38,7 +38,7 @@ const VIEWS = [
     short: "Wilayah",
     title: "Laporan wilayah",
     empty: "Belum ada laporan di wilayah Anda",
-    hint: "Laporan pelapor di wilayah koordinasi Anda akan muncul di sini.",
+    hint: "Laporan di wilayah Anda, termasuk wilayah di bawahnya, akan muncul di sini.",
   },
 ] as const;
 
