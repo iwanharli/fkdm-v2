@@ -1,7 +1,7 @@
 "use client";
 
+import { BiodataForm } from "@/components/account/biodata-form";
 import { ChangePasswordCard } from "@/components/account/change-password";
-import { ProfileForm } from "@/components/account/profile-form";
 import { SessionsCard } from "@/components/account/sessions";
 import { TwoFactorCard } from "@/components/account/two-factor";
 
@@ -15,7 +15,7 @@ export function ProfileView() {
         </h1>
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <ProfileForm />
+        <BiodataForm />
         <div className="space-y-6">
           <ChangePasswordCard />
           <TwoFactorCard />

@@ -2,7 +2,16 @@
 
 import { type CurrentUser, isStaff } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, ChevronDown, FileText, LogOut, MessagesSquare, Plus, UserRound } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  FileText,
+  IdCard,
+  LogOut,
+  MessagesSquare,
+  Plus,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
@@ -203,6 +212,19 @@ export function MemberShell({ children }: { children: ReactNode }) {
             showTabs ? "pb-32 md:pb-20" : "pb-20",
           )}
         >
+          {user.biodataMissing.length > 0 && pathname !== "/profile/lengkapi" && (
+            <Link
+              href="/profile/lengkapi"
+              className="mb-6 flex items-center gap-3 rounded-2xl bg-emas/15 px-5 py-4 text-sm text-malam ring-1 ring-emas/40 transition hover:bg-emas/25"
+            >
+              <IdCard className="size-5 shrink-0 text-ondel" aria-hidden="true" />
+              <span className="flex-1">
+                <b>Biodata belum lengkap.</b> Lengkapi {user.biodataMissing.join(", ")} sebelum
+                membuat laporan baru.
+              </span>
+              <span className="font-bold whitespace-nowrap text-ondel">Lengkapi</span>
+            </Link>
+          )}
           {children}
         </main>
 

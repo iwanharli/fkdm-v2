@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BiodataGate } from "./biodata-gate";
 import { ReportWizard } from "./report-wizard";
 
 export const metadata: Metadata = { title: "Buat Laporan | FKDM Jakarta" };
@@ -8,5 +9,9 @@ export const metadata: Metadata = { title: "Buat Laporan | FKDM Jakarta" };
 export const instant = false;
 
 export default function NewReportPage() {
-  return <ReportWizard />;
+  return (
+    <BiodataGate>
+      <ReportWizard />
+    </BiodataGate>
+  );
 }

@@ -4,6 +4,7 @@ import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
 import type { Session } from "./auth.ts";
+import { biodataMissing, getBiodata, saveBiodata } from "./biodata.ts";
 import {
   allPages,
   deletePage,
@@ -80,9 +81,16 @@ const staff = os.$context<{ session: Session }>().middleware(({ context, next })
 });
 
 /** Pelapor only: reports are filed by volunteers; staff review them in the panel. */
-const pelaporOnly = os.$context<{ session: Session }>().middleware(({ context, next }) => {
+const pelaporOnly = os.$context<{ session: Session }>().middleware(async ({ context, next }) => {
   if (context.session.user.role !== "member")
     throw new ORPCError("FORBIDDEN", { message: "Hanya pelapor yang dapat membuat laporan" });
+  // A pelapor files reports only with complete biodata (NIK, contact, birth data).
+  const missing = await biodataMissing(context.session.user.id, "member");
+  if (missing.length)
+    throw new ORPCError("PRECONDITION_FAILED", {
+      message: `Lengkapi biodata dulu: ${missing.join(", ")}`,
+      data: { missing },
+    });
   return next();
 });
 
@@ -106,14 +114,28 @@ export const router = os.router({
 
   profile: {
     get: os.profile.get.use(authed).handler(({ context }) => getProfile(context.session.user.id)),
+    biodata: os.profile.biodata
+      .use(authed)
+      .handler(({ context }) => getBiodata(context.session.user.id)),
+    saveBiodata: os.profile.saveBiodata
+      .use(authed)
+      .handler(({ input, context }) => saveBiodata(context.session.user.id, input)),
     update: os.profile.update
       .use(authed)
       .handler(({ input, context }) => updateProfile(context.session.user.id, input)),
   },
 
-  me: os.me.use(authed).handler(({ context }) => {
+  me: os.me.use(authed).handler(async ({ context }) => {
     const { id, code, name, email, role, regionCode } = context.session.user;
-    return { id, code, name, email, role: role as UserRole, regionCode: regionCode ?? null };
+    return {
+      id,
+      code,
+      name,
+      email,
+      role: role as UserRole,
+      regionCode: regionCode ?? null,
+      biodataMissing: await biodataMissing(id, role),
+    };
   }),
 
   categories: {

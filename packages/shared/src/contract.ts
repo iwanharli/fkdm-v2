@@ -1,7 +1,9 @@
 // API contract: input/output of every procedure. The API implements it;
 // web and mobile call it without importing any server code.
+
 import { oc } from "@orpc/contract";
 import { z } from "zod";
+import { biodata, biodataInput } from "./biodata.ts";
 import { contentPage, faqList, pageInput, release, releaseInput } from "./content.ts";
 import {
   genders,
@@ -34,6 +36,8 @@ export const currentUser = z.object({
   email: z.email(),
   role: z.enum(userRoles),
   regionCode: z.string().nullable(),
+  /** Pelapor only: required biodata still missing (labels); empty = may file reports. */
+  biodataMissing: z.array(z.string()),
 });
 
 export const category = z.object({
@@ -577,6 +581,9 @@ export const contract = {
   profile: {
     get: oc.output(profile),
     update: oc.input(profileInput).output(z.object({ ok: z.literal(true) })),
+    /** Pelapor biodata, required before filing a report. */
+    biodata: oc.output(biodata),
+    saveBiodata: oc.input(biodataInput).output(z.object({ ok: z.literal(true) })),
   },
 
   categories: {
