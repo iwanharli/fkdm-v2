@@ -19,6 +19,7 @@ import {
   normalizeEmail,
   normalizePhone,
   placeholderEmail,
+  TEST_CATEGORY,
 } from "./clean.ts";
 import { mapStatus, parseGps } from "./map.ts";
 
@@ -334,18 +335,18 @@ categories.columns = [
   { header: "Variasi ejaan", key: "variants", width: 50 },
   { header: "Jumlah laporan", key: "count", width: 14 },
   { header: "Usulan kategori v2", key: "target", width: 20 },
-  { header: "Cocok dengan kata", key: "rule", width: 18 },
+  { header: "Catatan", key: "rule", width: 40 },
   { header: "Disetujui / ganti ke", key: "decision", width: 22 },
 ];
 for (const g of [...custom.values()].sort((a, b) => b.count - a.count)) {
-  const m = mapCustomCategory(g.root, g.key);
+  const m = mapCustomCategory(g.key);
   categories.addRow({
     root: g.root,
     key: g.key,
     variants: [...g.variants].map(([t, n]) => `${t} (${n})`).join("; "),
     count: g.count,
-    target: m?.target ?? "TINJAU",
-    rule: m?.rule ?? "",
+    target: m.target === TEST_CATEGORY ? "UJI (data uji coba, tidak dimigrasikan)" : m.target,
+    rule: m.fallback ? "tidak ada aturan cocok, jadi Monitoring Wilayah" : "",
   });
 }
 head(categories);

@@ -47,13 +47,19 @@ test("location and dates", () => {
   expect(fixOccurredAt(earlier, created)).toBe(earlier);
 });
 
-test("custom categories map by keyword and root", () => {
-  expect(mapCustomCategory("LK", "MONITORING  wilayah")?.target).toBe("LK-MON");
-  expect(mapCustomCategory("LK", "Kesehatan")?.target).toBe("LK-KESRA");
-  expect(mapCustomCategory("LK", "Lingkungan")?.target).toBe("LK-EKBANG");
-  expect(mapCustomCategory("IA", "Kesehatan")?.target).toBe("IA-SOS-04");
-  expect(mapCustomCategory("LK", "Masalah Khusus")).toBeNull();
-  // Short words only match whole: "pertemuan" is not "rt".
-  expect(mapCustomCategory("LK", "Pertemuan")).toBeNull();
-  expect(mapCustomCategory("LK", "Kerja bakti RT 05")?.target).toBe("LK-PEM");
+test("custom categories: subject first, then plain monitoring", () => {
+  const to = (t: string) => mapCustomCategory(t).target;
+  expect(to("MONITORING  wilayah")).toBe("LK-MON");
+  expect(to("monitoring posyandu lansia")).toBe("LK-KESRA");
+  expect(to("monitoring penopingan pohon")).toBe("LK-EKBANG");
+  expect(to("monitoring apel cipkon")).toBe("LK-KESBANG");
+  expect(to("monitoring rapat koordinasi kewilayahan")).toBe("LK-PEM");
+  expect(to("test akun")).toBe("UJI");
+  // Place names that look like keywords.
+  expect(to("kerja bakti grebeg lumpur jl roa malaka utara")).toBe("LK-EKBANG");
+  expect(to("pemadaman listrik lama")).toBe("LK-EKBANG");
+  expect(to("monitoring kegiatan silaturahmi")).toBe("LK-PEM");
+  expect(to("monitoring wilayah rw 07 komplek permata kedaung kali angke")).toBe("LK-MON");
+  // Nothing matches: plain monitoring, marked as fallback.
+  expect(mapCustomCategory("-")).toEqual({ target: "LK-MON", fallback: true });
 });

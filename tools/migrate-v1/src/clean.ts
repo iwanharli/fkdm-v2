@@ -103,57 +103,54 @@ export const categoryKey = (v: string) => cleanLine(v)?.toLowerCase() ?? "";
 
 type CategoryRule = { target: string; pattern: RegExp };
 
-/**
- * Draft mapping of v1 free-text ("custom") categories, by the report's root (IA or LK).
- * First match wins. Targets are v2 category codes; LK-MON is a proposed new category
- * "Monitoring Wilayah". To be approved before the real migration.
- */
-export const CUSTOM_CATEGORY_RULES: Record<"IA" | "LK", CategoryRule[]> = {
-  LK: [
-    {
-      target: "LK-MON",
-      pattern: /monitor|pemantau|pantau|patroli|kewilayah|keliling|sidak|cek wilayah/,
-    },
-    {
-      target: "LK-KESRA",
-      pattern:
-        /keseh|posyandu|puskesmas|dbd|jentik|gizi|stunting|agama|keagama|masjid|gereja|majelis|pengajian|sosial|pendidik|sekolah|bansos|lansia|disabil|anak|kesra/,
-    },
-    {
-      target: "LK-EKBANG",
-      pattern:
-        /lingkung|kebersih|sampah|banjir|genang|saluran|drainase|jalan|infrastruk|pembangun|ekonomi|umkm|pasar|harga|pkl|parkir|lampu|pju|pohon|taman|ekbang/,
-    },
-    {
-      target: "LK-KESBANG",
-      pattern:
-        /kamtibmas|keaman|ketertib|tawuran|ormas|politik|pemilu|demo|unjuk|konflik|narkob|kriminal|pencuri|kesbang|bencana|kebakar/,
-    },
-    {
-      target: "LK-PEM",
-      pattern:
-        /pemerint|administr|rapat|koordinasi|piket|apel|kegiatan|musrenbang|\brt\b|\brw\b|kelurah|kecamat|\bpem\b/,
-    },
-  ],
-  IA: [
-    { target: "IA-SOS-04", pattern: /keseh|wabah|dbd|penyakit/ },
-    { target: "IA-KAM-03", pattern: /lingkung|bencana|banjir|kebakar|sampah/ },
-    { target: "IA-SOS-02", pattern: /tawuran|ketertib|kamtibmas|warga|sosial/ },
-    { target: "IA-KAM-01", pattern: /kriminal|pencuri|begal|jambret/ },
-    { target: "IA-KAM-02", pattern: /narkob|narkotik/ },
-    { target: "IA-POL-02", pattern: /demo|unjuk|aksi massa/ },
-    { target: "IA-EKO-01", pattern: /pangan|harga|sembako|beras/ },
-    { target: "IA-SOS-01", pattern: /agama|keagama|sara|etnis/ },
-  ],
-};
+/** Marks a free-text category as test data: such reports are not migrated as real reports. */
+export const TEST_CATEGORY = "UJI";
 
-/** Proposed target for a free-text category, or null when no rule matches (review by hand). */
-export function mapCustomCategory(
-  root: string,
-  text: string,
-): { target: string; rule: string } | null {
+/**
+ * Mapping of v1 free-text ("custom") categories, written after reading all 961 variants (Dec 2026).
+ * Order matters, first match wins: test entries, then the subject of the activity (a "monitoring
+ * posyandu" is Kesra), then plain area monitoring (LK-MON). Place names that look like keywords
+ * (Jembatan Lima, Tamansari, Kali Angke) are excluded by the patterns.
+ * Seksi scope follows the v2 descriptions: Pemerintah = administration, order (ketertiban),
+ * duty rosters, meetings, official visits; Kesra = health, social, religion, education, sport,
+ * culture; Kesbang = security, early warning, politics, drugs, disasters and fires;
+ * Ekbang = environment, infrastructure, utilities, economy.
+ */
+export const CUSTOM_CATEGORY_RULES: CategoryRule[] = [
+  { target: TEST_CATEGORY, pattern: /^(tes|test|test2|test lagi|test akun|tes website|trial)$/ },
+  {
+    target: "LK-KESBANG",
+    pattern:
+      /narkob|narkotik|\bbnn|bersinar|p4gn|tramadol|tawuran|perkelahian|pertikaian|nongkrong|pembubaran|unjuk rasa|unras|demontrasi|aksi pedagang|kamtib|kambtib|kantib|kantimas|keaman|kemanan|keamaman|athg|cipkon|cipta kond|siskam|deteksi dini|kewaspadaan|wasperda|politik|kominda|\bbais\b|kesbang|preventif|kejahatan|konvoi|jakmania|persija|mayat|jenazah|meninggal di tempat|\blaka|kecelakaan|keselamatan|kebakaran|pemadam(?!an)|hidran|jaya 65|bencana|siaga|gempa|odgj|homeless|anak hilang|kenakalan|\bapel\b|3 pilar|tiga pilar|kapolsek|wakapolsek|polsek|kapolda|kodim|linmas|pam swakarsa|jaring|kryd|tampan|antisipasi|pengawasan orang tua/,
+  },
+  {
+    target: "LK-KESRA",
+    pattern:
+      /keseh|keaeh|sehat|posyandu|pos yandu|poyandu|posbindu|pos bindu|pobindu|pospindu|\bpsn\b|jentik|jumantik|nyamuk|\bdbd\b|\btbc\b|stunting|balita|lansia|lasia|\bckg\b|puskesmas|pustu|vaksin|rabies|hewan peliharaan|bpjs|bansos|\bpkh\b|perlinsos|\bsosial\b|soial|kemasyarakatan|kesra|kesejahteraan|kemanusiaan|bedah rum|beda rume|renovasi rum|renovasi rmh|bazis|baznas|kursi roda|disabil|sembako|pangan|\bmbg\b|bergizi|makan|\bpmt\b|agama|keagaa|keagama|maulid|pengajian|majelis|majlis|taklim|yasin|tahlil|dzikir|shalawat|sholawat|santri|ulama|mushola|masjid|gereja|walimatus|religi|\bdoa\b|pendidik|sekolah|paud|olah ?raga|senam|soccer|futsal|kepemudaan|taruna|sumpah pemuda|pahlawan|kesenian|seni|budaya|betawi|benyamin|\bsilat\b|\bpkk\b|pertin pkk|dasawisma|kematian|meninggal|lahiran|prolanis|stbm|wc komunal|pengangguran|perempua|kekerasan|charity|santunan|jumat berkah|penyakit|pmi|ketenagakerjaan|penimbangan balita|abc|pesantren/,
+  },
+  {
+    target: "LK-EKBANG",
+    pattern:
+      /lingkung|lungkungan|kebersih|lebersih|sampah|pilah|saluran|salurna|\bgot\b|gorong|drainase|u-?di|u ditch|lumpur|sedimen|kali apuran|setpel kali|waduk|normalisasi|banjir|\bsda\b|tata air|irigasi|aspal|pengurukan|perbaikan jalan|jalan berlubang|fasilitas|prasarana|trotoar|pju|penerangan|lampu|listrik|\bpln\b|kabel|\btiang\b|gardu|telcom|biznet|pipa|\bpam\b|palija|air bersih|krisi air|meteran air|pohon|penopingan|\btaman\b(?!\s?sari)|pembuatan taman|pertamanan|bidang lh|ekbang|ekonomi|pasar|umkm|kuliner|culinary|culinery|bazaar|perbaikan jembatan|sheetpile|turap|\btol\b|pembebasan lahan|pembangunan|pembagunan|pemasangan|perbaikan|renovasi|penataan|mural|kerja ?bakti|kerja bhakti|gotong royong|gerebek|grebeg|gergeb|\bk3\b|jumling|ppsu|panen|unggas|\bular\b|\bdipo\b|pembuangan|strip ban|bangunan liar|pembongkaran|reklame|pengerjaan/,
+  },
+  {
+    target: "LK-PEM",
+    pattern:
+      /pemerint|administr|\bktp\b|pajak|\bikd\b|kependudukan|ducapil|\bbps\b|pertanahan|pelayanan|rapat|rapet|rakor|raker|rakerda|rakorwil|koordinasi|kordinasi|konsolidasi|musyawarah|mediasi|piket|fiket|posko|kunjungan|gubernur|walikota|wali kota|wakil presiden|\bbumn\b|forkopimko|reses|\bdprd?\b|anggota dewan|aspirasi|zoom|meeting|undangan|silatu|silatul|silaur|ngopi bareng|arisan|organisasi|\blmk\b|peresmian|launching|program|ingub|sos-per|hukum|posbakum|advokasi|pelatihan|sosialisasi|sisialusasi|sosilisasi|sosoalisasi|upacara|pancasila|trantibum|ketertib|penertiban|\bpkl\b|parkir|lalu lintas|macet|penutupan|keindahan|nobar|nonton|konser|keramaian|survei|survey|purna tugas|\bpaw\b|pemilihan ketua|aduan|pengaduan|\bcrm\b|tindak ?lanjut|menindak|humas|kampung|disorda|forum|pemberian|pihak kelurahan|rakoord/,
+  },
+  {
+    target: "LK-MON",
+    pattern:
+      /monit|moni|nitoring|monwil|pemantau|pemnatau|pantau|patroli|jaga wilayah|menjaga wilayah|wilayah|kewilayah|lingkar|perbatasan|sambang|situasi|kondisi|kondusif|\baman\b|standar|laporan|informasi|peristiwa|kejadian|temuan|aktivitas|kegiatan|giat|masyarakat|warga|fkdm|lainnya|non masalah|tidak ada|^nol$|^-$|harus|agar|rutin|malam|dini hari|perbaikan|peresmian|persiapan|pemasangan|kunjungan|sifat|masalah khusus|pos jaga/,
+  },
+];
+
+/**
+ * Category for a v1 free-text category. Every text gets one: what no subject rule claims is
+ * plain area monitoring (fallback: true, listed in the audit so it can be checked).
+ */
+export function mapCustomCategory(text: string): { target: string; fallback: boolean } {
   const key = categoryKey(text);
-  const rules = CUSTOM_CATEGORY_RULES[root.startsWith("IA") ? "IA" : "LK"];
-  const hit = rules.find((r) => r.pattern.test(key));
-  return hit ? { target: hit.target, rule: hit.pattern.source.split("|")[0] ?? "" } : null;
+  const hit = CUSTOM_CATEGORY_RULES.find((r) => r.pattern.test(key));
+  return hit ? { target: hit.target, fallback: false } : { target: "LK-MON", fallback: true };
 }
