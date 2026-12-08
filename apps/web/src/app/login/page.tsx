@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthLayout } from "@/components/auth-layout";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Masuk — FKDM Jakarta" };
+export const metadata: Metadata = { title: "Masuk | FKDM Jakarta" };
 
 export default function LoginPage() {
   return (

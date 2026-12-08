@@ -16,8 +16,8 @@ export function SiteFooter() {
             </span>
           </div>
           <p className="mt-4 max-w-md text-sm leading-relaxed">
-            Forum Kewaspadaan Dini Masyarakat Provinsi Jakarta — jembatan antara warga dan
-            pemerintah untuk menjaga Jakarta tetap aman, tangguh, dan harmonis.
+            Forum Kewaspadaan Dini Masyarakat Provinsi Jakarta, jembatan antara warga dan pemerintah
+            untuk menjaga Jakarta tetap aman, tangguh, dan harmonis.
           </p>
         </div>
         <nav aria-label="Navigasi bawah">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthLayout } from "@/components/auth-layout";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
-export const metadata: Metadata = { title: "Lupa kata sandi — FKDM Jakarta" };
+export const metadata: Metadata = { title: "Lupa kata sandi | FKDM Jakarta" };
 
 export default function ForgotPasswordPage() {
   return (

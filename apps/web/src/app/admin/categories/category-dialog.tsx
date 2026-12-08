@@ -110,7 +110,7 @@ export function CategoryDialog({
               value={form.parentId ?? ""}
               onChange={(e) => set("parentId", e.target.value || null)}
             >
-              <option value="">— Tanpa induk (jenis utama) —</option>
+              <option value="">Tanpa induk (jenis utama)</option>
               {parents.map((c) => (
                 <option key={c.id} value={c.id}>
                   {`${" ".repeat(c.level - 1)}${c.name} (${c.code})`}

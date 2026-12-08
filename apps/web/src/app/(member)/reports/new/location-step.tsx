@@ -266,7 +266,7 @@ function RegionField({
             : "border-malam/10 bg-malam/[0.03] text-tinta/40"
         }`}
       >
-        {loading ? <Spinner className="size-4" /> : (value ?? "—")}
+        {loading ? <Spinner className="size-4" /> : (value ?? "-")}
       </p>
     </div>
   );

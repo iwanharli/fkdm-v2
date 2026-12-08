@@ -101,7 +101,7 @@ function buildColumns(a: Actions) {
       sortDescFirst: true,
       meta: { align: "end" },
       cell: ({ getValue }) => (
-        <span className="text-tinta/70 tabular-nums">{getValue() || "—"}</span>
+        <span className="text-tinta/70 tabular-nums">{getValue() || "-"}</span>
       ),
     }),
     helper.accessor("reports", {

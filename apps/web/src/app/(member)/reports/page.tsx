@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MyReports } from "./my-reports";
 
-export const metadata: Metadata = { title: "Laporan Saya — FKDM Jakarta" };
+export const metadata: Metadata = { title: "Laporan Saya | FKDM Jakarta" };
 
 // The page renders only after MemberShell has loaded the signed-in account, so Next.js cannot
 // render it while prerendering to check instant navigation; skip that check here.

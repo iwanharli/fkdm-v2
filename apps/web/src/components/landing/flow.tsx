@@ -27,7 +27,7 @@ export function Flow() {
           }
         >
           Setiap laporan masuk lewat satu pintu, lalu diteruskan berjenjang dari kelurahan hingga
-          Provinsi — dipetakan menurut kategorinya agar penanganan lebih cepat dan terarah.
+          Provinsi, dan dipetakan menurut kategorinya agar penanganan lebih cepat dan terarah.
         </SectionHeading>
 
         <div className="relative mt-20">

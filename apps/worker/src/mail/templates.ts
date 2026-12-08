@@ -67,7 +67,7 @@ export function renderEmail(job: EmailJob): Rendered {
     case "reset-password": {
       const { name, url, expiresInMinutes } = job.data;
       return {
-        subject: "Buat kata sandi baru — FKDM Jakarta",
+        subject: "Buat kata sandi baru | FKDM Jakarta",
         html: layout({
           preview: "Tautan untuk membuat kata sandi baru akun FKDM Anda.",
           body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Buat kata sandi baru</h1>
@@ -87,7 +87,8 @@ ${url}
 
 Bukan Anda yang meminta? Abaikan email ini. Kata sandi Anda tidak berubah.
 
-— FKDM DKI Jakarta`,
+Salam,
+FKDM DKI Jakarta`,
       };
     }
     case "password-changed": {
@@ -95,7 +96,7 @@ Bukan Anda yang meminta? Abaikan email ini. Kata sandi Anda tidak berubah.
       const what =
         how === "reset" ? "diatur ulang lewat tautan email" : "diubah dari halaman profil";
       return {
-        subject: "Kata sandi akun Anda telah diubah — FKDM Jakarta",
+        subject: "Kata sandi akun Anda telah diubah | FKDM Jakarta",
         html: layout({
           preview: `Kata sandi akun FKDM Anda ${what} pada ${at}.`,
           body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Kata sandi telah diubah</h1>
@@ -109,7 +110,8 @@ Kata sandi akun FKDM Anda ${what} pada ${at}.
 
 Bukan Anda? Segera atur ulang kata sandi di ${WEB_URL}/forgot-password dan hubungi koordinator wilayah Anda.
 
-— FKDM DKI Jakarta`,
+Salam,
+FKDM DKI Jakarta`,
       };
     }
     case "report-urgent": {
@@ -122,7 +124,7 @@ Bukan Anda? Segera atur ulang kata sandi di ${WEB_URL}/forgot-password dan hubun
         ["Masuk", d.at],
       ];
       return {
-        subject: `[Mendesak] ${d.title} — ${d.code}`,
+        subject: `[Mendesak] ${d.title} (${d.code})`,
         html: layout({
           preview: `Laporan mendesak di ${d.region} menunggu tinjauan.`,
           body: `<p style="margin:0 0 12px"><span style="display:inline-block;background:${RED};color:#ffffff;font-size:12px;font-weight:800;letter-spacing:.4px;padding:4px 10px;border-radius:999px">MENDESAK</span></p>
@@ -141,7 +143,8 @@ ${factsText(list)}
 
 Tinjau: ${d.url}
 
-— FKDM DKI Jakarta`,
+Salam,
+FKDM DKI Jakarta`,
       };
     }
     case "report-reviewed": {
@@ -150,7 +153,7 @@ Tinjau: ${d.url}
       const label = accepted ? "diterima" : "ditolak";
       const color = accepted ? "#1f8a5b" : RED;
       return {
-        subject: `Laporan ${d.code} ${label} — FKDM Jakarta`,
+        subject: `Laporan ${d.code} ${label} | FKDM Jakarta`,
         html: layout({
           preview: `Laporan "${d.title}" telah ${label} petugas.`,
           body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Laporan Anda <span style="color:${color}">${label}</span></h1>
@@ -165,7 +168,8 @@ Laporan "${d.title}" (${d.code}) telah ${label} oleh petugas wilayah.
 ${d.note ? `\nCatatan petugas:\n${d.note}\n` : ""}
 Lihat: ${d.url}
 
-— FKDM DKI Jakarta`,
+Salam,
+FKDM DKI Jakarta`,
       };
     }
   }

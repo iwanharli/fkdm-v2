@@ -127,7 +127,7 @@ function buildColumns(a: Actions) {
           </span>
         ) : (
           <span className="whitespace-nowrap text-tinta/40">
-            {u.role === "member" ? "—" : "Seluruh Jakarta"}
+            {u.role === "member" ? "-" : "Seluruh Jakarta"}
           </span>
         ),
     }),

@@ -70,7 +70,7 @@ test("reviewed email shows the decision and the note", () => {
       url: "https://fkdm.test/reports/LAP-1",
     },
   });
-  expect(mail.subject).toBe("Laporan LAP-1 ditolak — FKDM Jakarta");
+  expect(mail.subject).toBe("Laporan LAP-1 ditolak | FKDM Jakarta");
   expect(mail.html).toContain("Foto &lt;kurang&gt;<br>jelas");
   expect(mail.text).toContain("Catatan petugas:\nFoto <kurang>\njelas");
 });

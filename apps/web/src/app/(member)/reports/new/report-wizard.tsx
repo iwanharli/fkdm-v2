@@ -323,7 +323,7 @@ function Summary({ label, value }: { label: string; value?: string }) {
     <div>
       <dt className="text-xs text-white/50">{label}</dt>
       <dd className={cn("mt-0.5 font-semibold break-words", !value && "text-white/30")}>
-        {value || "—"}
+        {value || "-"}
       </dd>
     </div>
   );

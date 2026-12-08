@@ -418,7 +418,7 @@ try {
   await db.$client.end();
 }
 
-console.log(dryRun ? "DRY RUN — nothing was saved.\n" : "Migration committed.\n");
+console.log(dryRun ? "DRY RUN: nothing was saved.\n" : "Migration committed.\n");
 for (const [key, n] of Object.entries(counts)) console.log(`${key.padEnd(24)} ${n}`);
 if (warnings.length) {
   console.log(`\n${warnings.length} warning(s):`);

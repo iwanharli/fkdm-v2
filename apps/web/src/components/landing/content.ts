@@ -13,7 +13,7 @@ export const HERO_TEXT =
   "Platform resmi Forum Kewaspadaan Dini Masyarakat (FKDM) Provinsi Jakarta. Laporkan potensi ancaman, kerawanan sosial, gangguan ketertiban, atau indikasi dini yang dapat mengganggu keamanan dan ketenteraman masyarakat.";
 
 export const ABOUT_TEXT =
-  "Dalam rangka memperingati 500 Tahun Kota Jakarta, FKDM Jakarta hadir sebagai garda terdepan dalam mendeteksi dini potensi gangguan keamanan, sosial, politik, ekonomi, hingga kebencanaan — menjadi jembatan terpercaya antara warga dan Pemerintah Provinsi Jakarta agar informasi strategis ditindaklanjuti dengan cepat, tepat, dan penuh kerahasiaan.";
+  "Dalam rangka memperingati 500 Tahun Kota Jakarta, FKDM Jakarta hadir sebagai garda terdepan dalam mendeteksi dini potensi gangguan keamanan, sosial, politik, ekonomi, hingga kebencanaan. FKDM menjadi jembatan terpercaya antara warga dan Pemerintah Provinsi Jakarta agar informasi strategis ditindaklanjuti dengan cepat, tepat, dan penuh kerahasiaan.";
 
 export const PILLARS = [
   {

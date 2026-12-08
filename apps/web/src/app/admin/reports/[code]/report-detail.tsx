@@ -168,7 +168,7 @@ export function ReportDetailView() {
         </div>
         <dl className="grid grid-cols-2 border-t border-malam/[0.07] bg-krem/30 lg:grid-cols-4">
           <Fact icon={MapPin} label="Wilayah">
-            {r.regionPath.at(-1) ? shortRegion(r.regionPath.at(-1)?.name ?? "") : "—"}
+            {r.regionPath.at(-1) ? shortRegion(r.regionPath.at(-1)?.name ?? "") : "-"}
             {r.regionPath.length > 1 && (
               <span className="block truncate text-xs font-normal text-tinta/55">
                 {shortRegion(r.regionPath[0]?.name ?? "")}
@@ -295,7 +295,7 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
     },
     {
       label: decided ? STATUS_LABEL[r.status] : "Keputusan",
-      detail: decidedAt ? shortDate(decidedAt) : "—",
+      detail: decidedAt ? shortDate(decidedAt) : "-",
       state: final,
     },
   ] as const;

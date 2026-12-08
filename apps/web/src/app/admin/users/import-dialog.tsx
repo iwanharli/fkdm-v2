@@ -312,8 +312,8 @@ function CheckSummary({
                     <tr key={r.row} className="align-top">
                       <td className="px-4 py-2.5 font-mono text-xs text-tinta/60">{r.row}</td>
                       <td className="px-4 py-2.5">
-                        <p className="font-semibold text-malam">{src?.name || "—"}</p>
-                        <p className="text-xs text-tinta/50">{src?.email || "—"}</p>
+                        <p className="font-semibold text-malam">{src?.name || "-"}</p>
+                        <p className="text-xs text-tinta/50">{src?.email || "-"}</p>
                       </td>
                       <td className="px-4 py-2.5">
                         <ul className="space-y-0.5 text-xs text-ondel-2">

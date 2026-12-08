@@ -25,8 +25,8 @@ export function CallToAction() {
             Melihat gejala yang janggal di lingkungan Anda?
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-white/85">
-            Satu laporan dini bisa mencegah masalah besar. Laporkan sekarang — FKDM meneruskannya ke
-            pihak yang berwenang.
+            Satu laporan dini bisa mencegah masalah besar. Laporkan sekarang, FKDM akan
+            meneruskannya ke pihak yang berwenang.
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link

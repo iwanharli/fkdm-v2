@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthLayout } from "@/components/auth-layout";
 import { ResetPasswordForm } from "./reset-password-form";
 
-export const metadata: Metadata = { title: "Buat kata sandi baru — FKDM Jakarta" };
+export const metadata: Metadata = { title: "Buat kata sandi baru | FKDM Jakarta" };
 
 export default function ResetPasswordPage() {
   return (

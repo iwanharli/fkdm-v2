@@ -14,7 +14,7 @@ const serif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "FKDM Jakarta — Portal Laporan Kewaspadaan Dini",
+  title: "FKDM Jakarta | Portal Laporan Kewaspadaan Dini",
   description:
     "Platform resmi Forum Kewaspadaan Dini Masyarakat (FKDM) Provinsi Jakarta. Laporkan potensi ancaman, kerawanan sosial, dan gangguan ketertiban.",
 };
