@@ -10,6 +10,7 @@ import {
   IdCard,
   type LucideIcon,
   MapPinned,
+  Megaphone,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -23,7 +24,7 @@ import { MemberHomeSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
-import { ago, nf, shortRegion } from "@/lib/format";
+import { ago, dateTime, nf, shortRegion } from "@/lib/format";
 import { patchStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
@@ -99,6 +100,30 @@ export function MemberHome() {
           </Link>
         )}
       </div>
+
+      {/* Warnings from the officers for this area, while they are in force. */}
+      {d.alerts.map((a) => (
+        <div
+          key={a.id}
+          role="alert"
+          className="flex gap-4 rounded-2xl bg-emas/15 px-5 py-4 ring-1 ring-emas/40"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emas text-[#0b1736]">
+            <Megaphone className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-extrabold text-malam">{a.title}</p>
+            <p className="mt-0.5 text-sm leading-relaxed whitespace-pre-line text-tinta/80">
+              {a.body}
+            </p>
+            <p className="mt-1.5 text-xs text-tinta/60">
+              Peringatan petugas FKDM ·{" "}
+              {a.regionName ? shortRegion(a.regionName) : "Seluruh Jakarta"} · berlaku sampai{" "}
+              {dateTime(a.endsAt)}
+            </p>
+          </div>
+        </div>
+      ))}
 
       {/* Own figures. */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

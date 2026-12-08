@@ -3,6 +3,7 @@ import { contract, isCoordinator, isStaff, seesSensitive, type UserRole } from "
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
+import { createAlert, endAlert, listAlerts } from "./area-alerts.ts";
 import type { Session } from "./auth.ts";
 import { biodataMissing, getBiodata, saveBiodata } from "./biodata.ts";
 import {
@@ -324,6 +325,27 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    alerts: {
+      list: os.admin.alerts.list
+        .use(authed)
+        .use(staff)
+        .handler(({ context }) => listAlerts(context.scopeCode)),
+      create: os.admin.alerts.create
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) => {
+          // Viewers (pemantau) read; admins and superadmins warn.
+          if (context.session.user.role === "viewer") throw new ORPCError("FORBIDDEN");
+          return createAlert({ id: context.session.user.id, scope: context.scopeCode }, input);
+        }),
+      end: os.admin.alerts.end
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) => {
+          if (context.session.user.role === "viewer") throw new ORPCError("FORBIDDEN");
+          return endAlert({ id: context.session.user.id, scope: context.scopeCode }, input.id);
+        }),
+    },
     releases: {
       list: os.admin.releases.list
         .use(authed)

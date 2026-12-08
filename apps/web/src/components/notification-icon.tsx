@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleX,
   FilePlus2,
+  Megaphone,
   MessageSquare,
   Send,
   UserRoundCheck,
@@ -14,6 +15,8 @@ import { cn } from "@/lib/utils";
 /** Icon and colour per notification kind (types are written in apps/api/src/report-notify.ts). */
 function look(n: Notification) {
   switch (n.type) {
+    case "area_alert":
+      return { Icon: Megaphone, tone: "bg-emas text-malam" };
     case "report_urgent":
       return { Icon: Zap, tone: "bg-ondel text-white" };
     case "report_new":

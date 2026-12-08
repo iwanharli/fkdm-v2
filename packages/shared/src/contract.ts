@@ -79,6 +79,16 @@ export const memberDashboard = z.object({
   monthly: z.array(z.object({ month: z.string(), count: z.number() })),
   /** Share of decided reports that were accepted, 0-100; null before any decision. */
   acceptedRate: z.number().nullable(),
+  /** Warnings from officers for the reporter's area that are still in force. */
+  alerts: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      body: z.string(),
+      regionName: z.string().nullable(),
+      endsAt: z.date(),
+    }),
+  ),
   /** What officers did with the reporter's accepted reports, newest first (their notes). */
   followUps: z.array(
     z.object({ code: z.string(), title: z.string(), note: z.string(), at: z.date() }),
@@ -669,6 +679,40 @@ export type ReportListItem = z.infer<typeof reportListItem>;
 export type ReportDetail = z.infer<typeof reportDetail>;
 export type Dashboard = z.infer<typeof dashboard>;
 
+/** A warning officers sent to the pelapor of a region. */
+export const areaAlert = z.object({
+  id: z.uuid(),
+  /** Null: all of Jakarta. */
+  regionCode: z.string().nullable(),
+  regionName: z.string().nullable(),
+  title: z.string(),
+  body: z.string(),
+  createdAt: z.date(),
+  endsAt: z.date(),
+  createdBy: z.string(),
+  active: z.boolean(),
+  /** Pelapor it was sent to. */
+  recipients: z.number(),
+});
+export type AreaAlert = z.infer<typeof areaAlert>;
+
+export const areaAlertInput = z.object({
+  /** Null: all of Jakarta (only for officers without a region). */
+  regionCode: z.string().nullable(),
+  title: z
+    .string()
+    .trim()
+    .min(5, "Judul minimal 5 karakter")
+    .max(120, "Judul maksimal 120 karakter"),
+  body: z
+    .string()
+    .trim()
+    .min(10, "Isi imbauan minimal 10 karakter")
+    .max(1000, "Isi maksimal 1000 karakter"),
+  /** How long it stays on the pelapor's home page. */
+  hours: z.number().int().min(1).max(72),
+});
+
 export const contract = {
   ping: oc
     .input(z.object({ name: z.string().optional() }))
@@ -805,6 +849,12 @@ export const contract = {
     dashboard: oc.input(dashboardInput).output(dashboard),
     analysis: oc.input(analysisInput).output(analysis),
     /** Release notes: staff read published versions; superadmins also drafts and edit them. */
+    /** Admins and superadmins: warnings to the pelapor of their region. */
+    alerts: {
+      list: oc.output(z.array(areaAlert)),
+      create: oc.input(areaAlertInput).output(z.object({ id: z.uuid(), recipients: z.number() })),
+      end: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
+    },
     releases: {
       list: oc.output(z.array(release)),
       save: oc.input(releaseInput).output(z.object({ id: z.uuid() })),

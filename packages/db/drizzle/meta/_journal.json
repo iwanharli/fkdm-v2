@@ -64,6 +64,13 @@
       "when": 1796764056282,
       "tag": "0008_report_sensitive",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796764585779,
+      "tag": "0009_area_alerts",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@
 import { schema } from "@fkdm/db";
 import type { MemberDashboard } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
+import { activeAlertsFor } from "./area-alerts.ts";
 import { rows } from "./sql.ts";
 
 export async function memberDashboard(
@@ -81,6 +82,7 @@ export async function memberDashboard(
     recent: recent.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })),
     monthly,
     acceptedRate: decided ? Math.round(((counts?.accepted ?? 0) / decided) * 100) : null,
+    alerts: await activeAlertsFor(regionCode),
     followUps: followUps.slice(0, 3).map((f) => ({ ...f, at: new Date(f.at) })),
     area: {
       name: areaName?.name ?? (area ? null : "DKI Jakarta"),
