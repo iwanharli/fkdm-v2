@@ -174,7 +174,7 @@ export function MyReports() {
 
       {/* One toolbar: status, urgent, search, order. */}
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-malam/[0.07]">
-        <fieldset className="flex shrink-0 gap-0.5 overflow-x-auto rounded-xl bg-krem/70 p-1 [scrollbar-width:none]">
+        <fieldset className="flex max-w-full min-w-0 gap-0.5 overflow-x-auto rounded-xl bg-krem/70 p-1 [scrollbar-width:none]">
           <legend className="sr-only">Status</legend>
           {STATUS_FILTERS.map((t) => {
             const selected = status === t.value;

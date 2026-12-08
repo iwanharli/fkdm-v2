@@ -122,7 +122,7 @@ export function ReportsView() {
 
       {/* One filter bar: status (segmented), urgency toggle, search and category. */}
       <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-2xl bg-white p-3 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
-        <fieldset className="flex shrink-0 gap-1 rounded-xl bg-krem/70 p-1">
+        <fieldset className="flex max-w-full min-w-0 gap-1 overflow-x-auto rounded-xl bg-krem/70 p-1 [scrollbar-width:none]">
           <legend className="sr-only">Status</legend>
           {STATUS_FILTERS.map((t) => {
             const selected = get("status") === t.value;

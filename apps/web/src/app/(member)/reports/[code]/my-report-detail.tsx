@@ -363,7 +363,7 @@ function Steps({ report }: { report: ReportDetail }) {
             <span className="sm:hidden">{s.short}</span>
             <span className="hidden sm:inline">{s.label}</span>
           </p>
-          <p className="truncate text-xs text-tinta/60">
+          <p className="text-xs text-tinta/60 sm:truncate">
             {s.at ? dateTime(s.at) : s.current ? "Menunggu petugas" : "-"}
           </p>
         </li>

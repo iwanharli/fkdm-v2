@@ -80,14 +80,15 @@ export function PagerBar({
           per halaman
         </label>
       </div>
-      <nav className="flex items-center gap-2" aria-label="Halaman">
+      <nav className="flex flex-wrap items-center gap-2" aria-label="Halaman">
         <button
           type="button"
           className={step}
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
-          <ChevronLeft className="size-4" aria-hidden="true" /> Sebelumnya
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          <span className="max-sm:sr-only">Sebelumnya</span>
         </button>
         {pageItems(page, pages).map((item, i) =>
           item === "gap" ? (
@@ -119,7 +120,8 @@ export function PagerBar({
           disabled={page >= pages}
           onClick={() => onPageChange(page + 1)}
         >
-          Selanjutnya <ChevronRight className="size-4" aria-hidden="true" />
+          <span className="max-sm:sr-only">Selanjutnya</span>
+          <ChevronRight className="size-4" aria-hidden="true" />
         </button>
       </nav>
     </div>

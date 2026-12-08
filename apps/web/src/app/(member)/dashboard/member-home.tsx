@@ -190,7 +190,7 @@ export function MemberHome() {
                       href={`/reports/${r.code}`}
                       className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2.5 transition hover:bg-krem/60"
                     >
-                      <span className="min-w-0 flex-1">
+                      <span className="min-w-0 flex-1 max-sm:basis-full">
                         <span className="block truncate font-bold text-malam group-hover:text-ondel">
                           {r.title}
                         </span>

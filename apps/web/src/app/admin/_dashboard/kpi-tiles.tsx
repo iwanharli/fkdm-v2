@@ -122,7 +122,7 @@ function Change({
             {Icon && <Icon className="size-3.5" aria-hidden="true" />}
             {value}
           </span>
-          vs periode sebelumnya
+          <span className="max-sm:hidden">vs periode sebelumnya</span>
         </>
       )}
     </motion.p>

@@ -37,7 +37,7 @@ export function PageHeader({
         />
       </div>
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-2xl leading-tight font-extrabold tracking-tight text-malam sm:text-[1.75rem]">
+        <h1 className="text-2xl leading-tight sm:truncate font-extrabold tracking-tight text-malam sm:text-[1.75rem]">
           {title}
         </h1>
         {subtitle && <p className="truncate text-sm text-malam/70">{subtitle}</p>}
