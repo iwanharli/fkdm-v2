@@ -818,6 +818,21 @@ export const contract = {
     markRead: oc
       .input(z.object({ ids: z.array(z.uuid()).max(100).optional() }))
       .output(z.object({ updated: z.number() })),
+    /** Browser push: the server's public key (null when push is not set up). */
+    pushKey: oc.output(z.object({ publicKey: z.string().nullable() })),
+    /** This browser receives the user's notifications as push messages. */
+    subscribe: oc
+      .input(
+        z.object({
+          endpoint: z.url().max(1000),
+          keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
+          userAgent: z.string().max(300).optional(),
+        }),
+      )
+      .output(z.object({ ok: z.literal(true) })),
+    unsubscribe: oc
+      .input(z.object({ endpoint: z.url().max(1000) }))
+      .output(z.object({ ok: z.literal(true) })),
   },
 
   admin: {

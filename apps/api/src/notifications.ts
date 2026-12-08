@@ -51,3 +51,40 @@ export async function markRead(userId: string, ids?: string[]) {
     .returning({ id: schema.notifications.id });
   return { updated: updated.length };
 }
+
+/** The public VAPID key browsers subscribe with; null when push is not configured. */
+export const pushKey = () => ({ publicKey: process.env.VAPID_PUBLIC_KEY || null });
+
+/** Saves (or moves to this user) a browser's push subscription. */
+export async function subscribePush(
+  userId: string,
+  input: { endpoint: string; keys: { p256dh: string; auth: string }; userAgent?: string },
+) {
+  await db
+    .insert(schema.webPushSubscriptions)
+    .values({
+      userId,
+      endpoint: input.endpoint,
+      p256dh: input.keys.p256dh,
+      auth: input.keys.auth,
+      userAgent: input.userAgent ?? null,
+    })
+    // Same browser, another account (shared phone): the subscription follows the new sign-in.
+    .onConflictDoUpdate({
+      target: schema.webPushSubscriptions.endpoint,
+      set: { userId, p256dh: input.keys.p256dh, auth: input.keys.auth },
+    });
+  return { ok: true as const };
+}
+
+export async function unsubscribePush(userId: string, endpoint: string) {
+  await db
+    .delete(schema.webPushSubscriptions)
+    .where(
+      and(
+        eq(schema.webPushSubscriptions.userId, userId),
+        eq(schema.webPushSubscriptions.endpoint, endpoint),
+      ),
+    );
+  return { ok: true as const };
+}

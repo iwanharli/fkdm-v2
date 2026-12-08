@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { NotificationIcon } from "@/components/notification-icon";
+import { PushToggle } from "@/components/push-toggle";
 import { NotificationsSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
 import { PagerBar } from "@/components/ui/pagination";
@@ -85,6 +86,7 @@ export function NotificationsView() {
           )
         }
       />
+      <PushToggle className="mb-5" />
 
       {!data ? (
         list.isError ? (

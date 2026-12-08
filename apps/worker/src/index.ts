@@ -3,6 +3,7 @@ import { Queue, Worker } from "bullmq";
 import IORedis from "ioredis";
 import { lastWeekStart, summarizeWeeks } from "./ai/weekly.ts";
 import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
+import { pushReady, sendPendingPush } from "./push/send.ts";
 
 // Background jobs from the API (apps/api/src/queue.ts). Later: push, AI summaries, exports.
 const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379", {
@@ -41,9 +42,28 @@ worker.on("failed", (job, err) => {
     emailFailedForGood(job.data, err.message).catch((e) => console.error("recording failure", e));
 });
 
+// Browser push every 15 s. A plain timer (one worker process): no queue entries every 15 s.
+let pushing = false;
+const pushTimer = pushReady
+  ? setInterval(async () => {
+      if (pushing) return;
+      pushing = true;
+      try {
+        const sent = await sendPendingPush();
+        if (sent) console.log(`push: ${sent} sent`);
+      } catch (error) {
+        console.error("push round failed", (error as Error).message);
+      } finally {
+        pushing = false;
+      }
+    }, 15_000)
+  : null;
+if (!pushReady) console.log("push: VAPID keys not set, browser push is off");
+
 // Finish the jobs in hand before exiting on deploy/restart.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => {
+    if (pushTimer) clearInterval(pushTimer);
     await worker.close();
     process.exit(0);
   });

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellOff, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { NotificationIcon } from "@/components/notification-icon";
+import { PushToggle } from "@/components/push-toggle";
 import { NotificationsSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
@@ -53,6 +54,8 @@ export function NotificationsView() {
           </button>
         )}
       </div>
+
+      <PushToggle className="mb-5" />
 
       {!data ? (
         list.isError ? (

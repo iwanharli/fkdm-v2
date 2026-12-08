@@ -18,9 +18,12 @@ export const notifications = pgTable(
     url: text(),
     data: jsonb(),
     readAt: timestamp({ withTimezone: true }),
+    // Sent as a browser push (or skipped): the worker picks up rows where this is null.
+    pushedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
+    index("notifications_push_pending_idx").on(t.createdAt).where(sql`${t.pushedAt} IS NULL`),
     index("notifications_unread_idx")
       .on(t.userId, t.createdAt.desc())
       .where(sql`${t.readAt} IS NULL`),
@@ -80,4 +83,21 @@ export const areaAlerts = pgTable(
     endsAt: timestamp({ withTimezone: true }).notNull(),
   },
   (t) => [index().on(t.endsAt)],
+);
+
+/** A browser that agreed to receive push notifications (Web Push; mobile apps use push_tokens). */
+export const webPushSubscriptions = pgTable(
+  "web_push_subscriptions",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text().notNull().unique(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    userAgent: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.userId)],
 );

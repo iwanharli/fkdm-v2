@@ -37,7 +37,14 @@ import { getMapPoints, getRegionShapes } from "./map.ts";
 import { chatStatus } from "./matrix/status.ts";
 import { memberDashboard } from "./member-dashboard.ts";
 import { getMember, listMembers } from "./members.ts";
-import { listNotifications, markRead, unreadCount } from "./notifications.ts";
+import {
+  listNotifications,
+  markRead,
+  pushKey,
+  subscribePush,
+  unreadCount,
+  unsubscribePush,
+} from "./notifications.ts";
 import { getProfile, updateProfile } from "./profile.ts";
 import {
   addComment,
@@ -255,6 +262,13 @@ export const router = os.router({
     markRead: os.notifications.markRead
       .use(authed)
       .handler(({ input, context }) => markRead(context.session.user.id, input.ids)),
+    pushKey: os.notifications.pushKey.use(authed).handler(() => pushKey()),
+    subscribe: os.notifications.subscribe
+      .use(authed)
+      .handler(({ input, context }) => subscribePush(context.session.user.id, input)),
+    unsubscribe: os.notifications.unsubscribe
+      .use(authed)
+      .handler(({ input, context }) => unsubscribePush(context.session.user.id, input.endpoint)),
   },
 
   admin: {
