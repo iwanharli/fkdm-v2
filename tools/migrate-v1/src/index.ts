@@ -130,14 +130,17 @@ try {
         phone: normalizePhone(u.phone),
         image: blankToNull(u.picture),
         role: role ?? "member",
-        // Test accounts and merged duplicates are kept for the audit trail but cannot sign in.
+        // Test accounts, merged duplicates and all v1 staff accounts (superadmin, admin, viewer;
+        // replaced by new province accounts, Dec 2026) are kept for the audit trail but cannot
+        // sign in. Their names stay on the reports they reviewed.
         status:
-          u.is_active && !isRetiredAccount(u.user_code)
+          u.is_active && !isRetiredAccount(u.user_code) && (role ?? "member") === "member"
             ? ("active" as const)
             : ("suspended" as const),
-        deletedAt: isRetiredAccount(u.user_code)
-          ? (u.updated_at ?? u.created_at ?? new Date())
-          : null,
+        deletedAt:
+          isRetiredAccount(u.user_code) || (role ?? "member") !== "member"
+            ? (u.updated_at ?? u.created_at ?? new Date())
+            : null,
         regionCode: blankToNull(u.region_code),
         lastActiveAt: u.last_active_at,
         createdAt: u.created_at ?? undefined,
