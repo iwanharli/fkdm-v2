@@ -1,0 +1,2 @@
+# FKDM v2 daily backup (server time is WIB). Install: cp to /etc/cron.d/fkdm-v2-backup
+30 2 * * * root /var/www/_otherproject/fkdm-v2/deploy/backup.sh >> /var/log/fkdm-v2-backup.log 2>&1
