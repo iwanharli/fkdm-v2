@@ -7,6 +7,13 @@
 # Attachments are snapshotted with rsync --link-dest: unchanged files are hard links to the
 # previous snapshot, so each day only costs the new files. Keeps 14 daily database dumps and
 # 7 attachment snapshots. Backups live on the same server: also copy them off-site.
+#
+# Restore (stop the app first: pm2 stop fkdm-v2-api-4610 fkdm-v2-worker fkdm-v2-web-4611):
+#   database   sudo -u postgres dropdb <db> && sudo -u postgres createdb -O fkdm_v2 <db>
+#              sudo -u postgres pg_restore -d <db> --no-owner < /var/backups/fkdm-v2/db/<file>.dump
+#              (the dump is readable by root only, so feed it on stdin as above)
+#   files      rsync -a --delete /var/backups/fkdm-v2/files/<stamp>/ <STORAGE_DIR>/
+#   .env       cp /var/backups/fkdm-v2/env/env-<stamp> <app>/.env
 set -euo pipefail
 
 APP="${FKDM_DIR:-/var/www/_otherproject/fkdm-v2}"
