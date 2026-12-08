@@ -76,15 +76,7 @@ export async function notifyReportCreated(
   },
 ): Promise<Outbox> {
   const urgent = report.urgency === "high";
-  await tx.insert(schema.notifications).values({
-    userId: report.reporterId,
-    type: "report_submitted",
-    title: `Laporan ${report.code} terkirim`,
-    body: "Terima kasih. Petugas wilayah akan meninjau laporan Anda.",
-    url: `/reports/${report.code}`,
-    data: { code: report.code },
-  });
-
+  // No notice for the reporter: the success screen already confirms the report.
   const staff = await staffFor(tx, report.regionCode, report.reporterId);
   if (!staff.length && !urgent) return [];
   const created = staff.length
