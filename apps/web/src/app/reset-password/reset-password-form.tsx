@@ -133,6 +133,7 @@ export function ResetPasswordForm() {
         <Field label="Kata sandi baru" htmlFor="password">
           <PasswordInput
             id="password"
+            placeholder="Masukkan kata sandi baru"
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -143,6 +144,7 @@ export function ResetPasswordForm() {
         <Field label="Ulangi kata sandi baru" htmlFor="confirm">
           <PasswordInput
             id="confirm"
+            placeholder="Ulangi kata sandi baru"
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}

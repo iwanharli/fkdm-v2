@@ -404,7 +404,7 @@ export function UsersView() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari nama, email, ID Anggota, atau nomor HP"
+            placeholder="Cari berdasarkan nama, email, ID Anggota, atau nomor HP"
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>

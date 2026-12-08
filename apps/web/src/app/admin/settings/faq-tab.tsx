@@ -114,14 +114,14 @@ export function FaqTab() {
                   aria-label={`Pertanyaan ${i + 1}`}
                   value={it.question}
                   onChange={(e) => update(i, { question: e.target.value })}
-                  placeholder="Pertanyaan"
+                  placeholder="Tuliskan pertanyaan"
                   className={cn(inputClass, "font-bold")}
                 />
                 <textarea
                   aria-label={`Jawaban ${i + 1}`}
                   value={it.answer}
                   onChange={(e) => update(i, { answer: e.target.value })}
-                  placeholder="Jawaban"
+                  placeholder="Tuliskan jawaban yang jelas dan lengkap"
                   rows={3}
                   className={cn(inputClass, "resize-y text-sm")}
                 />

@@ -125,6 +125,7 @@ export function CategoryDialog({
           >
             <Input
               id="c-code"
+              placeholder="Contoh: IA-SOS-05"
               value={form.code}
               onChange={(e) => set("code", e.target.value.toUpperCase())}
               className="font-mono uppercase"
@@ -133,7 +134,12 @@ export function CategoryDialog({
           </Field>
         </div>
         <Field label="Nama" htmlFor="c-name">
-          <Input id="c-name" value={form.name} onChange={(e) => set("name", e.target.value)} />
+          <Input
+            id="c-name"
+            placeholder="Masukkan nama kategori"
+            value={form.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </Field>
         <Field label="Deskripsi" htmlFor="c-desc" optional>
           <Textarea
@@ -141,7 +147,7 @@ export function CategoryDialog({
             rows={3}
             value={form.description}
             onChange={(e) => set("description", e.target.value)}
-            placeholder="Contoh kejadian yang termasuk kategori ini"
+            placeholder="Uraikan jenis kejadian yang termasuk kategori ini"
           />
         </Field>
 
@@ -168,7 +174,7 @@ export function CategoryDialog({
                 aria-label="Kode warna"
                 value={form.color}
                 onChange={(e) => set("color", e.target.value)}
-                placeholder="#RRGGBB"
+                placeholder="Contoh: #1E88E5"
                 className="w-28 font-mono text-sm"
               />
               {form.color && (

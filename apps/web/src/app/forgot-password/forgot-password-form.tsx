@@ -87,7 +87,7 @@ export function ForgotPasswordForm() {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="USR-… atau nama@contoh.go.id"
+              placeholder="Masukkan ID Anggota atau email"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               aria-invalid={!!error || undefined}

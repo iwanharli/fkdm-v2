@@ -530,8 +530,8 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
                 maxLength={1000}
                 placeholder={
                   decision === "rejected"
-                    ? "Mis. bukan kewenangan FKDM"
-                    : "Mis. diteruskan ke Polsek Setiabudi"
+                    ? "Contoh: Laporan di luar kewenangan FKDM"
+                    : "Contoh: Laporan telah diteruskan ke Polsek Setiabudi"
                 }
                 className="min-h-24"
               />

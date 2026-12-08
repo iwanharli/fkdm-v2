@@ -37,6 +37,7 @@ export function EventStep() {
       >
         <Input
           id="title"
+          placeholder="Contoh: Tawuran pelajar di Jl. Galunggung"
           maxLength={150}
           aria-invalid={!!errors.title || undefined}
           {...register("title")}
@@ -56,6 +57,7 @@ export function EventStep() {
       >
         <Textarea
           id="description"
+          placeholder="Uraikan apa yang terjadi, siapa yang terlibat, dan kondisi terkini"
           rows={6}
           maxLength={5000}
           aria-invalid={!!errors.description || undefined}

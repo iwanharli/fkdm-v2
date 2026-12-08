@@ -91,7 +91,7 @@ export function NotificationsTab() {
               type="email"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="nama@instansi.go.id"
+              placeholder="Contoh: nama@jakarta.go.id"
               className={cn(inputClass, invalid && "ring-ondel/50")}
             />
           </label>

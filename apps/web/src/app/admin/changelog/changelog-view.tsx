@@ -231,7 +231,7 @@ function ReleaseEditor({
           <input
             value={form.version}
             onChange={(e) => setForm({ ...form, version: e.target.value })}
-            placeholder="3.0.0"
+            placeholder="Contoh: 3.0.0"
             className={cn(inputClass, "mt-1.5 font-mono")}
           />
         </label>
@@ -240,7 +240,7 @@ function ReleaseEditor({
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            placeholder="mis. Panel petugas baru"
+            placeholder="Contoh: Peluncuran panel petugas baru"
             className={cn(inputClass, "mt-1.5")}
           />
         </label>
@@ -260,6 +260,7 @@ function ReleaseEditor({
           value={form.headline}
           onChange={(e) => setForm({ ...form, headline: e.target.value })}
           rows={2}
+          placeholder="Ringkas perubahan utama dalam satu atau dua kalimat"
           className={cn(inputClass, "mt-1.5 resize-y")}
         />
       </label>
@@ -274,14 +275,14 @@ function ReleaseEditor({
                   aria-label={`Poin ${i + 1}`}
                   value={it.text}
                   onChange={(e) => setItem(i, { text: e.target.value })}
-                  placeholder="Apa yang berubah"
+                  placeholder="Uraikan perubahan"
                   className={cn(inputClass, "font-semibold")}
                 />
                 <input
                   aria-label={`Keterangan poin ${i + 1}`}
                   value={it.subtext}
                   onChange={(e) => setItem(i, { subtext: e.target.value })}
-                  placeholder="Keterangan (opsional)"
+                  placeholder="Keterangan tambahan (opsional)"
                   className={cn(inputClass, "text-sm")}
                 />
               </div>

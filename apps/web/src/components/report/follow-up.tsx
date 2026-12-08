@@ -195,7 +195,7 @@ function PickDialog({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari nama atau ID Anggota"
+          placeholder="Cari berdasarkan nama atau ID Anggota"
           className={cn(inputClass, "py-2.5 pl-10 text-sm")}
         />
       </label>
@@ -293,7 +293,7 @@ export function CommentForm({ code }: { code: string }) {
         onChange={(e) => setBody(e.target.value)}
         maxLength={2000}
         rows={3}
-        placeholder="Tulis perkembangan atau pertanyaan tentang laporan ini…"
+        placeholder="Tuliskan perkembangan atau pertanyaan terkait laporan ini"
         className={cn(inputClass, "mt-2 resize-y text-sm")}
       />
       <div className="mt-2 flex items-center gap-3">

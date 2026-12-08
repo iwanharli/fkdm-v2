@@ -187,7 +187,7 @@ export function ReportsView() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari judul, isi, atau kode laporan"
+            placeholder="Cari berdasarkan judul, uraian, atau kode laporan"
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>

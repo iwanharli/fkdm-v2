@@ -295,7 +295,7 @@ export function CategoriesView() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari nama atau kode kategori"
+            placeholder="Cari berdasarkan nama atau kode kategori"
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>

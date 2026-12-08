@@ -109,7 +109,7 @@ export function LoginForm() {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="USR-… atau nama@contoh.go.id"
+              placeholder="Masukkan ID Anggota atau email"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               aria-invalid={!!error || undefined}
@@ -130,7 +130,7 @@ export function LoginForm() {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="••••••••"
+              placeholder="Masukkan kata sandi"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={!!error || undefined}
@@ -227,7 +227,7 @@ function SecondStep({ onBack, onDone }: { onBack: () => void; onDone: () => Prom
               autoCapitalize="none"
               spellCheck={false}
               maxLength={kind === "totp" ? 7 : 40}
-              placeholder={kind === "totp" ? "123456" : "xxxxx-xxxxx"}
+              placeholder={kind === "totp" ? "Masukkan 6 digit kode" : "Masukkan kode cadangan"}
               aria-invalid={!!error || undefined}
               className="pl-12 font-mono text-lg tracking-[0.3em]"
               autoFocus

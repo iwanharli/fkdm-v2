@@ -87,6 +87,7 @@ export function ProfileForm({ tone = "plain" }: { tone?: "plain" | "navy" }) {
               <Field label="Nama lengkap" htmlFor="pf-name">
                 <Input
                   id="pf-name"
+                  placeholder="Masukkan nama lengkap sesuai KTP"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   maxLength={120}
@@ -99,7 +100,7 @@ export function ProfileForm({ tone = "plain" }: { tone?: "plain" | "navy" }) {
                   inputMode="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="08…"
+                  placeholder="Contoh: 0812 3456 7890"
                 />
               </Field>
             </div>

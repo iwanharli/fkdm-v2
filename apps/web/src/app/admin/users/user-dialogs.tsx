@@ -132,6 +132,7 @@ export function UserFormDialog({
           <Field label="Nama lengkap" htmlFor="u-name">
             <Input
               id="u-name"
+              placeholder="Masukkan nama lengkap sesuai KTP"
               value={form.name}
               onChange={(e) => set("name", e.target.value)}
               autoFocus
@@ -140,6 +141,7 @@ export function UserFormDialog({
           <Field label="Email" htmlFor="u-email">
             <Input
               id="u-email"
+              placeholder="Contoh: nama@jakarta.go.id"
               type="email"
               value={form.email}
               onChange={(e) => set("email", e.target.value)}
@@ -151,7 +153,7 @@ export function UserFormDialog({
               type="tel"
               value={form.phone}
               onChange={(e) => set("phone", e.target.value)}
-              placeholder="08…"
+              placeholder="Contoh: 0812 3456 7890"
             />
           </Field>
           <Field

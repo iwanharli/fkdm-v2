@@ -178,6 +178,7 @@ export function TwoFactorCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
           <Field label="Kata sandi" htmlFor="tfa-password" error={error}>
             <PasswordInput
               id="tfa-password"
+              placeholder="Masukkan kata sandi Anda"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -229,7 +230,7 @@ export function TwoFactorCard({ tone = "plain" }: { tone?: "plain" | "navy" }) {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={7}
-              placeholder="123456"
+              placeholder="Masukkan 6 digit kode"
               className="max-w-48 font-mono text-lg tracking-[0.3em]"
             />
           </Field>

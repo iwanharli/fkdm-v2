@@ -128,7 +128,7 @@ export function MembersView() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari nama atau ID Anggota"
+            placeholder="Cari berdasarkan nama atau ID Anggota"
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>

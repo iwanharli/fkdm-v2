@@ -238,7 +238,7 @@ export function LocationStep() {
       >
         <Input
           id="locationText"
-          placeholder="Mis. Jl. Galunggung, depan halte"
+          placeholder="Contoh: Jl. Galunggung No. 12, depan halte TransJakarta"
           aria-invalid={!!formState.errors.locationText || undefined}
           {...register("locationText")}
         />

@@ -146,7 +146,13 @@ export function AttachmentsStep({
         hint="Menurut Anda, apa yang sebaiknya dilakukan?"
         error={formState.errors.suggestedAction?.message}
       >
-        <Textarea id="suggestedAction" rows={3} maxLength={1000} {...register("suggestedAction")} />
+        <Textarea
+          id="suggestedAction"
+          placeholder="Tuliskan usulan penanganan menurut Anda"
+          rows={3}
+          maxLength={1000}
+          {...register("suggestedAction")}
+        />
       </Field>
       <Field
         label="Pihak terkait"
@@ -157,6 +163,7 @@ export function AttachmentsStep({
       >
         <Textarea
           id="stakeholder"
+          placeholder="Contoh: Polsek, Satpol PP, atau kelurahan"
           rows={2}
           maxLength={200}
           className="min-h-0"

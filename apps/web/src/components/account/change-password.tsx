@@ -52,6 +52,7 @@ export function ChangePasswordCard({ tone = "plain" }: { tone?: "plain" | "navy"
         <Field label="Kata sandi saat ini" htmlFor="pw-current">
           <PasswordInput
             id="pw-current"
+            placeholder="Masukkan kata sandi saat ini"
             autoComplete="current-password"
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
@@ -61,6 +62,7 @@ export function ChangePasswordCard({ tone = "plain" }: { tone?: "plain" | "navy"
           <Field label="Kata sandi baru" htmlFor="pw-new">
             <PasswordInput
               id="pw-new"
+              placeholder="Masukkan kata sandi baru"
               autoComplete="new-password"
               value={next}
               onChange={(e) => setNext(e.target.value)}
@@ -70,6 +72,7 @@ export function ChangePasswordCard({ tone = "plain" }: { tone?: "plain" | "navy"
           <Field label="Ulangi kata sandi baru" htmlFor="pw-confirm">
             <PasswordInput
               id="pw-confirm"
+              placeholder="Ulangi kata sandi baru"
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

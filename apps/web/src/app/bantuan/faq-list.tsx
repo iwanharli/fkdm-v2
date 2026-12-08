@@ -25,7 +25,7 @@ export function FaqList({ items }: { items: FaqItem[] }) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari pertanyaan, mis. lokasi atau kata sandi"
+          placeholder="Cari pertanyaan atau kata kunci"
           className={cn(inputClass, "rounded-2xl bg-white py-3 pl-11")}
         />
       </label>

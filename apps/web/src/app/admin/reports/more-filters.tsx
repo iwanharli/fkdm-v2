@@ -98,7 +98,7 @@ function ReporterPicker({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nama atau ID Anggota"
+          placeholder="Masukkan nama atau ID Anggota pelapor"
           className={cn(inputClass, "py-2 pl-9 text-sm")}
           autoComplete="off"
         />

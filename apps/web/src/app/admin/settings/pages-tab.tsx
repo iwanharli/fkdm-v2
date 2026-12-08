@@ -211,6 +211,7 @@ function PageEditor({
               setTitle(e.target.value);
               if (!slugTouched) setSlug(slugify(e.target.value));
             }}
+            placeholder="Contoh: Kebijakan Privasi"
             className={cn(inputClass, "mt-1.5")}
           />
         </label>
@@ -224,6 +225,7 @@ function PageEditor({
                 setSlugTouched(true);
                 setSlug(e.target.value);
               }}
+              placeholder="kebijakan-privasi"
               className="min-w-0 flex-1 rounded-r-xl bg-white px-2 py-2.5 font-mono text-malam outline-none focus:ring-2 focus:ring-emas"
             />
           </span>
