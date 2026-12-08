@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import {
-  BIRTHDATE_MAX,
   biodataInput,
   isPlaceholderEmail,
   isValidNik,
   missingBiodata,
+  nikInfo,
   normalizePhone,
   placeholderEmail,
   tidyName,
@@ -61,11 +61,6 @@ test("form input is normalised and checked", () => {
     nik: "3174021506900001",
     email: "budi@mail.com",
   });
-  const young = biodataInput.safeParse({
-    ...full,
-    birthdate: new Date().toISOString().slice(0, 10),
-  });
-  expect(young.success).toBe(false);
 });
 
 const issues = (over: Partial<typeof full>) => {
@@ -90,23 +85,31 @@ test("names and birthplaces are tidied and checked", () => {
   expect(issues({ birthplace: "Jakarta 1" }).birthplace).toMatch(/huruf/);
 });
 
-test("email typos and the NIK's birth date and sex are caught", () => {
+test("email typos are caught; birth date and sex come from the NIK", () => {
   expect(issues({ email: "budi@gmial.com" }).email).toMatch(/gmail\.com/);
-  expect(issues({ birthdate: "1991-06-15" }).birthdate).toMatch(/NIK/);
-  expect(issues({ gender: "female" }).gender).toMatch(/NIK/);
-  // Women: day + 40 in the NIK.
-  expect(issues({ nik: "3174025506900001", gender: "female" })).toEqual({});
+  // Typed values are ignored: the NIK decides.
+  const r = biodataInput.safeParse({
+    ...full,
+    nik: "3174025506900001",
+    birthdate: "2001-01-01",
+    gender: "male",
+  });
+  expect(r.success && [r.data.birthdate, r.data.gender]).toEqual(["1990-06-15", "female"]);
+  expect(nikInfo("3174021506900001")).toMatchObject({
+    birthdate: "1990-06-15",
+    gender: "male",
+    district: "31.74.02",
+    provinceName: "DKI Jakarta",
+  });
+  expect(nikInfo("3174023102900001")).toBeNull(); // 31 February
+  expect(nikInfo("0074021506900001")).toBeNull(); // no province 00
+  expect(missingBiodata({ ...full, gender: "female" })).toEqual(["Jenis kelamin"]);
 });
 
-test("minimum age is 17", () => {
-  expect(issues({ birthdate: BIRTHDATE_MAX() })).not.toHaveProperty(
-    "birthdate",
-    "Usia minimal 17 tahun",
-  );
-  const younger = new Date();
-  younger.setFullYear(younger.getFullYear() - 16);
-  expect(issues({ birthdate: younger.toISOString().slice(0, 10) }).birthdate).toBe(
-    "Usia minimal 17 tahun",
+test("minimum age is 17, read from the NIK", () => {
+  const yy = String((new Date().getFullYear() - 16) % 100).padStart(2, "0");
+  expect(issues({ nik: `31740215${"06"}${yy}0001` }).nik).toBe(
+    "Usia minimal 17 tahun (menurut NIK)",
   );
 });
 
@@ -116,4 +119,14 @@ test("stored data that breaks the format rules counts as incomplete", () => {
   expect(missingBiodata({ ...full, birthdate: new Date().toISOString().slice(0, 10) })).toEqual([
     "Tanggal lahir",
   ]);
+});
+
+test("with Google verification an unverified email is not enough", () => {
+  expect(missingBiodata({ ...full, emailVerified: false }, { verifiedEmail: true })).toEqual([
+    "Email",
+  ]);
+  expect(missingBiodata({ ...full, emailVerified: true }, { verifiedEmail: true })).toEqual([]);
+  expect(missingBiodata({ ...full, emailVerified: false })).toEqual([]);
+  // The form may leave the email empty when it comes from Google.
+  expect(biodataInput.safeParse({ ...full, email: "" }).success).toBe(true);
 });

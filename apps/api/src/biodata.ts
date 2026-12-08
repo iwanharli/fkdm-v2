@@ -9,6 +9,7 @@ import {
 } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { and, eq, ne, sql } from "drizzle-orm";
+import { googleEnabled } from "./auth.ts";
 import { db } from "./db.ts";
 import { audit, rethrowConflict } from "./management.ts";
 import { afterAccountChange } from "./matrix/chat.ts";
@@ -17,6 +18,7 @@ import { rows } from "./sql.ts";
 type Row = {
   name: string;
   email: string;
+  emailVerified: boolean;
   phone: string | null;
   regionCode: string | null;
   regionName: string | null;
@@ -28,7 +30,7 @@ type Row = {
 
 async function load(userId: string): Promise<Row> {
   const [r] = await rows<Row>(sql`
-    select u.name, u.email, u.phone, u.region_code as "regionCode",
+    select u.name, u.email, u.email_verified as "emailVerified", u.phone, u.region_code as "regionCode",
       (select string_agg(r.name, ' › ' order by length(r.code)) from ${schema.regions} r
         where u.region_code is not null and (length(r.code) > 2 or u.region_code = r.code) and u.region_code like r.code || '%') as "regionName",
       p.nik, p.birthplace, p.birthdate::text as birthdate, p.gender
@@ -41,7 +43,7 @@ async function load(userId: string): Promise<Row> {
 /** Labels of required biodata still missing for a pelapor; staff never need it. */
 export async function biodataMissing(userId: string, role: string): Promise<string[]> {
   if (role !== "member") return [];
-  return missingBiodata(await load(userId));
+  return missingBiodata(await load(userId), { verifiedEmail: googleEnabled });
 }
 
 export async function getBiodata(userId: string): Promise<z.output<typeof biodata>> {
@@ -49,19 +51,22 @@ export async function getBiodata(userId: string): Promise<z.output<typeof biodat
   return {
     name: r.name,
     email: isPlaceholderEmail(r.email) ? "" : r.email,
+    emailVerified: r.emailVerified && !isPlaceholderEmail(r.email),
+    emailSource: googleEnabled ? ("google" as const) : ("typed" as const),
     phone: r.phone ?? "",
     nik: r.nik ?? "",
     birthplace: r.birthplace ?? "",
     birthdate: r.birthdate ?? "",
     gender: r.gender,
     regionName: r.regionName,
-    missing: missingBiodata(r),
+    missing: missingBiodata(r, { verifiedEmail: googleEnabled }),
   };
 }
 
 export async function saveBiodata(userId: string, input: z.output<typeof biodataInput>) {
-  if (isPlaceholderEmail(input.email))
-    throw new ORPCError("BAD_REQUEST", { message: "Gunakan alamat email yang aktif" });
+  // With Google, the email is set by linking a Google account (auth.ts), never typed here.
+  if (!googleEnabled && !input.email)
+    throw new ORPCError("BAD_REQUEST", { message: "Email wajib diisi" });
   // NIK identifies one person: refuse it when another account already uses it.
   const [taken] = await db
     .select({ id: schema.memberProfiles.userId })
@@ -77,7 +82,8 @@ export async function saveBiodata(userId: string, input: z.output<typeof biodata
     .select({ email: schema.users.email })
     .from(schema.users)
     .where(eq(schema.users.id, userId));
-  const emailChanged = current?.email.toLowerCase() !== input.email;
+  const emailChanged =
+    !googleEnabled && !!input.email && current?.email.toLowerCase() !== input.email;
   const profile = {
     nik: input.nik,
     birthplace: input.birthplace,

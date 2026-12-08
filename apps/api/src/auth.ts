@@ -4,7 +4,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "./db.ts";
 import { passwordHasher } from "./password.ts";
 import { sendEmail } from "./queue.ts";
@@ -35,6 +35,27 @@ async function passwordChanged(
     to: user.email,
     data: { name: user.name, at: wib(new Date()), how },
   });
+}
+
+/**
+ * Google sign-in, only when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set. A pelapor links
+ * Google from their biodata (that verifies their email); afterwards they may sign in with it.
+ * Google never creates accounts: unknown Google accounts are refused.
+ */
+export const googleEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+/** Email claims from a Google ID token. It came straight from Google's token endpoint. */
+function googleEmail(idToken: string | null | undefined): string | null {
+  const payload = idToken?.split(".")[1];
+  if (!payload) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return claims.email_verified === true && typeof claims.email === "string"
+      ? claims.email.toLowerCase()
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export const auth = betterAuth({
@@ -94,12 +115,61 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [process.env.WEB_URL ?? "http://localhost:3000", "fkdm://"],
+  socialProviders: googleEnabled
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID as string,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+          prompt: "select_account",
+          disableImplicitSignUp: true,
+        },
+      }
+    : {},
+  account: {
+    accountLinking: {
+      enabled: true,
+      // The Google email becomes the account email (see the account hooks below).
+      allowDifferentEmails: true,
+      // Only an explicit link from a signed-in account; never by matching emails.
+      disableImplicitLinking: true,
+    },
+  },
   plugins: [
     expo(),
     // Optional TOTP (authenticator app) per account; backup codes for a lost phone.
     twoFactor({ issuer: "FKDM Jakarta", backupCodeOptions: { amount: 10 } }),
   ],
   databaseHooks: {
+    account: {
+      create: {
+        // Linking Google: its verified email must not belong to another account.
+        before: async (account) => {
+          if (account.providerId !== "google") return;
+          const email = googleEmail(account.idToken);
+          if (!email) return false;
+          const [other] = await db
+            .select({ id: schema.users.id })
+            .from(schema.users)
+            .where(
+              and(
+                sql`lower(${schema.users.email}) = ${email}`,
+                ne(schema.users.id, account.userId),
+              ),
+            );
+          if (other) return false;
+        },
+        // ...and becomes the account's verified email.
+        after: async (account) => {
+          if (account.providerId !== "google") return;
+          const email = googleEmail(account.idToken);
+          if (email)
+            await db
+              .update(schema.users)
+              .set({ email, emailVerified: true })
+              .where(eq(schema.users.id, account.userId));
+        },
+      },
+    },
     session: {
       create: {
         // Suspended or deleted accounts cannot start a session.

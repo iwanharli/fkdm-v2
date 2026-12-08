@@ -25,14 +25,88 @@ export function normalizePhone(v: string | null | undefined): string | null {
   return `+62${d}`;
 }
 
-/** NIK: 16 digits, a real province code (11–94) and a plausible birth date in digits 7–12. */
-export function isValidNik(nik: string): boolean {
-  if (!/^\d{16}$/.test(nik)) return false;
-  const province = Number(nik.slice(0, 2));
-  const day = Number(nik.slice(6, 8)) % 40; // women add 40 to the day
+/** Province codes as used in the first two digits of a NIK (Kemendagri). */
+export const NIK_PROVINCES: Record<string, string> = {
+  "11": "Aceh",
+  "12": "Sumatera Utara",
+  "13": "Sumatera Barat",
+  "14": "Riau",
+  "15": "Jambi",
+  "16": "Sumatera Selatan",
+  "17": "Bengkulu",
+  "18": "Lampung",
+  "19": "Kepulauan Bangka Belitung",
+  "21": "Kepulauan Riau",
+  "31": "DKI Jakarta",
+  "32": "Jawa Barat",
+  "33": "Jawa Tengah",
+  "34": "DI Yogyakarta",
+  "35": "Jawa Timur",
+  "36": "Banten",
+  "51": "Bali",
+  "52": "Nusa Tenggara Barat",
+  "53": "Nusa Tenggara Timur",
+  "61": "Kalimantan Barat",
+  "62": "Kalimantan Tengah",
+  "63": "Kalimantan Selatan",
+  "64": "Kalimantan Timur",
+  "65": "Kalimantan Utara",
+  "71": "Sulawesi Utara",
+  "72": "Sulawesi Tengah",
+  "73": "Sulawesi Selatan",
+  "74": "Sulawesi Tenggara",
+  "75": "Gorontalo",
+  "76": "Sulawesi Barat",
+  "81": "Maluku",
+  "82": "Maluku Utara",
+  "91": "Papua",
+  "92": "Papua Barat",
+  "93": "Papua Selatan",
+  "94": "Papua Tengah",
+  "95": "Papua Pegunungan",
+  "96": "Papua Barat Daya",
+};
+
+export type NikInfo = {
+  /** YYYY-MM-DD, from digits 7-12 (DDMMYY; women add 40 to the day). */
+  birthdate: string;
+  gender: "male" | "female";
+  /** Where the NIK was issued (not the birthplace): "31", "31.74", "31.74.02". */
+  province: string;
+  provinceName: string;
+  city: string;
+  district: string;
+};
+
+/**
+ * What a NIK says about its owner, or null when it is not a valid NIK: 16 digits, a known
+ * province, and a real calendar date. Two-digit years fall in the last 100 years.
+ */
+export function nikInfo(raw: string): NikInfo | null {
+  const nik = raw.replace(/\D/g, "");
+  if (nik.length !== 16) return null;
+  const provinceName = NIK_PROVINCES[nik.slice(0, 2)];
+  if (!provinceName) return null;
+  const dd = Number(nik.slice(6, 8));
+  const female = dd > 40;
+  const day = female ? dd - 40 : dd;
   const month = Number(nik.slice(8, 10));
-  return province >= 11 && province <= 94 && day >= 1 && day <= 31 && month >= 1 && month <= 12;
+  const yy = Number(nik.slice(10, 12));
+  const now = new Date().getFullYear();
+  const year = 2000 + yy <= now ? 2000 + yy : 1900 + yy;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || day < 1) return null;
+  return {
+    birthdate: date.toISOString().slice(0, 10),
+    gender: female ? "female" : "male",
+    province: nik.slice(0, 2),
+    provinceName,
+    city: `${nik.slice(0, 2)}.${nik.slice(2, 4)}`,
+    district: `${nik.slice(0, 2)}.${nik.slice(2, 4)}.${nik.slice(4, 6)}`,
+  };
 }
+
+export const isValidNik = (nik: string) => nikInfo(nik) !== null;
 
 /**
  * Person and place names: single spaces, and words typed in all capitals or all lower case
@@ -78,18 +152,6 @@ const EMAIL_TYPOS: Record<string, string> = {
   "hotmial.com": "hotmail.com",
 };
 
-/** Birth date and sex written in a NIK (digits 7-12, DDMMYY; women add 40 to the day). */
-export function nikBirth(nik: string): { day: number; month: number; yy: number; female: boolean } {
-  const day = Number(nik.slice(6, 8));
-  return {
-    day: day % 40 || 40,
-    month: Number(nik.slice(8, 10)),
-    yy: Number(nik.slice(10, 12)),
-    female: day > 40,
-  };
-}
-
-const today = () => new Date().toISOString().slice(0, 10);
 const yearsAgo = (n: number) => {
   const d = new Date();
   d.setFullYear(d.getFullYear() - n);
@@ -115,12 +177,14 @@ export const biodataInput = z
           )
           .refine((v) => letters(v) >= 3, "Nama lengkap wajib diisi"),
       ),
+    // Empty when the email comes from Google (verified there instead of typed here).
     email: z
       .string()
       .trim()
       .toLowerCase()
       .max(200)
-      .pipe(z.email("Email tidak valid"))
+      .pipe(z.union([z.literal(""), z.email("Email tidak valid")]))
+      .default("")
       .superRefine((v, ctx) => {
         const domain = v.split("@")[1] ?? "";
         const fix = EMAIL_TYPOS[domain];
@@ -149,35 +213,24 @@ export const biodataInput = z
           .max(100, "Tempat lahir maksimal 100 karakter")
           .regex(NAME_CHARS, "Tempat lahir hanya boleh berisi huruf"),
       ),
-    birthdate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal lahir wajib diisi")
-      .refine((d) => d <= today() && d >= BIRTHDATE_MIN(), "Tanggal lahir tidak valid")
-      .refine((d) => d <= BIRTHDATE_MAX(), "Usia minimal 17 tahun"),
-    gender: z.enum(genders, "Pilih jenis kelamin"),
   })
-  // The NIK carries the birth date and sex: they must agree with what is typed.
-  .superRefine((v, ctx) => {
-    // Only once each field is valid on its own, so the more specific message is shown first.
-    const dateOk =
-      /^\d{4}-\d{2}-\d{2}$/.test(v.birthdate) &&
-      v.birthdate >= BIRTHDATE_MIN() &&
-      v.birthdate <= BIRTHDATE_MAX();
-    if (v.nik.length !== 16 || !isValidNik(v.nik) || !dateOk) return;
-    const n = nikBirth(v.nik);
-    const [y, m, d] = v.birthdate.split("-").map(Number);
-    if (n.day !== d || n.month !== m || n.yy !== (y ?? 0) % 100)
+  // Birth date and sex are not typed: they are read from the NIK, so they always agree with it.
+  .transform((v, ctx) => {
+    const info = nikInfo(v.nik);
+    if (!info) return { ...v, birthdate: "", gender: "male" as const };
+    if (info.birthdate > BIRTHDATE_MAX())
       ctx.addIssue({
         code: "custom",
-        path: ["birthdate"],
-        message: "Tanggal lahir tidak sesuai dengan NIK",
+        path: ["nik"],
+        message: "Usia minimal 17 tahun (menurut NIK)",
       });
-    if (v.gender && n.female !== (v.gender === "female"))
+    if (info.birthdate < BIRTHDATE_MIN())
       ctx.addIssue({
         code: "custom",
-        path: ["gender"],
-        message: "Jenis kelamin tidak sesuai dengan NIK",
+        path: ["nik"],
+        message: "Tanggal lahir pada NIK tidak valid",
       });
+    return { ...v, birthdate: info.birthdate, gender: info.gender };
   });
 export type BiodataInput = z.input<typeof biodataInput>;
 
@@ -185,6 +238,10 @@ export const biodata = z.object({
   name: z.string(),
   /** Empty when the account only has a placeholder address. */
   email: z.string(),
+  /** Confirmed by its owner (through Google). */
+  emailVerified: z.boolean(),
+  /** "google": the email comes from a linked Google account; "typed": entered in the form. */
+  emailSource: z.enum(["google", "typed"]),
   phone: z.string(),
   nik: z.string(),
   birthplace: z.string(),
@@ -209,6 +266,8 @@ export const BIODATA_FIELDS = {
 type Stored = {
   name: string | null;
   email: string | null;
+  /** Required to be true when emails are verified through Google. */
+  emailVerified?: boolean;
   phone: string | null;
   nik: string | null;
   birthplace: string | null;
@@ -218,7 +277,7 @@ type Stored = {
 };
 
 /** Labels of the required fields that are still empty or invalid. Empty list = complete. */
-export function missingBiodata(s: Stored): string[] {
+export function missingBiodata(s: Stored, opts: { verifiedEmail?: boolean } = {}): string[] {
   const missing: string[] = [];
   // Same format rules as the form, so data saved before them (e.g. migrated from v1) must be
   // corrected by its owner before the next report: "Member 001" is not a name, a mistyped
@@ -226,14 +285,26 @@ export function missingBiodata(s: Stored): string[] {
   const name = tidyName(s.name) ?? "";
   if (!NAME_CHARS.test(name) || letters(name) < 3) missing.push(BIODATA_FIELDS.name);
   const domain = s.email?.split("@")[1]?.toLowerCase() ?? "";
-  if (!s.email || isPlaceholderEmail(s.email) || EMAIL_TYPOS[domain])
+  if (
+    !s.email ||
+    isPlaceholderEmail(s.email) ||
+    EMAIL_TYPOS[domain] ||
+    (opts.verifiedEmail && !s.emailVerified)
+  )
     missing.push(BIODATA_FIELDS.email);
   if (!normalizePhone(s.phone)) missing.push(BIODATA_FIELDS.phone);
   if (!s.nik || !isValidNik(s.nik)) missing.push(BIODATA_FIELDS.nik);
   if (!NAME_CHARS.test(tidyName(s.birthplace) ?? "")) missing.push(BIODATA_FIELDS.birthplace);
-  if (!s.birthdate || s.birthdate > BIRTHDATE_MAX() || s.birthdate < BIRTHDATE_MIN())
+  // Birth date and sex must be the ones in the NIK (data saved before that rule may differ).
+  const info = s.nik ? nikInfo(s.nik) : null;
+  if (
+    !s.birthdate ||
+    s.birthdate > BIRTHDATE_MAX() ||
+    s.birthdate < BIRTHDATE_MIN() ||
+    (info && info.birthdate !== s.birthdate)
+  )
     missing.push(BIODATA_FIELDS.birthdate);
-  if (!s.gender) missing.push(BIODATA_FIELDS.gender);
+  if (!s.gender || (info && info.gender !== s.gender)) missing.push(BIODATA_FIELDS.gender);
   if (!s.regionCode) missing.push(BIODATA_FIELDS.region);
   return missing;
 }

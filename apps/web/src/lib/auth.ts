@@ -80,3 +80,73 @@ export function homeFor(role: string, next: string | null): string {
     return safeNext && !safeNext.startsWith("/admin") ? safeNext : "/reports/new";
   return safeNext ?? "/admin";
 }
+
+/** Google sign-in and linking are offered only when the deployment has Google credentials. */
+export const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
+
+/** Page the Google window lands on; it reports back to the opener and closes. */
+const googleDone = () => `${window.location.origin}/oauth/selesai`;
+
+/** Messages for Better Auth's OAuth error codes (lower case in the redirect). */
+export function googleErrorMessage(code: string | null): string {
+  switch (code) {
+    case null:
+    case "":
+      return "";
+    case "account_already_linked_to_different_user":
+      return "Akun Google ini sudah terhubung ke akun FKDM lain.";
+    case "unable_to_link_account":
+      return "Email Google ini sudah dipakai akun FKDM lain, atau belum terverifikasi oleh Google.";
+    case "signup_disabled":
+    case "account_not_linked":
+      return "Akun Google ini belum terhubung ke akun FKDM. Masuk dengan ID Anggota, lalu hubungkan Google di Biodata.";
+    case "access_denied":
+      return "Login Google dibatalkan.";
+    default:
+      return "Login Google gagal. Coba lagi.";
+  }
+}
+
+/**
+ * Links a Google account to the signed-in account in a popup. Resolves with an error message,
+ * or "" on success. The popup is opened before any await so browsers do not block it.
+ */
+export async function linkGoogle(): Promise<string> {
+  const popup = window.open("about:blank", "fkdm-google", "width=480,height=640");
+  if (!popup) return "Jendela login Google diblokir browser. Izinkan pop-up untuk situs ini.";
+  const res = await authClient.linkSocial({
+    provider: "google",
+    callbackURL: googleDone(),
+    errorCallbackURL: googleDone(),
+    disableRedirect: true,
+  });
+  const url = res.data?.url;
+  if (!url) {
+    popup.close();
+    return "Tidak dapat membuka login Google. Coba lagi.";
+  }
+  popup.location.href = url;
+  return new Promise((resolve) => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== "fkdm-google") return;
+      done(googleErrorMessage(e.data.error ?? null));
+    };
+    // Closed without finishing (the person shut the window).
+    const timer = setInterval(() => popup.closed && done("Login Google dibatalkan."), 500);
+    function done(message: string) {
+      clearInterval(timer);
+      window.removeEventListener("message", onMessage);
+      resolve(message);
+    }
+    window.addEventListener("message", onMessage);
+  });
+}
+
+/** Full-page Google sign-in for accounts that already linked Google. */
+export function signInWithGoogle() {
+  return authClient.signIn.social({
+    provider: "google",
+    callbackURL: `${window.location.origin}/login`,
+    errorCallbackURL: googleDone(),
+  });
+}

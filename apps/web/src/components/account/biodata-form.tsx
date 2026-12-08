@@ -1,17 +1,18 @@
 "use client";
 
-import { BIODATA_FIELDS, BIRTHDATE_MAX, BIRTHDATE_MIN, biodataInput, tidyName } from "@fkdm/shared";
+import { BIODATA_FIELDS, biodataInput, nikInfo, tidyName } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, IdCard } from "lucide-react";
+import { BadgeCheck, CircleCheck, IdCard } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { FormSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Field, Input, Spinner } from "@/components/ui/form";
+import { GoogleButton } from "@/components/ui/google-button";
 import { apiErrorMessage, orpc } from "@/lib/api";
+import { GOOGLE_ENABLED, linkGoogle } from "@/lib/auth";
 import { shortRegion } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 type Form = {
   name: string;
@@ -19,8 +20,6 @@ type Form = {
   phone: string;
   nik: string;
   birthplace: string;
-  birthdate: string;
-  gender: "" | "male" | "female";
 };
 const EMPTY: Form = {
   name: "",
@@ -28,8 +27,6 @@ const EMPTY: Form = {
   phone: "",
   nik: "",
   birthplace: "",
-  birthdate: "",
-  gender: "",
 };
 
 /** Pelapor biodata. Every field is required before a report can be filed. */
@@ -42,6 +39,8 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const b = data.data;
+  // Birth date and sex are read from the NIK as it is typed (the API does the same).
+  const nik = nikInfo(form.nik);
 
   useEffect(() => {
     if (!b) return;
@@ -51,8 +50,6 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
       phone: b.phone.replace(/^\+62/, "0"),
       nik: b.nik,
       birthplace: b.birthplace,
-      birthdate: b.birthdate,
-      gender: b.gender ?? "",
     });
   }, [b]);
 
@@ -70,6 +67,7 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
       const next: Partial<Record<keyof Form, string>> = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as keyof Form;
+        if (!(key in EMPTY)) continue;
         next[key] ??= issue.message;
       }
       setErrors(next);
@@ -116,7 +114,16 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 aria-invalid={!!errors.name || undefined}
               />
             </Field>
-            <Field label={BIODATA_FIELDS.nik} htmlFor="bd-nik" error={errors.nik}>
+            <Field
+              label={BIODATA_FIELDS.nik}
+              htmlFor="bd-nik"
+              error={errors.nik}
+              hint={
+                nik ? (
+                  <NikIssuedIn district={nik.district} province={nik.provinceName} />
+                ) : undefined
+              }
+            >
               <Input
                 id="bd-nik"
                 placeholder="Masukkan 16 digit NIK"
@@ -128,22 +135,26 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 aria-invalid={!!errors.nik || undefined}
               />
             </Field>
-            <Field
-              label={BIODATA_FIELDS.email}
-              htmlFor="bd-email"
-              error={errors.email}
-              hint="Dipakai untuk pemulihan kata sandi dan pemberitahuan laporan."
-            >
-              <Input
-                id="bd-email"
-                type="email"
-                placeholder="Contoh: nama@email.com"
-                value={form.email}
-                onChange={(e) => set("email", e.target.value)}
-                autoComplete="email"
-                aria-invalid={!!errors.email || undefined}
-              />
-            </Field>
+            {b.emailSource === "google" ? (
+              <GoogleEmail email={b.email} verified={b.emailVerified} />
+            ) : (
+              <Field
+                label={BIODATA_FIELDS.email}
+                htmlFor="bd-email"
+                error={errors.email}
+                hint="Dipakai untuk pemulihan kata sandi dan pemberitahuan laporan."
+              >
+                <Input
+                  id="bd-email"
+                  type="email"
+                  placeholder="Contoh: nama@email.com"
+                  value={form.email}
+                  onChange={(e) => set("email", e.target.value)}
+                  autoComplete="email"
+                  aria-invalid={!!errors.email || undefined}
+                />
+              </Field>
+            )}
             <Field label={BIODATA_FIELDS.phone} htmlFor="bd-phone" error={errors.phone}>
               <Input
                 id="bd-phone"
@@ -168,62 +179,25 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 aria-invalid={!!errors.birthplace || undefined}
               />
             </Field>
-            <Field
+            <FromNik
+              id="bd-date"
               label={BIODATA_FIELDS.birthdate}
-              htmlFor="bd-date"
-              error={errors.birthdate}
-              hint="Usia minimal 17 tahun; harus sesuai dengan NIK."
-            >
-              <Input
-                id="bd-date"
-                type="date"
-                value={form.birthdate}
-                min={BIRTHDATE_MIN()}
-                max={BIRTHDATE_MAX()}
-                onChange={(e) => set("birthdate", e.target.value)}
-                aria-invalid={!!errors.birthdate || undefined}
-              />
-            </Field>
+              value={
+                nik
+                  ? new Date(`${nik.birthdate}T00:00:00`).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })
+                  : ""
+              }
+            />
+            <FromNik
+              id="bd-gender"
+              label={BIODATA_FIELDS.gender}
+              value={nik ? (nik.gender === "female" ? "Perempuan" : "Laki-laki") : ""}
+            />
           </div>
-
-          <fieldset>
-            <legend className="text-sm font-bold text-malam dark:text-white">
-              {BIODATA_FIELDS.gender}
-            </legend>
-            <div className="mt-2 flex gap-2">
-              {(
-                [
-                  ["male", "Laki-laki"],
-                  ["female", "Perempuan"],
-                ] as const
-              ).map(([value, label]) => (
-                <label
-                  key={value}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 transition",
-                    form.gender === value
-                      ? "bg-malam text-white ring-malam"
-                      : "bg-white text-malam ring-malam/15 hover:ring-malam/30",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="gender"
-                    value={value}
-                    checked={form.gender === value}
-                    onChange={() => set("gender", value)}
-                    className="sr-only"
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-            {errors.gender && (
-              <p role="alert" className="mt-1.5 text-sm font-medium text-ondel">
-                {errors.gender}
-              </p>
-            )}
-          </fieldset>
 
           <p className="rounded-xl bg-krem/50 p-4 text-sm text-tinta/70">
             Wilayah:{" "}
@@ -252,5 +226,93 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
         </form>
       )}
     </Card>
+  );
+}
+
+/** Read-only field filled from the NIK. */
+function FromNik({ id, label, value }: { id: string; label: string; value: string }) {
+  return (
+    <Field label={label} htmlFor={id} hint="Terisi otomatis dari NIK.">
+      <Input
+        id={id}
+        value={value}
+        readOnly
+        tabIndex={-1}
+        placeholder="Isi NIK terlebih dahulu"
+        className="cursor-default bg-krem/60 text-malam"
+      />
+    </Field>
+  );
+}
+
+/** Where a NIK was issued: kecamatan and city for Jakarta, otherwise the province. */
+function NikIssuedIn({ district, province }: { district: string; province: string }) {
+  const jakarta = district.startsWith("31.");
+  const cities = useQuery({
+    ...orpc.regions.children.queryOptions({ input: { parentCode: "31" } }),
+    enabled: jakarta,
+    staleTime: Infinity,
+  });
+  const districts = useQuery({
+    ...orpc.regions.children.queryOptions({ input: { parentCode: district.slice(0, 5) } }),
+    enabled: jakarta,
+    staleTime: Infinity,
+  });
+  const city = cities.data?.find((r) => r.code === district.slice(0, 5));
+  const kec = districts.data?.find((r) => r.code === district);
+  const place = city
+    ? `${kec ? `Kec. ${shortRegion(kec.name)}, ` : ""}${shortRegion(city.name)}`
+    : province;
+  return <>NIK terdaftar di {place}.</>;
+}
+
+/**
+ * Email verified through Google: the address of the linked Google account, read-only. Linking
+ * (or switching) opens Google's sign-in in a popup.
+ */
+function GoogleEmail({ email, verified }: { email: string; verified: boolean }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function link() {
+    setBusy(true);
+    setError("");
+    const message = await linkGoogle();
+    setBusy(false);
+    if (message) return setError(message);
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: orpc.profile.key() }),
+      qc.invalidateQueries({ queryKey: orpc.me.key() }),
+    ]);
+  }
+
+  return (
+    <div className="sm:col-span-2">
+      <p className="text-sm font-bold text-malam dark:text-white">{BIODATA_FIELDS.email}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-krem/60 px-4 py-3 ring-1 ring-malam/10">
+        <span className="min-w-0 flex-1 truncate text-malam">
+          {email || <span className="text-tinta/50">Belum terhubung</span>}
+        </span>
+        {verified && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-kelapa/15 px-2.5 py-1 text-xs font-bold text-[#1d6b4c]">
+            <BadgeCheck className="size-3.5" aria-hidden="true" /> Terverifikasi Google
+          </span>
+        )}
+      </div>
+      <GoogleButton onClick={link} disabled={busy || !GOOGLE_ENABLED} className="mt-2 sm:w-auto">
+        {busy ? "Menunggu Google…" : verified ? "Ganti akun Google" : "Hubungkan dengan Google"}
+      </GoogleButton>
+      <p className="mt-1.5 text-xs text-tinta/55">
+        {GOOGLE_ENABLED
+          ? "Email diambil dari akun Google Anda dan otomatis terverifikasi. Setelah terhubung, Anda juga bisa masuk dengan Google."
+          : "Verifikasi Google belum diaktifkan di server ini."}
+      </p>
+      {error && (
+        <p role="alert" className="mt-1.5 text-sm font-medium text-ondel">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

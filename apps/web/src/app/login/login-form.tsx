@@ -8,8 +8,9 @@ import { type FormEvent, useEffect, useState } from "react";
 import { AuthCard, submitClass } from "@/components/auth-card";
 import { useSplash } from "@/components/splash";
 import { Field, Input, Spinner } from "@/components/ui/form";
+import { GoogleButton } from "@/components/ui/google-button";
 import { api } from "@/lib/api";
-import { homeFor, signIn, verifySecondStep } from "@/lib/auth";
+import { GOOGLE_ENABLED, homeFor, signIn, signInWithGoogle, verifySecondStep } from "@/lib/auth";
 import { clearNext, readNext } from "@/lib/stored-state";
 
 export function LoginForm() {
@@ -172,6 +173,18 @@ export function LoginForm() {
           {pending ? "Memeriksa…" : "Masuk"}
         </button>
       </form>
+      {GOOGLE_ENABLED && (
+        <>
+          <div className="my-6 flex items-center gap-3 text-xs text-tinta/45 dark:text-white/45">
+            <span className="h-px flex-1 bg-malam/10 dark:bg-white/10" /> atau
+            <span className="h-px flex-1 bg-malam/10 dark:bg-white/10" />
+          </div>
+          <GoogleButton onClick={() => signInWithGoogle()}>Masuk dengan Google</GoogleButton>
+          <p className="mt-2 text-center text-xs text-tinta/50 dark:text-white/50">
+            Untuk akun yang sudah menghubungkan Google di Biodata.
+          </p>
+        </>
+      )}
     </AuthCard>
   );
 }
