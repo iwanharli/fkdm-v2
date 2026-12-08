@@ -23,9 +23,12 @@
     "better-auth": "^1.7.29",
     "bullmq": "^6.7.12",
     "drizzle-orm": "^0.45.4",
+    "exceljs": "^4.4.0",
     "hono": "^4.13.23",
     "ioredis": "^6.1.1",
-    "postgres": "^4.2.0"
+    "playwright-core": "^1.65.2",
+    "postgres": "^4.2.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "tsdown": "^0.23.8",

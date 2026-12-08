@@ -18,6 +18,7 @@ Monorepo aplikasi FKDM: API, worker, web, dan aplikasi Android/iOS.
 - Node.js 22 (`.nvmrc`) dan pnpm 12 (`npm i -g pnpm@12`)
 - PostgreSQL **18** dengan PostGIS (mis. [Postgres.app](https://postgresapp.com)); ID memakai `uuidv7()` bawaan PG 18
 - Redis (`brew install redis && brew services start redis`)
+- Google Chrome (lokal) atau Chromium (server, isi `PDF_CHROME_PATH`) untuk ekspor PDF
 
 ## Mulai cepat
 
@@ -76,6 +77,11 @@ Halaman web:
 URL v1 `/laporkan` dan `/area-relawan` dialihkan permanen ke route baru. Login lewat `POST /auth/sign-in` di API
 (menerima ID Anggota atau email); endpoint Better Auth lain tetap di `/api/auth/*`. Lampiran laporan disimpan di
 `storage/` (abaikan oleh git) sampai object storage tersedia.
+
+Ekspor: `GET /exports/reports/<kode>.pdf[?photos=0]` (siapa pun yang boleh membuka laporan) dan
+`POST /exports/reports` (petugas; daftar laporan sesuai filter sebagai Excel, CSV, atau PDF dokumentasi maks. 100
+laporan). PDF dibuat Chrome headless di API (maks. 2 sekaligus); NIK tidak pernah diekspor; setiap ekspor tercatat
+di audit log.
 
 Untuk HP fisik, isi `EXPO_PUBLIC_API_URL` di `apps/mobile/.env` dengan IP LAN komputer (mis. `http://192.168.1.10:4000`).
 

@@ -5,6 +5,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { auth } from "./auth.ts";
+import { exportsRoute } from "./exports/routes.ts";
 import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
 import { chatOpen, checkCredentials } from "./matrix/routes.ts";
 import { canOpenAttachment } from "./reports.ts";
@@ -16,7 +17,14 @@ const rpc = new RPCHandler(router);
 const app = new Hono();
 
 app.use(logger());
-app.use("*", cors({ origin: process.env.WEB_URL ?? "http://localhost:3000", credentials: true }));
+app.use(
+  "*",
+  cors({
+    origin: process.env.WEB_URL ?? "http://localhost:3000",
+    credentials: true,
+    exposeHeaders: ["content-disposition"],
+  }),
+);
 
 app.get("/health", (c) => c.json({ status: "ok" }));
 
@@ -26,6 +34,9 @@ app.route("/auth/sign-in", signIn);
 app.route("/auth/forgot-password", forgotPassword);
 app.route("/auth/reset-password-status", resetPasswordStatus);
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// PDF, Excel and CSV downloads.
+app.route("/exports", exportsRoute);
 
 // Matrix chat: open the chat client signed in, and the homeserver's password check.
 app.route("/chat/open", chatOpen);

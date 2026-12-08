@@ -236,15 +236,24 @@ importers:
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.10.0)(kysely@0.29.9)(postgres@4.2.0)
+      exceljs:
+        specifier: ^4.4.0
+        version: 4.4.0
       hono:
         specifier: ^4.13.23
         version: 4.13.23
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@8.1.1)
+      playwright-core:
+        specifier: ^1.65.2
+        version: 1.65.2
       postgres:
         specifier: ^4.2.0
         version: 4.2.0
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@22.20.7)
     devDependencies:
       tsdown:
         specifier: ^0.23.8

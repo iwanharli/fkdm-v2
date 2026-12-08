@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { useMe } from "@/components/member-shell";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, Info, LocationCard, Timeline } from "@/components/report/parts";
+import { ReportPdfButton } from "@/components/report/pdf-button";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
@@ -53,6 +54,12 @@ export function MyReportDetail() {
           <StatusBadge status={r.status} />
           {r.urgency === "high" && <UrgentBadge />}
           <span className="font-mono text-sm text-tinta/50">{r.code}</span>
+          <span className="ml-auto">
+            <ReportPdfButton
+              code={r.code}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-malam ring-1 ring-malam/15 transition hover:ring-malam/40"
+            />
+          </span>
         </div>
         <h1 className="mt-2 max-w-4xl text-2xl font-extrabold tracking-tight text-balance text-malam sm:text-3xl">
           {r.title}

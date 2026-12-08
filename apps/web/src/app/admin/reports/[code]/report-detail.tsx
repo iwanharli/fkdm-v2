@@ -34,6 +34,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
+import { ReportPdfButton } from "@/components/report/pdf-button";
 import { STATUS_LABEL, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
@@ -114,6 +115,7 @@ export function ReportDetailView() {
             >
               <Share2 className="size-4" aria-hidden="true" /> Bagikan
             </button>
+            <ReportPdfButton code={r.code} className={buttonClass.secondary} />
             <button type="button" onClick={() => window.print()} className={buttonClass.secondary}>
               <Printer className="size-4" aria-hidden="true" /> Cetak
             </button>
