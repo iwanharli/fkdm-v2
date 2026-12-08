@@ -15,6 +15,7 @@
     "@fkdm/shared": "workspace:*",
     "ai": "^7.1.1",
     "bullmq": "^6.7.12",
+    "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
     "ioredis": "^6.1.1",
     "nodemailer": "^10.6.3",

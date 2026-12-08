@@ -51,6 +51,17 @@ const button = (url: string, label: string) =>
 const note = (html: string) =>
   `<p style="margin:24px 0 0;padding:14px 16px;background:#fbf3e4;border-radius:12px;font-size:13px;color:#5b5b6b">${html}</p>`;
 
+/** Label/value rows for report facts. */
+const facts = (list: [string, string][]) =>
+  `<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin:20px 0 0;border-collapse:collapse;font-size:14px">${list
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:8px 12px 8px 0;color:#8a8a99;white-space:nowrap;vertical-align:top;border-top:1px solid #eee8db">${esc(k)}</td><td style="padding:8px 0;font-weight:600;border-top:1px solid #eee8db">${esc(v)}</td></tr>`,
+    )
+    .join("")}</table>`;
+
+const factsText = (list: [string, string][]) => list.map(([k, v]) => `${k}: ${v}`).join("\n");
+
 export function renderEmail(job: EmailJob): Rendered {
   switch (job.template) {
     case "reset-password": {
@@ -97,6 +108,62 @@ ${note(`<b style="color:${RED}">Bukan Anda?</b> Segera <a href="${WEB_URL}/forgo
 Kata sandi akun FKDM Anda ${what} pada ${at}.
 
 Bukan Anda? Segera atur ulang kata sandi di ${WEB_URL}/forgot-password dan hubungi koordinator wilayah Anda.
+
+— FKDM DKI Jakarta`,
+      };
+    }
+    case "report-urgent": {
+      const d = job.data;
+      const list: [string, string][] = [
+        ["Kode", d.code],
+        ["Wilayah", d.region],
+        ...(d.category ? [["Kategori", d.category] as [string, string]] : []),
+        ["Pelapor", d.reporter],
+        ["Masuk", d.at],
+      ];
+      return {
+        subject: `[Mendesak] ${d.title} — ${d.code}`,
+        html: layout({
+          preview: `Laporan mendesak di ${d.region} menunggu tinjauan.`,
+          body: `<p style="margin:0 0 12px"><span style="display:inline-block;background:${RED};color:#ffffff;font-size:12px;font-weight:800;letter-spacing:.4px;padding:4px 10px;border-radius:999px">MENDESAK</span></p>
+<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">${esc(d.title)}</h1>
+<p style="margin:0">Halo ${esc(d.name)}, ada laporan mendesak baru di wilayah Anda yang perlu segera ditinjau.</p>
+${facts(list)}
+${button(d.url, "Tinjau laporan")}
+<p style="margin:0;font-size:13px;color:#5b5b6b">Detail lengkap, lampiran, dan lokasi kejadian ada di halaman laporan. Anda perlu masuk sebagai petugas.</p>`,
+        }),
+        text: `Halo ${d.name},
+
+Ada laporan MENDESAK baru di wilayah Anda yang perlu segera ditinjau.
+
+${d.title}
+${factsText(list)}
+
+Tinjau: ${d.url}
+
+— FKDM DKI Jakarta`,
+      };
+    }
+    case "report-reviewed": {
+      const d = job.data;
+      const accepted = d.decision === "accepted";
+      const label = accepted ? "diterima" : "ditolak";
+      const color = accepted ? "#1f8a5b" : RED;
+      return {
+        subject: `Laporan ${d.code} ${label} — FKDM Jakarta`,
+        html: layout({
+          preview: `Laporan "${d.title}" telah ${label} petugas.`,
+          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Laporan Anda <span style="color:${color}">${label}</span></h1>
+<p style="margin:0">Halo ${esc(d.name)},</p>
+<p style="margin:12px 0 0">Laporan <b>${esc(d.title)}</b> (<span style="font-family:monospace">${esc(d.code)}</span>) telah ${label} oleh petugas wilayah.${accepted ? " Terima kasih atas kewaspadaan Anda." : ""}</p>
+${d.note ? note(`<b>Catatan petugas:</b><br>${esc(d.note).replace(/\n/g, "<br>")}`) : ""}
+${button(d.url, "Lihat laporan")}`,
+        }),
+        text: `Halo ${d.name},
+
+Laporan "${d.title}" (${d.code}) telah ${label} oleh petugas wilayah.
+${d.note ? `\nCatatan petugas:\n${d.note}\n` : ""}
+Lihat: ${d.url}
 
 — FKDM DKI Jakarta`,
       };

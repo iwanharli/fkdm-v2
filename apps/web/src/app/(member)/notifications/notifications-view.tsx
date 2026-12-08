@@ -2,17 +2,13 @@
 
 import type { Notification } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, CheckCheck, CircleCheck, CircleX } from "lucide-react";
+import { BellOff, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { NotificationIcon } from "@/components/notification-icon";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-function iconFor(n: Notification) {
-  if (n.type === "report_reviewed") return n.title.endsWith("ditolak") ? CircleX : CircleCheck;
-  return Bell;
-}
 
 export function NotificationsView() {
   const router = useRouter();
@@ -72,9 +68,7 @@ export function NotificationsView() {
       ) : (
         <ul className="overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07]">
           {data.items.map((n) => {
-            const Icon = iconFor(n);
             const unread = !n.readAt;
-            const rejected = n.title.endsWith("ditolak");
             return (
               <li key={n.id} className="border-b border-malam/[0.06] last:border-0">
                 <button
@@ -85,17 +79,8 @@ export function NotificationsView() {
                     unread && "bg-emas/[0.07]",
                   )}
                 >
-                  <span
-                    className={cn(
-                      "mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full",
-                      n.type !== "report_reviewed"
-                        ? "bg-malam text-emas"
-                        : rejected
-                          ? "bg-ondel/10 text-ondel-2"
-                          : "bg-kelapa/12 text-[#1d6b4c]",
-                    )}
-                  >
-                    <Icon className="size-5" aria-hidden="true" />
+                  <span className="mt-0.5">
+                    <NotificationIcon n={n} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span

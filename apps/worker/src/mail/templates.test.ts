@@ -34,3 +34,43 @@ test("password-changed email says how it changed", () => {
   });
   expect(change.text).toContain("diubah dari halaman profil");
 });
+
+test("urgent report email escapes the title and links to the report", () => {
+  const mail = renderEmail({
+    template: "report-urgent",
+    to: "a@b.id",
+    data: {
+      name: "Admin",
+      code: "LAP-1",
+      title: "Tawuran <script>",
+      region: "Jakarta Selatan › Tebet",
+      category: null,
+      reporter: "Siti",
+      at: "8 Des 2026, 14.05 WIB",
+      url: "https://fkdm.test/admin/reports/LAP-1",
+    },
+  });
+  expect(mail.subject).toContain("[Mendesak]");
+  expect(mail.html).toContain("Tawuran &lt;script&gt;");
+  expect(mail.html).not.toContain("<script>");
+  expect(mail.html).not.toContain("Kategori");
+  expect(mail.text).toContain("Wilayah: Jakarta Selatan › Tebet");
+});
+
+test("reviewed email shows the decision and the note", () => {
+  const mail = renderEmail({
+    template: "report-reviewed",
+    to: "a@b.id",
+    data: {
+      name: "Siti",
+      code: "LAP-1",
+      title: "Banjir",
+      decision: "rejected",
+      note: "Foto <kurang>\njelas",
+      url: "https://fkdm.test/reports/LAP-1",
+    },
+  });
+  expect(mail.subject).toBe("Laporan LAP-1 ditolak — FKDM Jakarta");
+  expect(mail.html).toContain("Foto &lt;kurang&gt;<br>jelas");
+  expect(mail.text).toContain("Catatan petugas:\nFoto <kurang>\njelas");
+});

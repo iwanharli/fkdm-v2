@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { NotificationIcon } from "@/components/notification-icon";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
 import { orpc } from "@/lib/api";
@@ -206,14 +207,8 @@ function NotificationsMenu() {
                       !n.readAt && "bg-emas/[0.07]",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "mt-1.5 size-2 shrink-0 rounded-full",
-                        n.readAt ? "bg-transparent" : "bg-ondel",
-                      )}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0">
+                    <NotificationIcon n={n} size="sm" />
+                    <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-malam">{n.title}</span>
                       {n.body && (
                         <span className="line-clamp-2 text-xs text-tinta/60">{n.body}</span>
@@ -222,11 +217,23 @@ function NotificationsMenu() {
                         {ago(n.createdAt)}
                       </span>
                     </span>
+                    {!n.readAt && (
+                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-ondel">
+                        <span className="sr-only">Belum dibaca</span>
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}
             </ul>
           )}
+          <Link
+            href="/admin/notifications"
+            onClick={close}
+            className="block border-t border-malam/[0.07] px-4 py-2.5 text-center text-sm font-bold text-malam transition hover:bg-krem/60 hover:text-ondel"
+          >
+            Lihat semua notifikasi
+          </Link>
         </>
       )}
     </Popover>

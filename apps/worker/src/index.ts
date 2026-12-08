@@ -1,7 +1,7 @@
 import { JOB_QUEUE } from "@fkdm/shared";
 import { Worker } from "bullmq";
 import IORedis from "ioredis";
-import { sendEmailJob } from "./mail/send.ts";
+import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
 
 // Background jobs from the API (apps/api/src/queue.ts). Later: push, AI summaries, exports.
 const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379", {
@@ -24,9 +24,12 @@ const worker = new Worker(
 
 worker.on("ready", () => console.log(`Worker listening on queue "${JOB_QUEUE}"`));
 worker.on("completed", (job) => console.log(`job ${job.name} #${job.id} done`));
-worker.on("failed", (job, err) =>
-  console.error(`job ${job?.name} #${job?.id} failed (attempt ${job?.attemptsMade})`, err.message),
-);
+worker.on("failed", (job, err) => {
+  console.error(`job ${job?.name} #${job?.id} failed (attempt ${job?.attemptsMade})`, err.message);
+  // Out of retries: record it, so staff can see which emails never arrived.
+  if (job?.name === "email" && job.attemptsMade >= (job.opts.attempts ?? 1))
+    emailFailedForGood(job.data, err.message).catch((e) => console.error("recording failure", e));
+});
 
 // Finish the jobs in hand before exiting on deploy/restart.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

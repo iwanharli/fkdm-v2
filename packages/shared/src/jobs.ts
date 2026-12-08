@@ -4,11 +4,14 @@ import { z } from "zod";
 /** One queue for all jobs; the job name says what to do. */
 export const JOB_QUEUE = "default";
 
+/** Every email job: the recipient, and the delivery row to update when it is tied to a notification. */
+const base = { to: z.email(), deliveryId: z.uuid().optional() };
+
 /** Emails the worker can send. Each carries only what its template shows. */
 export const emailJob = z.discriminatedUnion("template", [
   z.object({
     template: z.literal("reset-password"),
-    to: z.email(),
+    ...base,
     data: z.object({
       name: z.string(),
       /** Page on the web app that finishes the reset, with the one-time token. */
@@ -18,13 +21,42 @@ export const emailJob = z.discriminatedUnion("template", [
   }),
   z.object({
     template: z.literal("password-changed"),
-    to: z.email(),
+    ...base,
     data: z.object({
       name: z.string(),
       /** When it changed, already formatted for people (WIB). */
       at: z.string(),
       /** "reset" (via email link) or "change" (signed in, knowing the old one). */
       how: z.enum(["reset", "change"]),
+    }),
+  }),
+  z.object({
+    /** To staff: a new high-urgency report in their region. */
+    template: z.literal("report-urgent"),
+    ...base,
+    data: z.object({
+      name: z.string(),
+      code: z.string(),
+      title: z.string(),
+      region: z.string(),
+      category: z.string().nullable(),
+      reporter: z.string(),
+      /** Already formatted for people (WIB). */
+      at: z.string(),
+      url: z.url(),
+    }),
+  }),
+  z.object({
+    /** To the reporter: their report was accepted or rejected. */
+    template: z.literal("report-reviewed"),
+    ...base,
+    data: z.object({
+      name: z.string(),
+      code: z.string(),
+      title: z.string(),
+      decision: z.enum(["accepted", "rejected"]),
+      note: z.string().nullable(),
+      url: z.url(),
     }),
   }),
 ]);

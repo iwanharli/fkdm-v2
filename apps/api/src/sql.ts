@@ -6,8 +6,9 @@ import { db } from "./db.ts";
 /** Reports are counted per day in Jakarta time, not UTC. */
 export const TZ = "Asia/Jakarta";
 
-export async function rows<T>(query: SQL): Promise<T[]> {
-  return (await db.execute(query)) as unknown as T[];
+/** Runs a raw query, on `exec` when given (e.g. inside a transaction). */
+export async function rows<T>(query: SQL, exec: Pick<typeof db, "execute"> = db): Promise<T[]> {
+  return (await exec.execute(query)) as unknown as T[];
 }
 
 export type Bucket = "day" | "week" | "month" | "year";

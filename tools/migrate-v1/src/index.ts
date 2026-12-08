@@ -345,6 +345,7 @@ try {
         .onConflictDoUpdate({ target: [schema.pages.slug, schema.pages.locale], set: values });
       count("pages");
     }
+    const urgentEmails: string[] = [];
     for (const s of await v1`SELECT label, tag, name, value FROM t_web_settings`) {
       const key = `${s.label}.${s.tag}.${s.name}`;
       await tx
@@ -352,7 +353,19 @@ try {
         .values({ key, value: s.value })
         .onConflictDoUpdate({ target: schema.settings.key, set: { value: s.value } });
       count("settings");
+      // v1 kept one alert address per row; v2 reads a single list (apps/api/src/report-notify.ts).
+      if (
+        s.label === "email" &&
+        s.tag === "alert" &&
+        typeof s.value === "string" &&
+        s.value.includes("@")
+      )
+        urgentEmails.push(s.value.trim());
     }
+    await tx
+      .insert(schema.settings)
+      .values({ key: "notifications.urgentEmails", value: urgentEmails })
+      .onConflictDoUpdate({ target: schema.settings.key, set: { value: urgentEmails } });
     for (const v of await v1`SELECT version, title, headline, release_date::text AS release_date, items, is_stable FROM t_web_version`) {
       const values = {
         title: v.title,

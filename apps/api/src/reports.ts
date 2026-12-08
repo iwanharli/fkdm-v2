@@ -12,6 +12,7 @@ import { isStaff } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
+import { notifyReportCreated, notifyReportReviewed, sendOutbox } from "./report-notify.ts";
 import { rows, TZ } from "./sql.ts";
 import { putReportFile, removeFiles, sniffType } from "./storage.ts";
 
@@ -225,9 +226,10 @@ async function findInScope(code: string, access: Access) {
     id: string;
     status: ReportDetail["status"];
     code: string;
+    title: string;
     reporterId: string;
   }>(sql`
-    select r.id, r.status, r.code, r.reporter_id as "reporterId"
+    select r.id, r.status, r.code, r.title, r.reporter_id as "reporterId"
     from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
     where r.deleted_at is null and (r.code = ${code} or r.legacy_code = ${code}) and ${accessCondition(access)}
   `);
@@ -352,7 +354,7 @@ export async function reviewReport(
     throw new ORPCError("CONFLICT", { message: `Laporan sudah ${DECISION_LABEL[input.decision]}` });
   }
 
-  await db.transaction(async (tx) => {
+  const outbox = await db.transaction(async (tx) => {
     // Guard against two reviewers acting at once: only update from the status we read.
     const updated = await tx
       .update(schema.reports)
@@ -373,15 +375,9 @@ export async function reviewReport(
       body: input.note || null,
     });
 
-    await tx.insert(schema.notifications).values({
-      userId: report.reporterId,
-      type: "report_reviewed",
-      title: `Laporan ${report.code} ${DECISION_LABEL[input.decision]}`,
-      body: input.note || null,
-      url: `/reports/${report.code}`,
-      data: { code: report.code, status: input.decision },
-    });
+    return notifyReportReviewed(tx, report, input.decision, input.note || null);
   });
+  await sendOutbox(outbox);
 
   return { status: input.decision };
 }
@@ -460,7 +456,7 @@ export async function createReport(
 
   const written: string[] = [];
   try {
-    return await db.transaction(async (tx) => {
+    const { code, outbox } = await db.transaction(async (tx) => {
       const [report] = await tx
         .insert(schema.reports)
         .values({
@@ -502,8 +498,18 @@ export async function createReport(
           sizeBytes: f.bytes.byteLength,
         });
       }
-      return { code: report.code };
+      const outbox = await notifyReportCreated(tx, {
+        id: report.id,
+        code: report.code,
+        title: input.title,
+        regionCode: region.code,
+        urgency: input.urgency,
+        reporterId,
+      });
+      return { code: report.code, outbox };
     });
+    await sendOutbox(outbox);
+    return { code };
   } catch (error) {
     // The rows were rolled back; remove the files that were already written.
     await removeFiles(written);
