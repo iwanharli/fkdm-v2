@@ -465,9 +465,15 @@ export const reviewReportInput = z
     decision: z.enum(["accepted", "rejected"]),
     note: z.string().trim().max(1000, "Catatan maksimal 1000 karakter").default(""),
   })
+  // The note is what the reporter learns about their report: a reason when rejected, and when
+  // accepted what is being done with it (forwarded to whom), so reporting feels worthwhile.
   .refine((v) => v.decision === "accepted" || v.note.length >= 5, {
     path: ["note"],
     message: "Tuliskan alasan penolakan (minimal 5 karakter)",
+  })
+  .refine((v) => v.decision === "rejected" || v.note.length >= 10, {
+    path: ["note"],
+    message: "Tuliskan tindak lanjutnya, mis. diteruskan ke instansi mana (minimal 10 karakter)",
   });
 
 /** GeoJSON geometry as produced by PostGIS ST_AsGeoJSON. */

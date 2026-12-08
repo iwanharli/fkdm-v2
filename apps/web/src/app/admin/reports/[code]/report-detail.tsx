@@ -414,6 +414,18 @@ function IconInfo({
   );
 }
 
+const ACCEPT_NOTES = [
+  "Diteruskan ke Polsek setempat untuk ditindaklanjuti.",
+  "Diteruskan ke Satpol PP untuk penertiban.",
+  "Dikoordinasikan dengan kelurahan setempat.",
+  "Dipantau petugas FKDM wilayah; terima kasih atas informasinya.",
+];
+const REJECT_NOTES = [
+  "Informasi belum cukup untuk ditindaklanjuti.",
+  "Sama dengan laporan lain yang sudah diterima.",
+  "Di luar wilayah atau kewenangan FKDM.",
+];
+
 function ReviewPanel({ report }: { report: ReportDetail }) {
   const queryClient = useQueryClient();
   const [decision, setDecision] = useState<"accepted" | "rejected" | null>(null);
@@ -518,10 +530,21 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
             >
               <label htmlFor="review-note" className="block text-sm font-bold text-malam">
                 {decision === "rejected" ? "Alasan penolakan" : "Catatan tindak lanjut"}{" "}
-                <span className="font-normal text-tinta/60">
-                  {decision === "rejected" ? "wajib" : "opsional"}
-                </span>
+                <span className="font-normal text-tinta/60">wajib</span>
               </label>
+              {/* Common notes as a start; the officer completes them (e.g. which police post). */}
+              <div className="flex flex-wrap gap-1.5">
+                {(decision === "rejected" ? REJECT_NOTES : ACCEPT_NOTES).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setNote(t)}
+                    className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-malam ring-1 ring-malam/10 transition hover:bg-malam/10"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
               <Textarea
                 id="review-note"
                 rows={3}
