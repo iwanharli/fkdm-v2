@@ -20,6 +20,7 @@ import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { Monas, Skyline } from "@/components/landing/skyline";
 import { AdminShellSkeleton } from "@/components/skeletons";
+import { useSplash } from "@/components/splash";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
@@ -55,6 +56,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const [topbarHeight, setTopbarHeight] = useState(0);
   const forbidden = me.data && !isStaff(me.data.role);
+  const splash = useSplash();
+  const ready = !!me.data && !forbidden;
+  useEffect(() => {
+    if (ready) splash.ready();
+  }, [ready, splash]);
 
   // The top bar floats over the content; its height (one or two rows) offsets the content and
   // the scrollbar track so both start right below it.

@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { useState } from "react";
+import { SplashProvider } from "@/components/splash";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { isFinalError } from "@/lib/errors";
 
@@ -21,7 +22,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {/* Honour the OS "reduce motion" setting in every motion component. */}
       <MotionConfig reducedMotion="user">
         <OfflineBanner />
-        {children}
+        <SplashProvider>{children}</SplashProvider>
       </MotionConfig>
     </QueryClientProvider>
   );

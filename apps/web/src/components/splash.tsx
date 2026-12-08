@@ -1,0 +1,163 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { FkdmLogo } from "@/components/landing/logo";
+import { KawungPattern } from "@/components/landing/ornaments";
+
+type SplashInfo = { name: string; staff: boolean };
+type Splash = {
+  /** Cover the screen right after signing in, before navigating away from the login page. */
+  show: (info: SplashInfo) => void;
+  /** Called by the destination shell once the account is loaded; the splash then fades out. */
+  ready: () => void;
+};
+
+const Context = createContext<Splash>({ show: () => {}, ready: () => {} });
+export const useSplash = () => useContext(Context);
+
+// Long enough to read the greeting, short enough not to feel like waiting.
+const MIN_MS = 1000;
+// Never trap anyone behind the splash if the next page fails to report ready.
+const MAX_MS = 8000;
+
+/**
+ * Welcome screen between signing in and the first page. It lives above the routes, so it stays
+ * on screen while the login page is swapped for the panel or the pelapor pages.
+ */
+export function SplashProvider({ children }: { children: ReactNode }) {
+  const [info, setInfo] = useState<SplashInfo | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [minDone, setMinDone] = useState(false);
+
+  useEffect(() => {
+    if (!info) return;
+    const min = setTimeout(() => setMinDone(true), MIN_MS);
+    const max = setTimeout(() => setInfo(null), MAX_MS);
+    return () => {
+      clearTimeout(min);
+      clearTimeout(max);
+    };
+  }, [info]);
+
+  const value = useMemo<Splash>(
+    () => ({
+      show: (next) => {
+        setLoaded(false);
+        setMinDone(false);
+        setInfo(next);
+      },
+      ready: () => setLoaded(true),
+    }),
+    [],
+  );
+
+  return (
+    <Context.Provider value={value}>
+      {children}
+      <AnimatePresence>
+        {info && (
+          <SplashScreen
+            key="splash"
+            info={info}
+            done={loaded && minDone}
+            onFinished={() => setInfo(null)}
+          />
+        )}
+      </AnimatePresence>
+    </Context.Provider>
+  );
+}
+
+function SplashScreen({
+  info,
+  done,
+  onFinished,
+}: {
+  info: SplashInfo;
+  done: boolean;
+  onFinished: () => void;
+}) {
+  const rise = (delay: number) => ({
+    initial: { opacity: 0, y: 14 },
+    animate: { opacity: 1, y: 0 },
+    transition: { delay, duration: 0.6, ease: [0.22, 1, 0.36, 1] as const },
+  });
+  return (
+    <motion.div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-malam text-white"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
+    >
+      <KawungPattern id="kawung-splash" className="text-white/[0.035]" />
+      <div className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emas/[0.09] blur-3xl" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-malam-2/80 to-transparent" />
+
+      <div className="relative flex flex-col items-center px-6 text-center">
+        <div className="relative flex size-36 items-center justify-center">
+          {[0, 1].map((i) => (
+            <motion.span
+              key={i}
+              aria-hidden="true"
+              className="absolute inset-4 rounded-full ring-1 ring-emas/50"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: [0.8, 1.5], opacity: [0.6, 0] }}
+              transition={{
+                delay: 0.5 + i * 0.9,
+                duration: 1.8,
+                repeat: Number.POSITIVE_INFINITY,
+                ease: "easeOut",
+              }}
+            />
+          ))}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.7, rotate: -8 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 220, damping: 18 }}
+          >
+            <FkdmLogo preload className="h-24" />
+          </motion.div>
+        </div>
+
+        <motion.p
+          {...rise(0.25)}
+          className="mt-4 text-xs font-bold tracking-[0.3em] text-emas uppercase"
+        >
+          FKDM Jakarta
+        </motion.p>
+        <motion.p {...rise(0.4)} className="mt-4 text-sm text-white/60">
+          Selamat datang,
+        </motion.p>
+        <motion.h2
+          {...rise(0.5)}
+          className="mt-1 max-w-[20ch] truncate text-2xl font-extrabold tracking-tight sm:max-w-md sm:text-3xl"
+        >
+          {info.name}
+        </motion.h2>
+
+        <motion.div {...rise(0.65)} className="mt-8 w-56">
+          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-emas via-emas-2 to-ondel"
+              initial={{ width: "0%" }}
+              animate={{ width: done ? "100%" : "85%" }}
+              transition={
+                done
+                  ? { duration: 0.35, ease: "easeOut" }
+                  : { duration: 2.4, ease: [0.1, 0.7, 0.3, 1] }
+              }
+              onAnimationComplete={() => done && onFinished()}
+            />
+          </div>
+          <p className="mt-3 text-xs text-white/50">
+            {info.staff ? "Menyiapkan panel petugas" : "Menyiapkan halaman Anda"}
+          </p>
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}

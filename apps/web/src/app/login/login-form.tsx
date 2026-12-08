@@ -1,10 +1,12 @@
 "use client";
 
+import { isStaff } from "@fkdm/shared";
 import { ArrowLeft, Eye, EyeOff, IdCard, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { AuthCard, submitClass } from "@/components/auth-card";
+import { useSplash } from "@/components/splash";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { api } from "@/lib/api";
 import { homeFor, signIn, verifySecondStep } from "@/lib/auth";
@@ -12,6 +14,7 @@ import { clearNext, readNext } from "@/lib/stored-state";
 
 export function LoginForm() {
   const router = useRouter();
+  const splash = useSplash();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -56,6 +59,7 @@ export function LoginForm() {
 
   async function goHome() {
     const me = await api.me().catch(() => null);
+    if (me) splash.show({ name: me.name, staff: isStaff(me.role) });
     router.replace(homeFor(me?.role ?? "member", readNext()));
     clearNext();
   }

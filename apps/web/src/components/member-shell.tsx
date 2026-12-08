@@ -10,6 +10,7 @@ import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { MemberShellSkeleton } from "@/components/skeletons";
+import { useSplash } from "@/components/splash";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
@@ -66,6 +67,11 @@ export function MemberShell({ children }: { children: ReactNode }) {
 
   // Staff work in the panel; only pelapor file reports.
   const staff = !!me.data && isStaff(me.data.role);
+  const splash = useSplash();
+  const ready = !!me.data && !staff;
+  useEffect(() => {
+    if (ready) splash.ready();
+  }, [ready, splash]);
   useEffect(() => {
     if (staff) router.replace(staffPathFor(pathname));
   }, [staff, pathname, router]);
