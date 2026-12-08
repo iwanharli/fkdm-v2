@@ -1,13 +1,17 @@
 const rtf = new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" });
 
 /** "2 jam yang lalu", or a date for anything older than a month. */
+const rtfNumeric = new Intl.RelativeTimeFormat("id", { numeric: "always" });
+
 export function ago(date: Date): string {
   const minutes = Math.round((date.getTime() - Date.now()) / 60_000);
   if (Math.abs(minutes) < 60) return rtf.format(minutes, "minute");
   const hours = Math.round(minutes / 60);
   if (Math.abs(hours) < 24) return rtf.format(hours, "hour");
   const days = Math.round(hours / 24);
-  if (Math.abs(days) < 30) return rtf.format(days, "day");
+  // Only "kemarin" in words: "kemarin dulu" / "lusa" read as slang, so 2+ days use numbers.
+  if (days === -1) return "kemarin";
+  if (Math.abs(days) < 30) return rtfNumeric.format(days, "day");
   return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
