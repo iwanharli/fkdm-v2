@@ -1,13 +1,15 @@
 "use client";
 
 import { isCoordinator, type ReportsListInput } from "@fkdm/shared";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, FilePlus2, Inbox, Paperclip, UserRound } from "lucide-react";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { ArrowDownUp, FilePlus2, Inbox, Paperclip, Search, UserRound, X, Zap } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/components/member-shell";
 import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { MemberReportsSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
+import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
 import { useStoredFilters } from "@/lib/stored-state";
@@ -17,6 +19,7 @@ const VIEWS = [
   {
     value: "",
     label: "Laporan saya",
+    short: "Saya",
     title: "Laporan saya",
     empty: "Belum ada laporan",
     hint: "Laporan yang Anda kirim akan muncul di sini beserta tindak lanjutnya.",
@@ -24,6 +27,7 @@ const VIEWS = [
   {
     value: "tagged",
     label: "Ditandai untuk saya",
+    short: "Ditandai",
     title: "Ditandai untuk saya",
     empty: "Belum ada laporan yang ditandai",
     hint: "Koordinator atau petugas dapat menandai Anda untuk membantu menindaklanjuti laporan di wilayah Anda.",
@@ -31,37 +35,56 @@ const VIEWS = [
   {
     value: "region",
     label: "Laporan wilayah",
+    short: "Wilayah",
     title: "Laporan wilayah",
     empty: "Belum ada laporan di wilayah Anda",
     hint: "Laporan pelapor di wilayah koordinasi Anda akan muncul di sini.",
   },
 ] as const;
 
+// Order of the list; the stored value "" is the default (newest first).
+const SORTS = [
+  { value: "", label: "Terbaru", sort: "createdAt", desc: true },
+  { value: "old", label: "Terlama", sort: "createdAt", desc: false },
+  { value: "urgent", label: "Mendesak dulu", sort: "urgency", desc: true },
+  { value: "title", label: "Judul A–Z", sort: "title", desc: false },
+] as const;
+
 export function MyReports() {
   const me = useMe();
   const { get, set } = useStoredFilters("member.reports");
   const status = get("status");
-  const page = Math.max(1, Number(get("page")) || 1);
   const coordinator = isCoordinator(me);
   // Own reports, reports the volunteer is tagged on, or (coordinators) all reports of their region.
   const view = (VIEWS.find(
     (v) => v.value === get("view") && (v.value !== "region" || coordinator),
   ) ?? VIEWS[0]) as (typeof VIEWS)[number];
 
-  const go = (patch: { status?: string; page?: number; view?: string }) => {
+  const urgentOnly = get("urgent") === "1";
+  const sortBy = SORTS.find((x) => x.value === get("sort")) ?? SORTS[0];
+  // Search is typed freely and applied after a short pause.
+  const [q, setQ] = useState(get("q"));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the typed text restarts the timer
+  useEffect(() => {
+    const t = setTimeout(() => q !== get("q") && set({ q }), 350);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const go = (patch: { status?: string; view?: string; urgent?: string; sort?: string }) => {
     set({
       ...(patch.view !== undefined ? { view: patch.view } : {}),
       ...(patch.status !== undefined ? { status: patch.status } : {}),
-      ...(patch.page ? { page: patch.page > 1 ? String(patch.page) : "" } : {}),
+      ...(patch.urgent !== undefined ? { urgent: patch.urgent } : {}),
+      ...(patch.sort !== undefined ? { sort: patch.sort } : {}),
     });
-    // Turning a page shows its first card; changing a tab keeps the view where it is.
-    if (patch.page && patch.status === undefined && patch.view === undefined)
-      window.scrollTo({ top: 0 });
   };
 
   const input: ReportsListInput = {
     status: (status || undefined) as ReportsListInput["status"],
-    page,
+    q: get("q") || undefined,
+    urgency: urgentOnly ? "high" : undefined,
+    sort: sortBy.sort,
+    desc: sortBy.desc,
     pageSize: 15,
   };
   const source =
@@ -70,84 +93,174 @@ export function MyReports() {
       : view.value === "region"
         ? orpc.reports.region
         : orpc.reports.mine;
-  const list = useQuery({
-    ...source.queryOptions({ input }),
-    placeholderData: keepPreviousData,
-  });
-  const data = list.data;
+  // Infinite scroll: the next 15 load as the end of the list comes into view.
+  const list = useInfiniteQuery(
+    source.infiniteOptions({
+      input: (page: number) => ({ ...input, page }),
+      initialPageParam: 1,
+      getNextPageParam: (last) =>
+        last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+      placeholderData: keepPreviousData,
+    }),
+  );
+  const first = list.data?.pages[0];
+  const data = first && { ...first, items: list.data?.pages.flatMap((p) => p.items) ?? [] };
   const counts = data?.statusCounts;
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const end = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  useEffect(() => {
+    const el = end.current;
+    if (!el || !hasNextPage) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => entry?.isIntersecting && !isFetchingNextPage && fetchNextPage(),
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const total = counts ? counts.submitted + counts.accepted + counts.rejected : null;
+  const filtered = !!(status || urgentOnly || get("q"));
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold tracking-[0.25em] text-ondel uppercase">
-            Halo, {me.name.split(" ")[0]}
-          </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-malam sm:text-3xl">
-            {view.title}
-          </h1>
-        </div>
-      </div>
-
-      <div
-        className="mb-4 inline-flex gap-1 rounded-2xl bg-white p-1 ring-1 ring-malam/10"
-        role="tablist"
-        aria-label="Jenis laporan"
-      >
-        {VIEWS.filter((v) => v.value !== "region" || coordinator).map((v) => (
-          <button
-            key={v.value}
-            type="button"
-            role="tab"
-            aria-selected={view.value === v.value}
-            onClick={() => go({ view: v.value, status: "", page: 1 })}
-            className={cn(
-              "rounded-xl px-4 py-2 text-sm font-bold whitespace-nowrap transition",
-              view.value === v.value ? "bg-malam text-white" : "text-tinta/65 hover:text-malam",
+      {/* Title with a one-line summary; the views switch on the right. */}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-extrabold tracking-tight text-malam">{view.title}</h1>
+          <p className="mt-0.5 text-sm text-tinta/60">
+            {counts && total !== null ? (
+              <>
+                {nf.format(total)} laporan · {nf.format(counts.submitted)} menunggu ·{" "}
+                {nf.format(counts.accepted)} diterima
+                {counts.urgent > 0 && (
+                  <span className="font-semibold text-ondel">
+                    {" "}
+                    · {nf.format(counts.urgent)} mendesak
+                  </span>
+                )}
+              </>
+            ) : (
+              <>Halo, {me.name.split(" ")[0]}</>
             )}
+          </p>
+        </div>
+        {VIEWS.length > 1 && (
+          <div
+            className="inline-flex gap-0.5 rounded-xl bg-white p-1 ring-1 ring-malam/10"
+            role="tablist"
+            aria-label="Jenis laporan"
           >
-            {v.label}
-          </button>
-        ))}
+            {VIEWS.filter((v) => v.value !== "region" || coordinator).map((v) => (
+              <button
+                key={v.value}
+                type="button"
+                role="tab"
+                aria-selected={view.value === v.value}
+                title={v.label}
+                onClick={() => go({ view: v.value, status: "" })}
+                className={cn(
+                  "rounded-lg px-3.5 py-1.5 text-sm font-bold whitespace-nowrap transition",
+                  view.value === v.value ? "bg-malam text-white" : "text-tinta/65 hover:text-malam",
+                )}
+              >
+                {v.short}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="-mx-1 mb-5 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
-        {STATUS_FILTERS.map((t) => {
-          const selected = status === t.value;
-          const n = !counts
-            ? null
-            : t.value
-              ? counts[t.value]
-              : counts.submitted + counts.accepted + counts.rejected;
-          return (
-            <button
-              key={t.label}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => go({ status: t.value, page: 1 })}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition",
-                selected
-                  ? "bg-malam text-white"
-                  : "bg-white text-tinta/70 ring-1 ring-malam/10 hover:text-malam",
-              )}
-            >
-              {t.label}
-              {n !== null && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                    selected ? "bg-white/15" : "bg-malam/5",
-                  )}
-                >
-                  {nf.format(n)}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* One toolbar: status, urgent, search, order. */}
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2 ring-1 ring-malam/[0.07]">
+        <fieldset className="flex shrink-0 gap-0.5 overflow-x-auto rounded-xl bg-krem/70 p-1 [scrollbar-width:none]">
+          <legend className="sr-only">Status</legend>
+          {STATUS_FILTERS.map((t) => {
+            const selected = status === t.value;
+            const n = !counts ? null : t.value ? counts[t.value] : total;
+            return (
+              <button
+                key={t.label}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => go({ status: t.value })}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold whitespace-nowrap transition",
+                  selected ? "bg-malam text-white shadow-sm" : "text-malam/70 hover:text-malam",
+                )}
+              >
+                {t.label}
+                {n !== null && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-[11px] leading-5 tabular-nums",
+                      selected ? "bg-white/15" : "bg-malam/[0.07]",
+                    )}
+                  >
+                    {nf.format(n ?? 0)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </fieldset>
+        <button
+          type="button"
+          aria-pressed={urgentOnly}
+          onClick={() => go({ urgent: urgentOnly ? "" : "1" })}
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold whitespace-nowrap transition",
+            urgentOnly
+              ? "bg-ondel text-white"
+              : "text-ondel ring-1 ring-ondel/25 hover:bg-ondel/[0.06]",
+          )}
+        >
+          <Zap className="size-4" aria-hidden="true" /> Mendesak
+        </button>
+        <label className="relative min-w-48 flex-1">
+          <span className="sr-only">Cari laporan</span>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/40"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari judul, uraian, atau kode laporan"
+            className="w-full rounded-xl bg-krem/40 py-2 pr-3 pl-9 text-sm text-malam ring-1 ring-malam/10 outline-none placeholder:text-tinta/40 focus:bg-white focus:ring-2 focus:ring-emas"
+          />
+        </label>
+        <label className="relative inline-flex shrink-0 items-center">
+          <span className="sr-only">Urutkan</span>
+          <ArrowDownUp
+            className="pointer-events-none absolute left-3 size-4 text-tinta/50"
+            aria-hidden="true"
+          />
+          <select
+            value={sortBy.value}
+            onChange={(e) => go({ sort: e.target.value })}
+            className="appearance-none rounded-xl bg-white py-2 pr-4 pl-9 text-sm font-semibold text-malam ring-1 ring-malam/10 outline-none hover:ring-malam/25 focus:ring-2 focus:ring-emas"
+          >
+            {SORTS.map((x) => (
+              <option key={x.value} value={x.value}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {filtered && (
+          <button
+            type="button"
+            onClick={() => {
+              setQ("");
+              set({ status: "", urgent: "", q: "" });
+            }}
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-semibold text-tinta/60 hover:text-ondel"
+          >
+            <X className="size-4" aria-hidden="true" /> Reset
+          </button>
+        )}
       </div>
 
       {!data ? (
@@ -167,7 +280,7 @@ export function MyReports() {
           </span>
           <div>
             <p className="text-lg font-extrabold text-malam">
-              {status ? "Tidak ada laporan dengan status ini" : view.empty}
+              {filtered ? "Tidak ada laporan yang cocok dengan filter" : view.empty}
             </p>
             <p className="mt-1 text-sm text-tinta/60">{view.hint}</p>
           </div>
@@ -216,31 +329,15 @@ export function MyReports() {
               </li>
             ))}
           </ul>
-          {pages > 1 && (
-            <nav className="mt-6 flex items-center justify-center gap-2" aria-label="Halaman">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => go({ page: page - 1 })}
-                aria-label="Sebelumnya"
-                className="flex size-10 items-center justify-center rounded-full bg-white text-malam ring-1 ring-malam/10 disabled:opacity-40"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <span className="px-3 text-sm text-tinta/60">
-                Halaman <b className="text-malam">{page}</b> dari {pages}
+          <div ref={end} className="flex justify-center py-6 text-sm text-tinta/50">
+            {isFetchingNextPage ? (
+              <span className="inline-flex items-center gap-2">
+                <Spinner className="size-4" /> Memuat laporan berikutnya
               </span>
-              <button
-                type="button"
-                disabled={page >= pages}
-                onClick={() => go({ page: page + 1 })}
-                aria-label="Berikutnya"
-                className="flex size-10 items-center justify-center rounded-full bg-white text-malam ring-1 ring-malam/10 disabled:opacity-40"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </nav>
-          )}
+            ) : !hasNextPage && data.items.length > 15 ? (
+              "Semua laporan sudah ditampilkan."
+            ) : null}
+          </div>
         </div>
       )}
     </>

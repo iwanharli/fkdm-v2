@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, type ReactNode, useContext, useEffect } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
 import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
@@ -32,6 +32,13 @@ import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 
 const MeContext = createContext<CurrentUser | null>(null);
+
+const SCROLL_ID = "member-scroll";
+
+/** Pelapor pages scroll inside the shell (not the window): use this instead of window.scrollTo. */
+export function scrollMemberTop(behavior: ScrollBehavior = "auto") {
+  document.getElementById(SCROLL_ID)?.scrollTo({ top: 0, behavior });
+}
 
 /** The signed-in user, available inside MemberShell. */
 export function useMe(): CurrentUser {
@@ -62,6 +69,12 @@ export function MemberShell({ children }: { children: ReactNode }) {
     refetchInterval: 60_000,
   });
   const chat = useChatStatus(!!me.data);
+  const scroller = useRef<HTMLElement>(null);
+  // The browser does not reset an inner scroller on navigation: every page starts at the top.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on every route change
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [pathname]);
   const { signOut, pending: leaving } = useSignOut();
 
   // Only a missing or expired session means signing in again; a server or network problem
@@ -105,9 +118,11 @@ export function MemberShell({ children }: { children: ReactNode }) {
 
   return (
     <MeContext.Provider value={user}>
-      <div className="relative isolate min-h-dvh bg-krem">
+      {/* The header stays put; only the page below it scrolls, with room always kept for the
+          scrollbar so pages of different lengths do not shift sideways. */}
+      <div className="relative isolate flex h-dvh flex-col bg-krem">
         <KawungPattern id="kawung-member" className="-z-10 text-malam/[0.035]" />
-        <header className="relative bg-malam text-white">
+        <header className="relative z-20 shrink-0 bg-malam text-white">
           <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-6 px-5 sm:px-8 xl:px-12">
             <Link href="/reports" className="flex items-center gap-3">
               <FkdmLogo preload className="h-10" />
@@ -207,25 +222,31 @@ export function MemberShell({ children }: { children: ReactNode }) {
         </header>
 
         <main
-          className={cn(
-            "mx-auto max-w-[88rem] px-5 pt-12 sm:px-8 xl:px-12",
-            showTabs ? "pb-32 md:pb-12" : "pb-12",
-          )}
+          id={SCROLL_ID}
+          ref={scroller}
+          className="scroll-quiet min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
         >
-          {user.biodataMissing.length > 0 && pathname !== "/profile/lengkapi" && (
-            <Link
-              href="/profile/lengkapi"
-              className="mb-6 flex items-center gap-3 rounded-2xl bg-emas/15 px-5 py-4 text-sm text-malam ring-1 ring-emas/40 transition hover:bg-emas/25"
-            >
-              <IdCard className="size-5 shrink-0 text-ondel" aria-hidden="true" />
-              <span className="flex-1">
-                <b>Biodata belum lengkap.</b> Lengkapi {user.biodataMissing.join(", ")} sebelum
-                membuat laporan baru.
-              </span>
-              <span className="font-bold whitespace-nowrap text-ondel">Lengkapi</span>
-            </Link>
-          )}
-          {children}
+          <div
+            className={cn(
+              "mx-auto max-w-[88rem] px-5 pt-12 sm:px-8 xl:px-12",
+              showTabs ? "pb-32 md:pb-12" : "pb-12",
+            )}
+          >
+            {user.biodataMissing.length > 0 && pathname !== "/profile/lengkapi" && (
+              <Link
+                href="/profile/lengkapi"
+                className="mb-6 flex items-center gap-3 rounded-2xl bg-emas/15 px-5 py-4 text-sm text-malam ring-1 ring-emas/40 transition hover:bg-emas/25"
+              >
+                <IdCard className="size-5 shrink-0 text-ondel" aria-hidden="true" />
+                <span className="flex-1">
+                  <b>Biodata belum lengkap.</b> Lengkapi {user.biodataMissing.join(", ")} sebelum
+                  membuat laporan baru.
+                </span>
+                <span className="font-bold whitespace-nowrap text-ondel">Lengkapi</span>
+              </Link>
+            )}
+            {children}
+          </div>
         </main>
 
         {showTabs && (

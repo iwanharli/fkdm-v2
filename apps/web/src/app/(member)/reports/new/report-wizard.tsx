@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { KembangKelapa } from "@/components/landing/ornaments";
+import { scrollMemberTop } from "@/components/member-shell";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
@@ -70,7 +71,7 @@ export function ReportWizard() {
     }
     setDirection(target > step ? 1 : -1);
     setStep(target);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollMemberTop("smooth");
   }
 
   async function submit(data: ReportForm) {
