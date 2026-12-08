@@ -163,3 +163,16 @@ const TEST_TEXT =
 export function isTestReport(title: string | null, description: string | null): boolean {
   return [title, description].some((t) => TEST_TEXT.test(cleanLine(t)?.toLowerCase() ?? ""));
 }
+
+/**
+ * Duplicate v1 accounts of province-level pelapor (checked by hand, Dec 2026): old code -> the
+ * account they use now. Reports, timeline, notifications and tags move to the new account; the
+ * old one is kept for the audit trail, marked deleted and suspended.
+ */
+export const MERGE_ACCOUNTS = new Map<string, string>(
+  Object.entries(accountRules.merge ?? {}),
+);
+
+/** Kept in v2 for the audit trail only: test accounts and merged duplicates. */
+export const isRetiredAccount = (code: string) =>
+  TEST_ACCOUNTS.has(code) || MERGE_ACCOUNTS.has(code);

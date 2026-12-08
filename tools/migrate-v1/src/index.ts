@@ -11,7 +11,9 @@ import {
   cleanTitle,
   fixOccurredAt,
   inJakarta,
+  isRetiredAccount,
   isTestReport,
+  MERGE_ACCOUNTS,
   mapCustomCategory,
   normalizeEmail,
   normalizePhone,
@@ -128,12 +130,12 @@ try {
         phone: normalizePhone(u.phone),
         image: blankToNull(u.picture),
         role: role ?? "member",
-        // Test accounts are kept for the audit trail but cannot sign in.
+        // Test accounts and merged duplicates are kept for the audit trail but cannot sign in.
         status:
-          u.is_active && !TEST_ACCOUNTS.has(u.user_code)
+          u.is_active && !isRetiredAccount(u.user_code)
             ? ("active" as const)
             : ("suspended" as const),
-        deletedAt: TEST_ACCOUNTS.has(u.user_code)
+        deletedAt: isRetiredAccount(u.user_code)
           ? (u.updated_at ?? u.created_at ?? new Date())
           : null,
         regionCode: blankToNull(u.region_code),
@@ -168,13 +170,30 @@ try {
       }
     }
 
+    // Merged duplicates: everything that refers to the old code now points at the new account.
+    const mergedInto = new Map<string, string>();
+    for (const [oldCode, newCode] of MERGE_ACCOUNTS) {
+      const target = userId.get(newCode);
+      if (!target || !userId.has(oldCode)) {
+        warn(`merge ${oldCode} -> ${newCode}: account missing, not merged`);
+        continue;
+      }
+      mergedInto.set(oldCode, newCode);
+      userId.set(oldCode, target);
+      count("accounts merged into their new account");
+    }
+
     // ---- Member profiles: personal data from each user's latest report ----
     const profiles = await v1`
       SELECT DISTINCT ON (user_code) user_code, nik, birthplace, birthdate::text AS birthdate, gender
       FROM t_issue_recorded ORDER BY user_code, created_at DESC`;
+    const ownProfile = new Set(profiles.map((p) => p.user_code as string));
     for (const p of profiles) {
       const id = userId.get(p.user_code);
       if (!id) continue;
+      // A merged old account only fills in data the new account has no report of its own for.
+      const into = mergedInto.get(p.user_code);
+      if (into && ownProfile.has(into)) continue;
       const { nik, valid } = normalizeNik(p.nik);
       if (!valid) warn(`user ${p.user_code}: NIK "${nik}" is not 16 digits`);
       const values = {
