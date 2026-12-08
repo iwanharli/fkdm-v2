@@ -199,6 +199,10 @@ export async function listReports(access: Access, input: ListInput) {
         -- Field (bidang) = the category's ancestor just below the root; a root counts as itself.
         case when gp.id is not null then p.code else c.code end as "categoryField",
         coalesce(c.color, p.color, gp.color) as "categoryColor",
+        (select a.id from ${schema.reportAttachments} a
+          where a.report_id = r.id and a.mime_type like 'image/%' order by a.created_at, a.id limit 1) as "coverId",
+        left(regexp_replace(r.description, '[[:space:]]+', ' ', 'g'), 160) as excerpt,
+        (select count(*)::int from ${schema.reportEvents} e where e.report_id = r.id and e.type = 'comment') as comments,
         count(*) over ()::int as total
       ${from}
       join ${schema.users} u on u.id = r.reporter_id

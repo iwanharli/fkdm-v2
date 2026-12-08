@@ -42,9 +42,13 @@ const ICONS: [prefix: string, icon: LucideIcon][] = [
   ["CAT008", MessageSquareWarning],
 ];
 
-const FALLBACK_COLOR = "#1c2f63";
+export const FALLBACK_COLOR = "#1c2f63";
 
 /** Rounded square with the category's icon on a light wash of its colour. */
+/** The icon of a category field (bidang), for drawing it at any size. */
+export const iconForField = (field: string | null): LucideIcon =>
+  (field && ICONS.find(([prefix]) => field.startsWith(prefix))?.[1]) || FileText;
+
 export function CategoryIcon({
   field,
   color,
@@ -54,7 +58,7 @@ export function CategoryIcon({
   color: string | null;
   size?: "md" | "lg";
 }) {
-  const Icon = (field && ICONS.find(([prefix]) => field.startsWith(prefix))?.[1]) || FileText;
+  const Icon = iconForField(field);
   const c = color ?? FALLBACK_COLOR;
   return (
     <span

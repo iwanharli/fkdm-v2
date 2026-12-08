@@ -320,6 +320,11 @@ export const reportListItem = reportSummary.extend({
   categoryField: z.string().nullable(),
   /** The category's colour, inherited from its parent when unset. */
   categoryColor: z.string().nullable(),
+  /** First photo (attachment id), for a cover image on report cards. */
+  coverId: z.uuid().nullable(),
+  /** Start of the description, for card previews. */
+  excerpt: z.string(),
+  comments: z.number(),
 });
 
 export const reportsList = z.object({

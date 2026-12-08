@@ -494,9 +494,16 @@ export function MemberHomeSkeleton() {
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
-        {[2, 1, 2, 1].map((span, i) => (
+        {(
+          [
+            ["attention", 2],
+            ["activity", 1],
+            ["recent", 2],
+            ["area", 1],
+          ] as const
+        ).map(([id, span]) => (
           <div
-            key={i}
+            key={id}
             className={cn(
               "space-y-3 rounded-2xl bg-white p-5 ring-1 ring-malam/[0.07]",
               span === 2 && "lg:col-span-2",
@@ -515,15 +522,21 @@ export function MemberHomeSkeleton() {
 
 export function MemberReportsSkeleton() {
   return (
-    <Loading label="laporan" className="grid gap-3 md:grid-cols-2">
+    <Loading label="laporan" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {rows(6).map((i) => (
-        <div key={i} className="space-y-3 rounded-3xl bg-white p-5 ring-1 ring-malam/[0.07]">
-          <div className="flex justify-between">
-            <Skeleton className="h-6 w-24 rounded-full" />
-            <Skeleton className="h-3 w-20" />
+        <div key={i} className="overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07]">
+          <Skeleton className="aspect-[16/8] w-full rounded-none" />
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-5 w-24 rounded-full" />
+            <Skeleton className={cn("h-5", i % 2 ? "w-3/4" : "w-2/3")} />
+            <Skeleton className="h-3 w-full" />
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {rows(3).map((j) => (
+                <Skeleton key={j} className="h-1.5 rounded-full" />
+              ))}
+            </div>
+            <Skeleton className="h-3 w-1/2" />
           </div>
-          <Skeleton className={cn("h-5", i % 2 ? "w-3/4" : "w-2/3")} />
-          <Skeleton className="h-3 w-1/2" />
         </div>
       ))}
     </Loading>

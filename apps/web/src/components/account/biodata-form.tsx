@@ -332,15 +332,18 @@ function BirthplacePicker({
           aria-invalid={!!error || undefined}
         />
         {open && options.length > 0 && (
-          <ul
+          // The input keeps focus (aria-activedescendant style); options are picked with the
+          // arrow keys and Enter, or the mouse.
+          <div
             id="bd-place-list"
             role="listbox"
             className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl bg-white py-1 shadow-[0_20px_50px_-15px_rgba(11,23,54,0.35)] ring-1 ring-malam/10"
           >
             {options.map((o, i) => (
-              <li
+              <div
                 key={o.code + o.name}
                 role="option"
+                tabIndex={-1}
                 aria-selected={i === active}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -355,9 +358,9 @@ function BirthplacePicker({
                 >
                   {o.province}
                 </span>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </div>
     </Field>

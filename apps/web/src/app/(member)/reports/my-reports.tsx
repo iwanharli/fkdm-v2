@@ -2,18 +2,19 @@
 
 import { isCoordinator, type ReportsListInput } from "@fkdm/shared";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
-import { ArrowDownUp, FilePlus2, Inbox, Paperclip, Search, UserRound, X, Zap } from "lucide-react";
+import { ArrowDownUp, FilePlus2, Inbox, Search, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/components/member-shell";
-import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { STATUS_FILTERS } from "@/components/report/status-badge";
 import { MemberReportsSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
-import { ago, nf, shortRegion } from "@/lib/format";
+import { nf } from "@/lib/format";
 import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
+import { ReportCard } from "./report-card";
 
 const VIEWS = [
   {
@@ -295,37 +296,10 @@ export function MyReports() {
         </div>
       ) : (
         <div className={cn("appear transition-opacity", list.isPlaceholderData && "opacity-60")}>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.items.map((r) => (
               <li key={r.code}>
-                <Link
-                  href={`/reports/${r.code}`}
-                  className="group block h-full rounded-3xl bg-white p-5 ring-1 ring-malam/[0.07] transition hover:-translate-y-0.5 hover:ring-malam/25"
-                >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge status={r.status} />
-                    {r.urgency === "high" && <UrgentBadge />}
-                    <span className="ml-auto text-xs text-tinta/60">{ago(r.createdAt)}</span>
-                  </div>
-                  <p className="mt-3 line-clamp-2 font-extrabold text-malam group-hover:text-ondel">
-                    {r.title}
-                  </p>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-tinta/55">
-                    <span className="font-mono">{r.code}</span>
-                    <span>· {shortRegion(r.regionName)}</span>
-                    {r.categoryName && <span>· {r.categoryName}</span>}
-                    {r.attachments > 0 && (
-                      <span className="inline-flex items-center gap-0.5">
-                        · <Paperclip className="size-3" aria-label="lampiran" /> {r.attachments}
-                      </span>
-                    )}
-                  </p>
-                  {view.value && (
-                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-tinta/65">
-                      <UserRound className="size-3.5" aria-hidden="true" /> {r.reporterName}
-                    </p>
-                  )}
-                </Link>
+                <ReportCard r={r} showReporter={!!view.value} />
               </li>
             ))}
           </ul>
