@@ -1,0 +1,1 @@
+ALTER TABLE "reports" ADD COLUMN "escalated_at" timestamp with time zone;

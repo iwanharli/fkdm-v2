@@ -56,6 +56,8 @@ export const reports = pgTable(
     submissionKey: uuid(),
     reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),
     reviewedAt: timestamp({ withTimezone: true }),
+    // Urgent report still waiting past its deadline was raised to province officers (once).
+    escalatedAt: timestamp({ withTimezone: true }),
     search: tsvector().generatedAlwaysAs(
       sql`to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(description, ''))`,
     ),

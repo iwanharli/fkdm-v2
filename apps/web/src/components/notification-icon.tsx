@@ -1,5 +1,6 @@
 import type { Notification } from "@fkdm/shared";
 import {
+  AlarmClock,
   Bell,
   CircleCheck,
   CircleX,
@@ -15,6 +16,8 @@ import { cn } from "@/lib/utils";
 /** Icon and colour per notification kind (types are written in apps/api/src/report-notify.ts). */
 function look(n: Notification) {
   switch (n.type) {
+    case "report_escalated":
+      return { Icon: AlarmClock, tone: "bg-ondel text-white" };
     case "area_alert":
       return { Icon: Megaphone, tone: "bg-emas text-malam" };
     case "report_urgent":

@@ -2,6 +2,7 @@ import { JOB_QUEUE } from "@fkdm/shared";
 import { Queue, Worker } from "bullmq";
 import IORedis from "ioredis";
 import { lastWeekStart, summarizeWeeks } from "./ai/weekly.ts";
+import { escalateLateReports } from "./escalate.ts";
 import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
 import { pushReady, sendPendingPush } from "./push/send.ts";
 
@@ -42,28 +43,32 @@ worker.on("failed", (job, err) => {
     emailFailedForGood(job.data, err.message).catch((e) => console.error("recording failure", e));
 });
 
-// Browser push every 15 s. A plain timer (one worker process): no queue entries every 15 s.
-let pushing = false;
-const pushTimer = pushReady
-  ? setInterval(async () => {
-      if (pushing) return;
-      pushing = true;
-      try {
-        const sent = await sendPendingPush();
-        if (sent) console.log(`push: ${sent} sent`);
-      } catch (error) {
-        console.error("push round failed", (error as Error).message);
-      } finally {
-        pushing = false;
-      }
-    }, 15_000)
-  : null;
-if (!pushReady) console.log("push: VAPID keys not set, browser push is off");
+/** Runs `task` every `ms` in this (single) worker process, never two rounds at once. */
+function every(ms: number, name: string, task: () => Promise<number>) {
+  let running = false;
+  return setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      const done = await task();
+      if (done) console.log(`${name}: ${done}`);
+    } catch (error) {
+      console.error(`${name} round failed`, (error as Error).message);
+    } finally {
+      running = false;
+    }
+  }, ms);
+}
+
+// Plain timers rather than queue schedules: no queue entries every few seconds.
+const timers = [every(5 * 60_000, "escalated", escalateLateReports)];
+if (pushReady) timers.push(every(15_000, "push sent", sendPendingPush));
+else console.log("push: VAPID keys not set, browser push is off");
 
 // Finish the jobs in hand before exiting on deploy/restart.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => {
-    if (pushTimer) clearInterval(pushTimer);
+    for (const t of timers) clearInterval(t);
     await worker.close();
     process.exit(0);
   });
