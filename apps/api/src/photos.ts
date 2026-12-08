@@ -82,7 +82,7 @@ export async function watermark(bytes: Uint8Array, label: PhotoLabel): Promise<B
   const { width: w, height: h } = base.info;
   const band = Math.round(Math.max(44, Math.min(w, h) * 0.075));
   const pad = Math.round(band * 0.32);
-  const font = Math.round(band * 0.34);
+  const fontMax = Math.round(band * 0.34);
   const logoH = Math.round(band * 0.72);
   // One "FKDM JAKARTA" per tile, with room around it so the words never run together.
   const tile = Math.round(Math.max(w, h) / 3.6);
@@ -92,6 +92,10 @@ export async function watermark(bytes: Uint8Array, label: PhotoLabel): Promise<B
     .filter(Boolean)
     .join("\u2002·\u2002");
   const textX = pad + Math.round(logoH * 0.85) + pad;
+  // Narrow (portrait) photos: shrink the text until the whole line fits in the band.
+  // shortcut: width estimated at 0.6 em per character; a real text measure is not available here.
+  const chars = `FKDM DKI Jakarta · ${info}`.length;
+  const font = Math.max(10, Math.min(fontMax, Math.floor((w - textX - pad) / (chars * 0.6))));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
   <defs>
     <pattern id="p" width="${tile}" height="${Math.round(tile * 0.5)}" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">

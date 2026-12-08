@@ -6,7 +6,7 @@ import { rows } from "./sql.ts";
 import { readReportFile, readStoredFile, writeStoredFile } from "./storage.ts";
 
 // Bump to redraw every cached copy after a design change.
-const VERSION = "v1";
+const VERSION = "v2";
 
 /** The watermarked copy of a photo attachment, made once and then read from the cache. */
 export async function displayPhoto(attachmentId: string): Promise<Buffer | null> {
