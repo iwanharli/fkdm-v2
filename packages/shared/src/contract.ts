@@ -53,6 +53,53 @@ export const category = z.object({
 export const region = z.object({ code: z.string(), name: z.string(), level: z.number().int() });
 
 export type CurrentUser = z.infer<typeof currentUser>;
+
+/** Pelapor home: their own numbers, what needs them, and aggregate figures of their area. */
+export const memberDashboard = z.object({
+  regionName: z.string().nullable(),
+  counts: z.object({
+    thisMonth: z.number(),
+    submitted: z.number(),
+    accepted: z.number(),
+    rejected: z.number(),
+    urgent: z.number(),
+    total: z.number(),
+  }),
+  /** Decisions and comments on their reports, and reports they are tagged on (last 14 days). */
+  attention: z.array(
+    z.object({
+      kind: z.enum(["accepted", "rejected", "comment", "tagged"]),
+      code: z.string(),
+      title: z.string(),
+      text: z.string().nullable(),
+      at: z.date(),
+    }),
+  ),
+  recent: z.array(
+    z.object({
+      code: z.string(),
+      title: z.string(),
+      status: z.enum(reportStatuses),
+      urgency: z.enum(reportUrgencies),
+      createdAt: z.date(),
+      categoryName: z.string().nullable(),
+    }),
+  ),
+  /** Own reports per month, oldest first (last 6 months). */
+  monthly: z.array(z.object({ month: z.string(), count: z.number() })),
+  /** Share of decided reports that were accepted, 0-100; null before any decision. */
+  acceptedRate: z.number().nullable(),
+  area: z.object({
+    name: z.string().nullable(),
+    week: z.number(),
+    lastWeek: z.number(),
+    topCategories: z.array(z.object({ name: z.string(), count: z.number() })),
+    summary: z
+      .object({ regionName: z.string(), weekStart: z.string(), text: z.string() })
+      .nullable(),
+  }),
+});
+export type MemberDashboard = z.infer<typeof memberDashboard>;
 export type Category = z.infer<typeof category>;
 export type Region = z.infer<typeof region>;
 
@@ -614,6 +661,8 @@ export const contract = {
   reports: {
     create: oc.input(createReportInput).output(z.object({ code: z.string() })),
     /** The signed-in user's own reports. */
+    /** Pelapor home page (own figures, attention list, area aggregates). */
+    dashboard: oc.output(memberDashboard),
     mine: oc.input(reportsListInput).output(reportsList),
     /**
      * A report the signed-in volunteer may open: their own, one they are tagged on, or (for

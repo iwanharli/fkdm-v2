@@ -470,6 +470,49 @@ export function FormSkeleton({ label, fields = 3 }: { label: string; fields?: nu
 
 // ---------------- Pelapor pages ----------------
 
+/** Pelapor home: greeting, four figures, then two rows of panels. */
+export function MemberHomeSkeleton() {
+  return (
+    <Loading label="beranda" className="space-y-5">
+      <div className="flex items-end justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-64" />
+          <Skeleton className="h-3 w-80" />
+        </div>
+        <Skeleton className="h-11 w-40 rounded-xl" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {rows(4).map((i) => (
+          <div key={i} className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-malam/[0.07]">
+            <div className="flex justify-between">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="size-8 rounded-lg" />
+            </div>
+            <Skeleton className="h-8 w-14" />
+            <Skeleton className="h-2.5 w-28" />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-3">
+        {[2, 1, 2, 1].map((span, i) => (
+          <div
+            key={i}
+            className={cn(
+              "space-y-3 rounded-2xl bg-white p-5 ring-1 ring-malam/[0.07]",
+              span === 2 && "lg:col-span-2",
+            )}
+          >
+            <Skeleton className="h-4 w-40" />
+            {rows(span === 2 ? 4 : 3).map((j) => (
+              <Skeleton key={j} className={cn("h-10", j % 2 ? "w-11/12" : "w-full")} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
 export function MemberReportsSkeleton() {
   return (
     <Loading label="laporan" className="grid gap-3 md:grid-cols-2">

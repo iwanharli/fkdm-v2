@@ -34,6 +34,7 @@ import {
 } from "./management.ts";
 import { getMapPoints, getRegionShapes } from "./map.ts";
 import { chatStatus } from "./matrix/status.ts";
+import { memberDashboard } from "./member-dashboard.ts";
 import { getMember, listMembers } from "./members.ts";
 import { listNotifications, markRead, unreadCount } from "./notifications.ts";
 import { getProfile, updateProfile } from "./profile.ts";
@@ -191,6 +192,11 @@ export const router = os.router({
       .use(authed)
       .use(pelaporOnly)
       .handler(({ input, context }) => createReport(input, context.session.user.id)),
+    dashboard: os.reports.dashboard
+      .use(authed)
+      .handler(({ context }) =>
+        memberDashboard(context.session.user.id, context.session.user.regionCode ?? null),
+      ),
     mine: os.reports.mine
       .use(authed)
       .handler(({ input, context }) => listReports({ reporterId: context.session.user.id }, input)),

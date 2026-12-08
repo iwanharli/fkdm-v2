@@ -77,7 +77,7 @@ export function homeFor(role: string, next: string | null): string {
   // Only same-site paths; "//x" and "/\x" would send the browser to another host.
   const safeNext = next && /^\/(?![/\\])/.test(next) ? next : null;
   if (role === "member")
-    return safeNext && !safeNext.startsWith("/admin") ? safeNext : "/reports/new";
+    return safeNext && !safeNext.startsWith("/admin") ? safeNext : "/dashboard";
   return safeNext ?? "/admin";
 }
 

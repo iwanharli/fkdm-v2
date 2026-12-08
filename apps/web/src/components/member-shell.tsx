@@ -6,6 +6,7 @@ import {
   Bell,
   ChevronDown,
   FileText,
+  House,
   IdCard,
   LogOut,
   MessagesSquare,
@@ -48,6 +49,7 @@ export function useMe(): CurrentUser {
 }
 
 const LINKS = [
+  { href: "/dashboard", label: "Beranda", icon: House },
   { href: "/reports", label: "Laporan", icon: FileText },
   { href: "/chat", label: "Chat", icon: MessagesSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
@@ -124,7 +126,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
         <KawungPattern id="kawung-member" className="-z-10 text-malam/[0.035]" />
         <header className="relative z-20 shrink-0 bg-malam text-white">
           <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-6 px-5 sm:px-8 xl:px-12">
-            <Link href="/reports" className="flex items-center gap-3">
+            <Link href="/dashboard" className="flex items-center gap-3">
               <FkdmLogo preload className="h-10" />
               <span className="text-lg font-extrabold">
                 FKDM <span className="text-emas">Jakarta</span>
@@ -256,18 +258,16 @@ export function MemberShell({ children }: { children: ReactNode }) {
           >
             <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
               <Tab
+                href="/dashboard"
+                label="Beranda"
+                icon={House}
+                active={isActive(pathname, "/dashboard")}
+              />
+              <Tab
                 href="/reports"
                 label="Laporan"
                 icon={FileText}
                 active={isActive(pathname, "/reports")}
-              />
-              <Tab
-                href="/chat"
-                label="Chat"
-                icon={MessagesSquare}
-                active={isActive(pathname, "/chat")}
-                badge={chatBadge}
-                badgeLabel="pesan"
               />
               <li className="flex justify-center">
                 <Link
@@ -279,17 +279,19 @@ export function MemberShell({ children }: { children: ReactNode }) {
                 </Link>
               </li>
               <Tab
+                href="/chat"
+                label="Chat"
+                icon={MessagesSquare}
+                active={isActive(pathname, "/chat")}
+                badge={chatBadge}
+                badgeLabel="pesan"
+              />
+              <Tab
                 href="/notifications"
                 label="Notifikasi"
                 icon={Bell}
                 active={isActive(pathname, "/notifications")}
                 badge={badge}
-              />
-              <Tab
-                href="/profile"
-                label="Profil"
-                icon={UserRound}
-                active={isActive(pathname, "/profile")}
               />
             </ul>
           </nav>
