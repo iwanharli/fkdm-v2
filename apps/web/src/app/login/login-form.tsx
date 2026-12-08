@@ -74,7 +74,8 @@ export function LoginForm() {
 
   async function goHome() {
     const me = await api.me().catch(() => null);
-    if (me) splash.show({ name: me.name, staff: isStaff(me.role) });
+    // Wait until the splash covers the screen, so the next page never shows through it.
+    if (me) await splash.show({ name: me.name, staff: isStaff(me.role) });
     router.replace(homeFor(me?.role ?? "member", readNext()));
     clearNext();
   }

@@ -7,19 +7,23 @@ import { KawungPattern } from "@/components/landing/ornaments";
 
 type SplashInfo = { name: string; staff: boolean };
 type Splash = {
-  /** Cover the screen right after signing in, before navigating away from the login page. */
-  show: (info: SplashInfo) => void;
+  /**
+   * Cover the screen right after signing in. Resolves once the splash is opaque: navigate only
+   * then, or the next page shows through while it fades in.
+   */
+  show: (info: SplashInfo) => Promise<void>;
   /** Called by the destination shell once the account is loaded; the splash then fades out. */
   ready: () => void;
 };
 
-const Context = createContext<Splash>({ show: () => {}, ready: () => {} });
+const Context = createContext<Splash>({ show: async () => {}, ready: () => {} });
 export const useSplash = () => useContext(Context);
 
 // Long enough to read the greeting, short enough not to feel like waiting.
 const MIN_MS = 1000;
 // Never trap anyone behind the splash if the next page fails to report ready.
 const MAX_MS = 8000;
+const FADE_IN_S = 0.25;
 
 /**
  * Welcome screen between signing in and the first page. It lives above the routes, so it stays
@@ -46,6 +50,7 @@ export function SplashProvider({ children }: { children: ReactNode }) {
         setLoaded(false);
         setMinDone(false);
         setInfo(next);
+        return new Promise((resolve) => setTimeout(resolve, FADE_IN_S * 1000 + 50));
       },
       ready: () => setLoaded(true),
     }),
@@ -89,7 +94,7 @@ function SplashScreen({
       aria-live="polite"
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-malam text-white"
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: 1, transition: { duration: FADE_IN_S, ease: "easeOut" } }}
       exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }}
       transition={{ duration: 0.45, ease: "easeOut" }}
     >
