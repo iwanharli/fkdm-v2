@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * White content card with a title bar set apart from the body. `tone="navy"`: the staff panel's
- * navy bar; default: a soft cream bar with the icon in a navy tile (pelapor pages, account).
+ * navy bar; default: a cool blue-grey bar (set apart from the cream page) with the icon in a navy
+ * tile (pelapor pages, account).
  */
 export function Card({
   title,
@@ -45,7 +46,7 @@ export function Card({
           "relative flex flex-wrap items-center justify-between gap-3",
           navy
             ? "min-h-14 bg-malam px-5 py-2.5 text-white"
-            : "min-h-16 border-b border-malam/[0.07] bg-gradient-to-b from-krem/80 to-krem/30 px-6 py-3.5 dark:border-white/10 dark:from-night dark:to-night-2",
+            : "min-h-16 border-b border-malam/[0.08] bg-[#eef1f7] px-6 py-3.5 dark:border-white/10 dark:from-night dark:to-night-2",
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">

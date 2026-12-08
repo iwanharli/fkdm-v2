@@ -116,7 +116,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
         </section>
 
         <section className="rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
-          <header className="flex min-h-16 items-center justify-between rounded-t-2xl border-b border-malam/[0.07] bg-gradient-to-b from-krem/80 to-krem/30 px-5 py-3.5">
+          <header className="flex min-h-16 items-center justify-between rounded-t-2xl border-b border-malam/[0.08] bg-[#eef1f7] px-5 py-3.5">
             <h2 className="inline-flex items-center gap-2.5 font-extrabold tracking-tight text-malam">
               <span className="flex size-9 items-center justify-center rounded-xl bg-malam text-emas shadow-sm">
                 <MessagesSquare className="size-[18px]" aria-hidden="true" />
