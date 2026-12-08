@@ -122,7 +122,7 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 placeholder="Masukkan 16 digit NIK"
                 inputMode="numeric"
                 value={form.nik}
-                maxLength={16}
+                // No maxLength: a pasted "3174 0215 0690 0001" is longer than 16 before spaces go.
                 onChange={(e) => set("nik", e.target.value.replace(/\D/g, "").slice(0, 16))}
                 className="font-mono tracking-wider"
                 aria-invalid={!!errors.nik || undefined}
