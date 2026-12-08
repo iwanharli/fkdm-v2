@@ -10,4 +10,5 @@ export * from "./jobs.ts";
 export * from "./keywords.ts";
 export * from "./management.ts";
 export * from "./password.ts";
+export * from "./regions-id.ts";
 export * from "./scope.ts";

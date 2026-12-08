@@ -2,6 +2,7 @@
 // field. Shared by the API (enforcement), the web form and the v1 migration.
 import { z } from "zod";
 import { genders } from "./enums.ts";
+import { PROVINCES, REGENCIES } from "./regions-id.ts";
 
 /**
  * Accounts without an email get `<code>@tanpa-email.invalid`: the auth library needs a unique
@@ -25,47 +26,63 @@ export function normalizePhone(v: string | null | undefined): string | null {
   return `+62${d}`;
 }
 
-/** Province codes as used in the first two digits of a NIK (Kemendagri). */
-export const NIK_PROVINCES: Record<string, string> = {
-  "11": "Aceh",
-  "12": "Sumatera Utara",
-  "13": "Sumatera Barat",
-  "14": "Riau",
-  "15": "Jambi",
-  "16": "Sumatera Selatan",
-  "17": "Bengkulu",
-  "18": "Lampung",
-  "19": "Kepulauan Bangka Belitung",
-  "21": "Kepulauan Riau",
-  "31": "DKI Jakarta",
-  "32": "Jawa Barat",
-  "33": "Jawa Tengah",
-  "34": "DI Yogyakarta",
-  "35": "Jawa Timur",
-  "36": "Banten",
-  "51": "Bali",
-  "52": "Nusa Tenggara Barat",
-  "53": "Nusa Tenggara Timur",
-  "61": "Kalimantan Barat",
-  "62": "Kalimantan Tengah",
-  "63": "Kalimantan Selatan",
-  "64": "Kalimantan Timur",
-  "65": "Kalimantan Utara",
-  "71": "Sulawesi Utara",
-  "72": "Sulawesi Tengah",
-  "73": "Sulawesi Selatan",
-  "74": "Sulawesi Tenggara",
-  "75": "Gorontalo",
-  "76": "Sulawesi Barat",
-  "81": "Maluku",
-  "82": "Maluku Utara",
-  "91": "Papua",
-  "92": "Papua Barat",
-  "93": "Papua Selatan",
-  "94": "Papua Tengah",
-  "95": "Papua Pegunungan",
-  "96": "Papua Barat Daya",
-};
+/** Province names by the first two digits of a NIK (kode wilayah Kemendagri). */
+export const NIK_PROVINCES = PROVINCES;
+
+/** Born outside Indonesia: the one birthplace that is not a kabupaten/kota. */
+export const BIRTHPLACE_ABROAD = "Luar Indonesia";
+
+/** Birthplace choices: every kabupaten/kota, with its province to tell similar names apart. */
+export const BIRTHPLACES = REGENCIES.map(([code, name]) => ({
+  code,
+  name,
+  province: PROVINCES[code.slice(0, 2)] ?? "",
+}));
+const birthplaceByKey = new Map<string, string>([
+  ...BIRTHPLACES.map((b) => [b.name.toLowerCase(), b.name] as const),
+  [BIRTHPLACE_ABROAD.toLowerCase(), BIRTHPLACE_ABROAD],
+]);
+
+/** The listed birthplace a typed value refers to ("kota  bandung" -> "Kota Bandung"), or null. */
+export function canonicalBirthplace(v: string | null | undefined): string | null {
+  const key = v?.replace(/\s+/g, " ").trim().toLowerCase();
+  return key ? (birthplaceByKey.get(key) ?? null) : null;
+}
+
+/** Kabupaten/kota where a NIK was issued: a likely birthplace to offer first. */
+export function birthplaceFromNik(nik: string): string | null {
+  const code = nik.replace(/\D/g, "").slice(0, 4);
+  return code.length === 4
+    ? (BIRTHPLACES.find((b) => b.code === `${code.slice(0, 2)}.${code.slice(2)}`)?.name ?? null)
+    : null;
+}
+
+/**
+ * Birthplaces matching a search ("bandung", "kab bogor", "jawa barat"): every word must appear
+ * in the name or province; names starting with the search come first.
+ */
+export function searchBirthplaces(query: string, limit = 8) {
+  const words = query
+    .toLowerCase()
+    .replace(/\bkab\.?\b/g, "kabupaten")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return [];
+  const bare = (n: string) => n.toLowerCase().replace(/^(kota|kabupaten) /, "");
+  const first = words.join(" ");
+  const rank = (n: string) => (bare(n) === first ? 0 : bare(n).startsWith(first) ? 1 : 2);
+  const all = [...BIRTHPLACES, { code: "", name: BIRTHPLACE_ABROAD, province: "" }];
+  return (
+    all
+      .filter((b) => {
+        const hay = `${b.name} ${b.province}`.toLowerCase();
+        return words.every((w) => hay.includes(w));
+      })
+      // Exact name first ("bandung": Kota and Kabupaten Bandung), then names starting with it.
+      .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name))
+      .slice(0, limit)
+  );
+}
 
 export type NikInfo = {
   /** YYYY-MM-DD, from digits 7-12 (DDMMYY; women add 40 to the day). */
@@ -203,16 +220,16 @@ export const biodataInput = z
       .transform((v) => v.replace(/\D/g, ""))
       .refine((v) => v.length === 16, "NIK harus 16 digit")
       .refine(isValidNik, "NIK tidak valid, periksa kembali sesuai KTP"),
-    birthplace: z
-      .string()
-      .transform((v) => tidyName(v) ?? "")
-      .pipe(
-        z
-          .string()
-          .min(3, "Tempat lahir wajib diisi")
-          .max(100, "Tempat lahir maksimal 100 karakter")
-          .regex(NAME_CHARS, "Tempat lahir hanya boleh berisi huruf"),
-      ),
+    // One of the listed kabupaten/kota (or abroad), stored with its official name.
+    birthplace: z.string().transform((v, ctx) => {
+      const name = canonicalBirthplace(v);
+      if (!name)
+        ctx.addIssue({
+          code: "custom",
+          message: v.trim() ? "Pilih tempat lahir dari daftar" : "Tempat lahir wajib diisi",
+        });
+      return name ?? "";
+    }),
   })
   // Birth date and sex are not typed: they are read from the NIK, so they always agree with it.
   .transform((v, ctx) => {
@@ -294,7 +311,7 @@ export function missingBiodata(s: Stored, opts: { verifiedEmail?: boolean } = {}
     missing.push(BIODATA_FIELDS.email);
   if (!normalizePhone(s.phone)) missing.push(BIODATA_FIELDS.phone);
   if (!s.nik || !isValidNik(s.nik)) missing.push(BIODATA_FIELDS.nik);
-  if (!NAME_CHARS.test(tidyName(s.birthplace) ?? "")) missing.push(BIODATA_FIELDS.birthplace);
+  if (!canonicalBirthplace(s.birthplace)) missing.push(BIODATA_FIELDS.birthplace);
   // Birth date and sex must be the ones in the NIK (data saved before that rule may differ).
   const info = s.nik ? nikInfo(s.nik) : null;
   if (

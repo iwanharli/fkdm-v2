@@ -209,7 +209,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
         <main
           className={cn(
             "mx-auto max-w-6xl px-5 pt-12 sm:px-8",
-            showTabs ? "pb-32 md:pb-20" : "pb-20",
+            showTabs ? "pb-32 md:pb-12" : "pb-12",
           )}
         >
           {user.biodataMissing.length > 0 && pathname !== "/profile/lengkapi" && (

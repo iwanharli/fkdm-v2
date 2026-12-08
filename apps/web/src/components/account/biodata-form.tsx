@@ -1,8 +1,15 @@
 "use client";
 
-import { BIODATA_FIELDS, biodataInput, nikInfo, tidyName } from "@fkdm/shared";
+import {
+  BIODATA_FIELDS,
+  biodataInput,
+  birthplaceFromNik,
+  nikInfo,
+  searchBirthplaces,
+  tidyName,
+} from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, CircleCheck, IdCard } from "lucide-react";
+import { BadgeCheck, CircleCheck, IdCard, ShieldCheck } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { FormSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
@@ -95,13 +102,14 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
           <FormSkeleton label="biodata" fields={7} />
         )
       ) : (
-        <form onSubmit={submit} className="space-y-4" noValidate>
+        // Container queries: three columns on a wide page, two inside the profile's half column.
+        <form onSubmit={submit} className="@container space-y-3" noValidate>
           {b.missing.length > 0 && (
             <p className="rounded-xl bg-emas/15 px-4 py-3 text-sm text-malam">
               Belum lengkap: <b>{b.missing.join(", ")}</b>.
             </p>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-4 gap-y-2 @2xl:grid-cols-2 @5xl:grid-cols-3">
             <Field label={BIODATA_FIELDS.name} htmlFor="bd-name" error={errors.name}>
               <Input
                 id="bd-name"
@@ -135,26 +143,6 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 aria-invalid={!!errors.nik || undefined}
               />
             </Field>
-            {b.emailSource === "google" ? (
-              <GoogleEmail email={b.email} verified={b.emailVerified} />
-            ) : (
-              <Field
-                label={BIODATA_FIELDS.email}
-                htmlFor="bd-email"
-                error={errors.email}
-                hint="Dipakai untuk pemulihan kata sandi dan pemberitahuan laporan."
-              >
-                <Input
-                  id="bd-email"
-                  type="email"
-                  placeholder="Contoh: nama@email.com"
-                  value={form.email}
-                  onChange={(e) => set("email", e.target.value)}
-                  autoComplete="email"
-                  aria-invalid={!!errors.email || undefined}
-                />
-              </Field>
-            )}
             <Field label={BIODATA_FIELDS.phone} htmlFor="bd-phone" error={errors.phone}>
               <Input
                 id="bd-phone"
@@ -168,18 +156,33 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                 aria-invalid={!!errors.phone || undefined}
               />
             </Field>
-            <Field label={BIODATA_FIELDS.birthplace} htmlFor="bd-place" error={errors.birthplace}>
-              <Input
-                id="bd-place"
-                placeholder="Contoh: Jakarta"
-                value={form.birthplace}
-                onChange={(e) => set("birthplace", e.target.value)}
-                onBlur={() => set("birthplace", tidyName(form.birthplace) ?? "")}
-                maxLength={100}
-                aria-invalid={!!errors.birthplace || undefined}
-              />
-            </Field>
-            <FromNik
+            {b.emailSource === "google" ? (
+              <GoogleEmail email={b.email} verified={b.emailVerified} />
+            ) : (
+              <Field
+                label={BIODATA_FIELDS.email}
+                htmlFor="bd-email"
+                error={errors.email}
+                hint="Untuk pemulihan kata sandi dan pemberitahuan."
+              >
+                <Input
+                  id="bd-email"
+                  type="email"
+                  placeholder="Contoh: nama@email.com"
+                  value={form.email}
+                  onChange={(e) => set("email", e.target.value)}
+                  autoComplete="email"
+                  aria-invalid={!!errors.email || undefined}
+                />
+              </Field>
+            )}
+            <BirthplacePicker
+              value={form.birthplace}
+              onChange={(v) => set("birthplace", v)}
+              suggestion={nik ? birthplaceFromNik(form.nik) : null}
+              error={errors.birthplace}
+            />
+            <ReadOnlyField
               id="bd-date"
               label={BIODATA_FIELDS.birthdate}
               value={
@@ -192,23 +195,23 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
                   : ""
               }
             />
-            <FromNik
+            <ReadOnlyField
               id="bd-gender"
               label={BIODATA_FIELDS.gender}
               value={nik ? (nik.gender === "female" ? "Perempuan" : "Laki-laki") : ""}
             />
+            <ReadOnlyField
+              id="bd-region"
+              label="Wilayah"
+              value={
+                b.regionName
+                  ? b.regionName.split(" › ").map(shortRegion).join(" › ")
+                  : "Belum diatur"
+              }
+              hint="Diatur oleh admin; hubungi koordinator bila perlu diubah."
+              className="@5xl:col-span-2"
+            />
           </div>
-
-          <p className="rounded-xl bg-krem/50 p-4 text-sm text-tinta/70">
-            Wilayah:{" "}
-            <b className="text-malam">
-              {b.regionName
-                ? b.regionName.split(" › ").map(shortRegion).join(" › ")
-                : "belum diatur"}
-            </b>
-            . Wilayah diatur oleh admin; hubungi koordinator Anda bila perlu diubah. NIK dan data
-            kelahiran hanya dapat dilihat petugas yang berwenang.
-          </p>
 
           {error && (
             <p role="alert" className="text-sm font-semibold text-ondel">
@@ -220,19 +223,37 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
               <CircleCheck className="size-4" aria-hidden="true" /> Biodata tersimpan.
             </p>
           )}
-          <button type="submit" disabled={save.isPending} className={buttonClass.primary}>
-            {save.isPending && <Spinner className="size-4" />} Simpan biodata
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-malam/[0.07] pt-3">
+            <p className="inline-flex items-center gap-2 text-sm text-tinta/60">
+              <ShieldCheck className="size-4 shrink-0 text-kelapa" aria-hidden="true" />
+              NIK dan data kelahiran hanya dapat dilihat petugas yang berwenang.
+            </p>
+            <button type="submit" disabled={save.isPending} className={buttonClass.primary}>
+              {save.isPending && <Spinner className="size-4" />} Simpan biodata
+            </button>
+          </div>
         </form>
       )}
     </Card>
   );
 }
 
-/** Read-only field filled from the NIK. */
-function FromNik({ id, label, value }: { id: string; label: string; value: string }) {
+/** Read-only field: filled from the NIK, or set by an admin. */
+function ReadOnlyField({
+  id,
+  label,
+  value,
+  hint = "Terisi otomatis dari NIK.",
+  className,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  hint?: string;
+  className?: string;
+}) {
   return (
-    <Field label={label} htmlFor={id} hint="Terisi otomatis dari NIK.">
+    <Field label={label} htmlFor={id} hint={hint} className={className}>
       <Input
         id={id}
         value={value}
@@ -241,6 +262,104 @@ function FromNik({ id, label, value }: { id: string; label: string; value: strin
         placeholder="Isi NIK terlebih dahulu"
         className="cursor-default bg-krem/60 text-malam"
       />
+    </Field>
+  );
+}
+
+/**
+ * Birthplace from the kabupaten/kota list (stored with its official name), searched as typed.
+ * Where the NIK was issued is offered first: often, but not always, the birthplace.
+ */
+function BirthplacePicker({
+  value,
+  onChange,
+  suggestion,
+  error,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  suggestion: string | null;
+  error?: string;
+}) {
+  const [query, setQuery] = useState(value);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  useEffect(() => setQuery(value), [value]);
+  // Empty field: offer the NIK's kabupaten/kota. Typing: matches only, the NIK's one marked.
+  const typed = query.trim() !== "" && query !== value;
+  const options = typed
+    ? searchBirthplaces(query).map((m) =>
+        m.name === suggestion ? { ...m, province: "Sesuai NIK" } : m,
+      )
+    : suggestion && !value
+      ? [{ code: "nik", name: suggestion, province: "Sesuai NIK" }]
+      : [];
+  const pick = (name: string) => {
+    onChange(name);
+    setQuery(name);
+    setOpen(false);
+  };
+
+  return (
+    <Field label={BIODATA_FIELDS.birthplace} htmlFor="bd-place" error={error}>
+      <div className="relative">
+        <Input
+          id="bd-place"
+          role="combobox"
+          aria-expanded={open && options.length > 0}
+          aria-controls="bd-place-list"
+          aria-autocomplete="list"
+          autoComplete="off"
+          placeholder="Ketik kota atau kabupaten"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+            setOpen(true);
+            if (value) onChange("");
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 120)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") setActive((i) => Math.min(i + 1, options.length - 1));
+            else if (e.key === "ArrowUp") setActive((i) => Math.max(i - 1, 0));
+            else if (e.key === "Enter" && open && options[active]) {
+              e.preventDefault();
+              pick(options[active].name);
+            } else return;
+            e.preventDefault();
+          }}
+          aria-invalid={!!error || undefined}
+        />
+        {open && options.length > 0 && (
+          <ul
+            id="bd-place-list"
+            role="listbox"
+            className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl bg-white py-1 shadow-[0_20px_50px_-15px_rgba(11,23,54,0.35)] ring-1 ring-malam/10"
+          >
+            {options.map((o, i) => (
+              <li
+                key={o.code + o.name}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(o.name);
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={`flex cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm ${i === active ? "bg-krem" : ""}`}
+              >
+                <span className="font-semibold text-malam">{o.name}</span>
+                <span
+                  className={`shrink-0 text-xs ${o.province === "Sesuai NIK" ? "rounded-full bg-emas/20 px-2 py-0.5 font-bold text-malam" : "text-tinta/50"}`}
+                >
+                  {o.province}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </Field>
   );
 }
@@ -288,7 +407,7 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
   }
 
   return (
-    <div className="sm:col-span-2">
+    <div>
       <p className="text-sm font-bold text-malam dark:text-white">{BIODATA_FIELDS.email}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-krem/60 px-4 py-3 ring-1 ring-malam/10">
         <span className="min-w-0 flex-1 truncate text-malam">

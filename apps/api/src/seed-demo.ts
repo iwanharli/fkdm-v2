@@ -1,4 +1,6 @@
-// Demo accounts for local development. Safe to run again: it resets their passwords.
+// Demo pelapor for local development. Safe to run again: it resets the password.
+// Staff accounts (superadmin, admin, viewer) come from src/create-account.ts; a demo "ADMIN"
+// would clash with the "admin" account, since sign-in ignores letter case.
 // Usage: pnpm --filter @fkdm/api seed:demo   (or ./run.sh demo)
 import { schema } from "@fkdm/db";
 import { hashPassword } from "better-auth/crypto";
@@ -12,13 +14,6 @@ if (process.env.NODE_ENV === "production")
 export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "demo1234";
 
 const DEMO_USERS = [
-  {
-    code: "ADMIN",
-    name: "Admin Demo",
-    email: "admin@fkdm.test",
-    role: "superadmin",
-    regionCode: null,
-  },
   {
     code: "RELAWAN",
     name: "Pelapor Demo",

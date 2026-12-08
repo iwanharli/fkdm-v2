@@ -1,12 +1,14 @@
 import { expect, test } from "vitest";
 import {
   biodataInput,
+  birthplaceFromNik,
   isPlaceholderEmail,
   isValidNik,
   missingBiodata,
   nikInfo,
   normalizePhone,
   placeholderEmail,
+  searchBirthplaces,
   tidyName,
 } from "./biodata.ts";
 
@@ -35,7 +37,7 @@ const full = {
   email: "budi@mail.com",
   phone: "+6281234567890",
   nik: "3174021506900001",
-  birthplace: "Jakarta",
+  birthplace: "Kota Jakarta Selatan",
   birthdate: "1990-06-15",
   gender: "male",
   regionCode: "31.74.02.1006",
@@ -72,17 +74,17 @@ test("names and birthplaces are tidied and checked", () => {
   const r = biodataInput.safeParse({
     ...full,
     name: "  BUDI   SANTOSO ",
-    birthplace: "jakarta selatan",
+    birthplace: "kota  jakarta selatan",
   });
   expect(r.success && [r.data.name, r.data.birthplace]).toEqual([
     "Budi Santoso",
-    "Jakarta Selatan",
+    "Kota Jakarta Selatan",
   ]);
   expect(tidyName("Muhammad Aspar A.Md. Par.")).toBe("Muhammad Aspar A.Md. Par.");
   expect(tidyName("siti nur-aini")).toBe("Siti Nur-Aini");
   expect(issues({ name: "Budi123" }).name).toMatch(/hanya boleh/);
   expect(issues({ name: "@@" }).name).toBeDefined();
-  expect(issues({ birthplace: "Jakarta 1" }).birthplace).toMatch(/huruf/);
+  expect(issues({ birthplace: "Jakarta 1" }).birthplace).toBe("Pilih tempat lahir dari daftar");
 });
 
 test("email typos are caught; birth date and sex come from the NIK", () => {
@@ -99,7 +101,7 @@ test("email typos are caught; birth date and sex come from the NIK", () => {
     birthdate: "1990-06-15",
     gender: "male",
     district: "31.74.02",
-    provinceName: "DKI Jakarta",
+    provinceName: "Daerah Khusus Ibukota Jakarta",
   });
   expect(nikInfo("3174023102900001")).toBeNull(); // 31 February
   expect(nikInfo("0074021506900001")).toBeNull(); // no province 00
@@ -129,4 +131,15 @@ test("with Google verification an unverified email is not enough", () => {
   expect(missingBiodata({ ...full, emailVerified: false })).toEqual([]);
   // The form may leave the email empty when it comes from Google.
   expect(biodataInput.safeParse({ ...full, email: "" }).success).toBe(true);
+});
+
+test("birthplaces come from the kabupaten/kota list", () => {
+  expect(birthplaceFromNik("3273011208850002")).toBe("Kota Bandung");
+  expect(birthplaceFromNik("3174021506900001")).toBe("Kota Jakarta Selatan");
+  const names = searchBirthplaces("bandung").map((b) => b.name);
+  expect(names.slice(0, 2).sort()).toEqual(["Kabupaten Bandung", "Kota Bandung"]);
+  expect(names).toContain("Kabupaten Bandung Barat");
+  expect(searchBirthplaces("kab bogor")[0]?.name).toBe("Kabupaten Bogor");
+  expect(searchBirthplaces("luar")[0]?.name).toBe("Luar Indonesia");
+  expect(issues({ birthplace: "Luar Indonesia" })).toEqual({});
 });
