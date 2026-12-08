@@ -201,7 +201,7 @@ export function MemberHome() {
         </Panel>
 
         <Panel
-          title="Laporan terakhir"
+          title={`Laporan terakhir${d.recent.length ? ` (${d.recent.length})` : ""}`}
           icon={FilePlus2}
           className="lg:col-span-2"
           action={
@@ -217,28 +217,38 @@ export function MemberHome() {
               hint="Laporan pertama Anda akan muncul di sini beserta perkembangannya."
             />
           ) : (
-            <ul className="divide-y divide-malam/[0.06]">
-              {d.recent.map((r) => (
-                <li key={r.code}>
-                  <Link
-                    href={`/reports/${r.code}`}
-                    className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2.5 transition hover:bg-krem/60"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold text-malam group-hover:text-ondel">
-                        {r.title}
+            // Up to 20 latest, about five rows tall; more scroll inside the card with a thin bar,
+            // the bottom edge fading while there is more below.
+            <div
+              className={cn(
+                "scroll-quiet -mr-3 max-h-[21rem] overflow-y-auto pr-2",
+                d.recent.length > 5 &&
+                  "[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)] pb-6",
+              )}
+            >
+              <ul className="divide-y divide-malam/[0.06]">
+                {d.recent.map((r) => (
+                  <li key={r.code}>
+                    <Link
+                      href={`/reports/${r.code}`}
+                      className="group flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2.5 transition hover:bg-krem/60"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-bold text-malam group-hover:text-ondel">
+                          {r.title}
+                        </span>
+                        <span className="text-xs text-tinta/55">
+                          <span className="font-mono">{r.code}</span>
+                          {r.categoryName && ` · ${r.categoryName}`} · {ago(r.createdAt)}
+                        </span>
                       </span>
-                      <span className="text-xs text-tinta/55">
-                        <span className="font-mono">{r.code}</span>
-                        {r.categoryName && ` · ${r.categoryName}`} · {ago(r.createdAt)}
-                      </span>
-                    </span>
-                    {r.urgency === "high" && <UrgentBadge />}
-                    <StatusBadge status={r.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                      {r.urgency === "high" && <UrgentBadge />}
+                      <StatusBadge status={r.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </Panel>
 

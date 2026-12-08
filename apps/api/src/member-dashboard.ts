@@ -54,7 +54,7 @@ export async function memberDashboard(
     select ${R.code} as code, ${R.title} as title, ${R.status} as status, ${R.urgency} as urgency,
       ${R.createdAt} as "createdAt", c.name as "categoryName"
     from ${R} left join ${schema.categories} c on c.id = ${R.categoryId}
-    where ${mine} order by ${R.createdAt} desc limit 5`);
+    where ${mine} order by ${R.createdAt} desc limit 20`);
 
   const monthly = await rows<{ month: string; count: number }>(sql`
     select to_char(m, 'YYYY-MM') as month,
