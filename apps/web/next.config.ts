@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/area-relawan", destination: "/login", permanent: true },
       { source: "/laporkan", destination: "/reports/new", permanent: true },
+      // v1's public report list; reports are only visible after signing in now.
+      { source: "/laporan", destination: "/reports", permanent: true },
     ];
   },
   cacheComponents: true,
