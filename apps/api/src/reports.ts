@@ -8,7 +8,14 @@ import type {
   reviewReportInput,
   z,
 } from "@fkdm/shared";
-import { isCoordinator, isStaff, locationIssues, needsOnSite } from "@fkdm/shared";
+import {
+  HIDDEN_REPORTER,
+  isCoordinator,
+  isStaff,
+  locationIssues,
+  needsOnSite,
+  seesSensitive,
+} from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { db } from "./db.ts";
@@ -30,7 +37,7 @@ const inScope = (scopeCode: string | null) =>
  * reports, the reports a volunteer is tagged on, or one volunteer opening a single report.
  */
 export type Access =
-  | { scopeCode: string | null }
+  | { scopeCode: string | null; seesSensitive?: boolean }
   | { reporterId: string }
   | { assigneeId: string }
   | { memberId: string; coordinatorRegion: string | null };
@@ -40,6 +47,18 @@ export type Viewer = { id: string; role: string; regionCode?: string | null };
 
 const isAssigneeOf = (userId: string) =>
   sql`exists (select 1 from ${schema.reportAssignees} a where a.report_id = r.id and a.user_id = ${userId})`;
+
+/**
+ * SQL (reports as `r`): may the caller see who sent this report? Always for ordinary reports;
+ * for sensitive ones only the reporter, superadmins and province admins. Staff access that does
+ * not say otherwise is treated as not allowed, so a forgotten call site hides rather than leaks.
+ */
+export function reporterVisible(access: Access): SQL {
+  if ("reporterId" in access) return sql`true`;
+  if ("memberId" in access) return sql`(not r.sensitive or r.reporter_id = ${access.memberId})`;
+  if ("scopeCode" in access && access.seesSensitive) return sql`true`;
+  return sql`not r.sensitive`;
+}
 
 /** Region a staff member may see: superadmins everything, others their own region (everything if unset). */
 export const staffScope = (user: { role: string; regionCode?: string | null }): string | null =>
@@ -58,7 +77,7 @@ const accessCondition = (access: Access): SQL => {
 /** What a viewer may open: staff their region, volunteers their own, tagged and (coordinators) regional reports. */
 export const viewerAccess = (viewer: Viewer): Access =>
   isStaff(viewer.role)
-    ? { scopeCode: staffScope(viewer) }
+    ? { scopeCode: staffScope(viewer), seesSensitive: seesSensitive(viewer) }
     : {
         memberId: viewer.id,
         coordinatorRegion: isCoordinator(viewer) ? (viewer.regionCode ?? null) : null,
@@ -94,10 +113,10 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
     filters.push(sql`(
       r.code ilike ${`${q}%`} or r.legacy_code ilike ${`${q}%`} or r.title ilike ${`%${q}%`}
       or r.search @@ websearch_to_tsquery('simple', ${q})
-      or exists (
+      or (${reporterVisible(access)} and exists (
         select 1 from ${schema.users} ru
         where ru.id = r.reporter_id and (ru.name ilike ${`%${q}%`} or ru.code ilike ${`${q}%`})
-      )
+      ))
     )`);
   }
   if (input.urgency) filters.push(sql`r.urgency = ${input.urgency}`);
@@ -120,7 +139,9 @@ export function reportFilters(access: Access, input: FilterInput): SQL {
   // "me" is resolved to the caller's id by the router before it gets here.
   if (input.reviewer && input.reviewer !== "me")
     filters.push(sql`r.reviewed_by = ${input.reviewer}`);
-  if (input.reporterId) filters.push(sql`r.reporter_id = ${input.reporterId}`);
+  // Filtering by reporter must not reveal who sent a sensitive report.
+  if (input.reporterId)
+    filters.push(sql`r.reporter_id = ${input.reporterId} and ${reporterVisible(access)}`);
   if (input.attachments) {
     const has = sql`exists (select 1 from ${schema.reportAttachments} a where a.report_id = r.id)`;
     filters.push(input.attachments === "with" ? has : sql`not ${has}`);
@@ -183,8 +204,14 @@ export async function listReports(access: Access, input: ListInput) {
   const anyUrgency = sql`${reportFilters(access, { ...input, urgency: undefined })}${byStatus}`;
 
   // Newest first breaks ties, so equal values keep a stable, useful order.
+  const visible = reporterVisible(access);
   const dir = sql.raw(input.desc ? "desc" : "asc");
-  const order = sql`${REPORT_SORT[input.sort]} ${dir} nulls last, r.created_at desc, r.id`;
+  // Sorting by reporter must not place a hidden reporter by their real name.
+  const sortKey =
+    input.sort === "reporter"
+      ? sql`lower(case when ${visible} then u.name end)`
+      : REPORT_SORT[input.sort];
+  const order = sql`${sortKey} ${dir} nulls last, r.created_at desc, r.id`;
 
   const from = sql`from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code`;
   const offset = (input.page - 1) * input.pageSize;
@@ -193,8 +220,9 @@ export async function listReports(access: Access, input: ListInput) {
     rows<ReportListItem & { total: number }>(sql`
       select r.code, r.title, r.status, r.urgency,
         r.occurred_at as "occurredAt", r.created_at as "createdAt",
-        c.name as "categoryName", g.name as "regionName", u.name as "reporterName",
-        u.id as "reporterId",
+        c.name as "categoryName", g.name as "regionName",
+        case when ${visible} then u.name else ${HIDDEN_REPORTER} end as "reporterName",
+        case when ${visible} then u.id end as "reporterId", r.sensitive,
         (select count(*)::int from ${schema.reportAttachments} a where a.report_id = r.id) as attachments,
         d.name as "districtName", city.name as "cityName",
         -- Field (bidang) = the category's ancestor just below the root; a root counts as itself.
@@ -312,6 +340,7 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
       ST_Distance(r.location::geography, r.reporter_location::geography) as "distanceM",
       r.suggested_action as "suggestedAction", r.stakeholder, r.custom_category as "customCategory",
       r.region_code as "regionCode", r.category_id as "categoryId",
+      r.sensitive, ${reporterVisible(viewerAccess(viewer))} as "reporterVisible", r.reporter_id as "reporterId",
       u.name as "reporterName", u.code as "reporterCode", u.email as "reporterEmail", u.phone as "reporterPhone",
       rv.name as "reviewerName", r.reviewed_at as "reviewedAt"
     from ${schema.reports} r
@@ -347,9 +376,9 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
       .from(schema.reportAttachments)
       .where(eq(schema.reportAttachments.reportId, id))
       .orderBy(schema.reportAttachments.createdAt),
-    rows<ReportDetail["events"][number] & { actorRole: string | null }>(sql`
+    rows<ReportDetail["events"][number] & { actorRole: string | null; actorId: string | null }>(sql`
       select e.id, e.type, e.from_status as "fromStatus", e.to_status as "toStatus", e.body,
-        u.name as "actorName", u.role as "actorRole", e.created_at as "createdAt"
+        u.name as "actorName", u.role as "actorRole", e.actor_id as "actorId", e.created_at as "createdAt"
       from ${schema.reportEvents} e left join ${schema.users} u on u.id = e.actor_id
       where e.report_id = ${id} order by e.created_at, e.id
     `),
@@ -395,12 +424,15 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
     customCategory: (r.customCategory as string | null) ?? null,
     categoryPath: categoryPath.map(({ code, name, color }) => ({ code, name, color })),
     regionPath,
-    reporter: {
-      name: r.reporterName as string,
-      code: r.reporterCode as string,
-      email: forMember && !ownReport ? "" : (r.reporterEmail as string),
-      phone: forMember && !ownReport ? null : ((r.reporterPhone as string | null) ?? null),
-    },
+    sensitive: Boolean(r.sensitive),
+    reporter: !r.reporterVisible
+      ? { name: HIDDEN_REPORTER, code: "", email: "", phone: null }
+      : {
+          name: r.reporterName as string,
+          code: r.reporterCode as string,
+          email: forMember && !ownReport ? "" : (r.reporterEmail as string),
+          phone: forMember && !ownReport ? null : ((r.reporterPhone as string | null) ?? null),
+        },
     reviewer: r.reviewerName
       ? {
           name: forMember ? STAFF_NAME : (r.reviewerName as string),
@@ -421,9 +453,14 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
           },
       originalUrl: canDownloadOriginal(viewer.role) ? `/files/${a.id}/original` : undefined,
     })),
-    events: events.map(({ actorRole, ...e }) => ({
+    events: events.map(({ actorRole, actorId, ...e }) => ({
       ...e,
-      actorName: forMember && actorRole && isStaff(actorRole) ? STAFF_NAME : e.actorName,
+      actorName:
+        forMember && actorRole && isStaff(actorRole)
+          ? STAFF_NAME
+          : !r.reporterVisible && actorId === r.reporterId
+            ? HIDDEN_REPORTER
+            : e.actorName,
       createdAt: new Date(e.createdAt),
     })),
     assignees: assignees.map((a) => ({ ...a, assignedAt: new Date(a.assignedAt) })),
@@ -602,6 +639,7 @@ export async function createReport(
           suggestedAction: input.suggestedAction || null,
           stakeholder: input.stakeholder || null,
           urgency: input.urgency,
+          sensitive: input.sensitive,
           submissionKey: input.submissionKey ?? null,
         })
         .returning({ id: schema.reports.id, code: schema.reports.code });

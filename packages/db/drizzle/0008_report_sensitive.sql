@@ -1,0 +1,1 @@
+ALTER TABLE "reports" ADD COLUMN "sensitive" boolean DEFAULT false NOT NULL;

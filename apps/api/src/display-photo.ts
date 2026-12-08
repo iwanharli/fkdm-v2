@@ -19,8 +19,9 @@ export async function displayPhoto(attachmentId: string): Promise<Buffer | null>
     occurredAt: string;
     regionCode: string;
     regionName: string | null;
+    sensitive: boolean;
   }>(sql`
-    select a.storage_key as key, r.code, r.occurred_at as "occurredAt", r.region_code as "regionCode", g.name as "regionName"
+    select a.storage_key as key, r.code, r.occurred_at as "occurredAt", r.region_code as "regionCode", g.name as "regionName", r.sensitive
     from ${schema.reportAttachments} a join ${schema.reports} r on r.id = a.report_id
     left join ${schema.regions} g on g.code = r.region_code
     where a.id = ${attachmentId}`);
@@ -28,11 +29,14 @@ export async function displayPhoto(attachmentId: string): Promise<Buffer | null>
   const original = await readReportFile(a.key).catch(() => null);
   if (!original) return null;
   // Villages have the longest codes (31.71.01.1001); higher regions keep their own name.
-  const place = a.regionName
-    ? a.regionCode.length > 8
-      ? `Kel. ${a.regionName}`
-      : a.regionName
-    : null;
+  // Sensitive reports print no place: a photo passed around should not point to its village.
+  const place = a.sensitive
+    ? null
+    : a.regionName
+      ? a.regionCode.length > 8
+        ? `Kel. ${a.regionName}`
+        : a.regionName
+      : null;
   const out = await watermark(original, {
     code: a.code,
     occurredAt: new Date(a.occurredAt),

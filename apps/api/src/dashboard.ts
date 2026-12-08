@@ -1,7 +1,7 @@
 // Aggregates for the admin dashboard. Every query is limited to the staff member's region
 // and the selected period, so all numbers on the page agree.
 import { schema } from "@fkdm/db";
-import type { Dashboard, ReportSummary } from "@fkdm/shared";
+import { type Dashboard, HIDDEN_REPORTER, type ReportSummary } from "@fkdm/shared";
 import { type SQL, sql } from "drizzle-orm";
 import { reportFilters } from "./reports.ts";
 import { type Period, periodDays, rows, scopeLabel, TZ, trendPoints } from "./sql.ts";
@@ -36,7 +36,10 @@ export async function getDashboard(
   scopeCode: string | null,
   period: Period,
   regionCode?: string,
+  /** May see who sent sensitive reports (superadmins, province admins). */
+  seesSensitive = false,
 ): Promise<Dashboard> {
+  const see = seesSensitive ? sql`true` : sql`false`;
   // The access check keeps a chosen region inside the staff member's own scope.
   const where = reportFilters({ scopeCode }, { ...period, regionCode });
   const days = periodDays(period);
@@ -85,7 +88,8 @@ export async function getDashboard(
       with base as (${base})
       select b.code, b.title, b.status, b.urgency,
         b.occurred_at as "occurredAt", b.created_at as "createdAt",
-        c.name as "categoryName", g.name as "regionName", u.name as "reporterName"
+        c.name as "categoryName", g.name as "regionName",
+        case when ${see} or not b.sensitive then u.name else ${HIDDEN_REPORTER} end as "reporterName"
       from base b
       join ${schema.regions} g on g.code = b.region_code
       join ${schema.users} u on u.id = b.reporter_id
@@ -96,7 +100,9 @@ export async function getDashboard(
     rows<Dashboard["activity"][number]>(sql`
       with base as (${base})
       select e.id, e.type, e.to_status as "toStatus", b.code as "reportCode", b.title as "reportTitle",
-        u.name as "actorName", e.created_at as "createdAt"
+        case when ${see} or not b.sensitive or e.actor_id <> b.reporter_id
+          then u.name else ${HIDDEN_REPORTER} end as "actorName",
+        e.created_at as "createdAt"
       from ${schema.reportEvents} e
       join base b on b.id = e.report_id
       left join ${schema.users} u on u.id = e.actor_id

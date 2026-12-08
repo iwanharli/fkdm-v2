@@ -5,7 +5,7 @@ import { Camera, MapPin, MessageSquare, Paperclip, UserRound } from "lucide-reac
 import Link from "next/link";
 import { useState } from "react";
 import { FALLBACK_COLOR, iconForField } from "@/components/report/category-icon";
-import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { SensitiveBadge, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { API_URL } from "@/lib/auth";
 import { ago, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -51,6 +51,7 @@ export function ReportCard({ r, showReporter }: { r: ReportListItem; showReporte
             <StatusBadge status={r.status} />
           </span>
           {r.urgency === "high" && <UrgentBadge />}
+          {r.sensitive && <SensitiveBadge />}
         </div>
         {r.attachments > 0 && (
           <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-malam/70 px-2 py-0.5 text-xs font-semibold text-white backdrop-blur">

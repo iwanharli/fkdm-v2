@@ -35,7 +35,12 @@ import { CategoryIcon } from "@/components/report/category-icon";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
 import { ReportPdfButton } from "@/components/report/pdf-button";
-import { STATUS_LABEL, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import {
+  SensitiveBadge,
+  STATUS_LABEL,
+  StatusBadge,
+  UrgentBadge,
+} from "@/components/report/status-badge";
 import { ReportDetailSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
@@ -138,6 +143,7 @@ export function ReportDetailView() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={r.status} />
               {r.urgency === "high" && <UrgentBadge />}
+              {r.sensitive && <SensitiveBadge />}
               <button
                 type="button"
                 onClick={() => copy(r.code, `Kode ${r.code} disalin.`)}

@@ -1,7 +1,7 @@
 // Who hears about a report, and how. In-app notifications are written in the report's own
 // transaction; emails are queued after it commits (a rolled-back report sends nothing).
 import { schema } from "@fkdm/db";
-import type { EmailJob } from "@fkdm/shared";
+import { type EmailJob, HIDDEN_REPORTER } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
 import type { db } from "./db.ts";
 import { sendEmail } from "./queue.ts";
@@ -105,7 +105,9 @@ export async function notifyReportCreated(
   }>(
     sql`select (select string_agg(g.name, ' › ' order by length(g.code)) from ${schema.regions} g
           where length(g.code) > 2 and r.region_code like g.code || '%') as region,
-        c.name as category, u.name as reporter, r.created_at as "createdAt"
+        c.name as category, r.created_at as "createdAt",
+        -- Urgent mail goes to every admin of the region: a sensitive report's sender stays hidden.
+        case when r.sensitive then ${HIDDEN_REPORTER} else u.name end as reporter
       from ${schema.reports} r join ${schema.users} u on u.id = r.reporter_id
       left join ${schema.categories} c on c.id = r.category_id where r.id = ${report.id}`,
     tx,

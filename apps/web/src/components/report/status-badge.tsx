@@ -1,5 +1,5 @@
 import { type ReportStatus, reportStatuses } from "@fkdm/shared";
-import { CircleCheck, CircleX, Clock, Siren } from "lucide-react";
+import { CircleCheck, CircleX, Clock, EyeOff, Siren } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const STATUS_LABEL: Record<ReportStatus, string> = {
@@ -55,6 +55,19 @@ export function UrgentBadge() {
     <span className="inline-flex items-center gap-1 rounded-full bg-ondel px-2 py-0.5 text-xs font-bold text-white">
       <Siren className="size-3" aria-hidden="true" />
       Mendesak
+    </span>
+  );
+}
+
+/** The reporter asked to stay unknown; only province admins and superadmins see who sent it. */
+export function SensitiveBadge() {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-[#efe7ff] px-2 py-0.5 text-xs font-bold text-[#6a35c9]"
+      title="Laporan sensitif: identitas pelapor hanya untuk admin provinsi"
+    >
+      <EyeOff className="size-3" aria-hidden="true" />
+      Sensitif
     </span>
   );
 }

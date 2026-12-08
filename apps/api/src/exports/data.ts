@@ -1,14 +1,16 @@
 // Rows for list exports: the same filters and scope as the report list, every column at once.
 import { schema } from "@fkdm/db";
-import type { ReportStatus, reportsListInput, z } from "@fkdm/shared";
+import { HIDDEN_REPORTER, type ReportStatus, type reportsListInput, type z } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
-import { type Access, reportFilters } from "../reports.ts";
+import { type Access, reporterVisible, reportFilters } from "../reports.ts";
 import { rows } from "../sql.ts";
 
 type Filters = Omit<z.output<typeof reportsListInput>, "page" | "pageSize">;
 
 export type ExportRow = {
   id: string;
+  /** Sensitive report: reporter hidden where not allowed, photos never in bulk documents. */
+  sensitive: boolean;
   code: string;
   title: string;
   description: string;
@@ -41,9 +43,12 @@ export type ExportRow = {
 /** Up to `limit` reports and how many match in total, oldest incident first like v1's documents. */
 export async function exportRows(access: Access, filters: Filters, limit: number) {
   const where = reportFilters(access, filters);
+  const visible = reporterVisible(access);
+  const hide = (col: ReturnType<typeof sql>, hidden: string | null) =>
+    sql`case when ${visible} then ${col} else ${hidden} end`;
   const status = filters.status ? sql` and r.status = ${filters.status}` : sql``;
   const found = await rows<ExportRow & { total: number }>(sql`
-    select r.id, r.code, r.title, r.description, r.suggested_action as "suggestedAction", r.stakeholder,
+    select r.id, r.sensitive, r.code, r.title, r.description, r.suggested_action as "suggestedAction", r.stakeholder,
       -- Categories are kind (Informasi Awal / Laporan Kejadian) > field > sub-category.
       coalesce(gp.name, p.name, c.name) as kind,
       case when gp.id is not null then p.name when p.id is not null then c.name end as field,
@@ -55,7 +60,8 @@ export async function exportRows(access: Access, filters: Filters, limit: number
       r.occurred_at as "occurredAt", r.created_at as "createdAt",
       city.name as city, d.name as district, case when length(r.region_code) = 13 then g.name end as village,
       r.location_text as "locationText", ST_Y(r.location) as lat, ST_X(r.location) as lng,
-      u.name as reporter, u.code as "reporterCode", u.email as "reporterEmail", u.phone as "reporterPhone",
+      ${hide(sql`u.name`, HIDDEN_REPORTER)} as reporter, ${hide(sql`u.code`, "")} as "reporterCode",
+      ${hide(sql`u.email`, "")} as "reporterEmail", ${hide(sql`u.phone`, null)} as "reporterPhone",
       (select string_agg(au.name || ' (' || au.code || ')', ', ' order by a.created_at)
         from ${schema.reportAssignees} a join ${schema.users} au on au.id = a.user_id
         where a.report_id = r.id) as assignees,

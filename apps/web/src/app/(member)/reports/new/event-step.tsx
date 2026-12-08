@@ -1,6 +1,6 @@
 "use client";
 
-import { Siren, Sprout } from "lucide-react";
+import { EyeOff, Siren, Sprout } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,7 @@ export function EventStep() {
   const { register, control, setValue, formState } = useFormContext<ReportForm>();
   const description = useWatch({ control, name: "description" }) ?? "";
   const urgency = useWatch({ control, name: "urgency" });
+  const sensitive = useWatch({ control, name: "sensitive" });
   const errors = formState.errors;
 
   return (
@@ -113,6 +114,33 @@ export function EventStep() {
           })}
         </div>
       </fieldset>
+
+      {/* For reports that could put the reporter at risk if their name got around. */}
+      <label
+        className={cn(
+          "flex cursor-pointer items-start gap-3 rounded-2xl border-2 bg-white p-4 transition",
+          sensitive
+            ? "border-[#6a35c9] shadow-[0_14px_30px_-18px_rgba(106,53,201,0.7)]"
+            : "border-transparent ring-1 ring-malam/10 hover:ring-malam/30",
+        )}
+      >
+        <input
+          type="checkbox"
+          className="mt-1 size-4 shrink-0 accent-[#6a35c9]"
+          {...register("sensitive")}
+        />
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#efe7ff] text-[#6a35c9]">
+          <EyeOff className="size-5" aria-hidden="true" />
+        </span>
+        <span>
+          <span className="block font-extrabold text-malam">Laporan sensitif</span>
+          <span className="mt-1 block text-sm leading-relaxed text-tinta/60">
+            Centang bila Anda khawatir identitas Anda diketahui, mis. laporan tentang konflik,
+            radikalisme, atau orang di lingkungan Anda. Nama Anda hanya terlihat oleh admin FKDM
+            provinsi, dan foto tidak mencantumkan kelurahan.
+          </span>
+        </span>
+      </label>
     </div>
   );
 }

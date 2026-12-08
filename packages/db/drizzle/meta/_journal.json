@@ -57,6 +57,13 @@
       "when": 1796755496024,
       "tag": "0007_attachment_sha256_exif",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796764056282,
+      "tag": "0008_report_sensitive",
+      "breakpoints": true
     }
   ]
 }

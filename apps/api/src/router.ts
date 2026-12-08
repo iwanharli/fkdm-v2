@@ -1,5 +1,5 @@
 import { schema } from "@fkdm/db";
-import { contract, isCoordinator, isStaff, type UserRole } from "@fkdm/shared";
+import { contract, isCoordinator, isStaff, seesSensitive, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
@@ -78,7 +78,7 @@ const authed = os.$context<Context>().middleware(({ context, next }) => {
 const staff = os.$context<{ session: Session }>().middleware(({ context, next }) => {
   const user = context.session.user;
   if (!isStaff(user.role)) throw new ORPCError("FORBIDDEN");
-  return next({ context: { scopeCode: staffScope(user) } });
+  return next({ context: { scopeCode: staffScope(user), seesSensitive: seesSensitive(user) } });
 });
 
 /** Pelapor only: reports are filed by volunteers; staff review them in the panel. */
@@ -317,6 +317,7 @@ export const router = os.router({
           context.scopeCode,
           { days: input.days, from: input.from, to: input.to },
           input.regionCode,
+          context.seesSensitive,
         ),
       ),
     analysis: os.admin.analysis
@@ -369,11 +370,15 @@ export const router = os.router({
       list: os.admin.members.list
         .use(authed)
         .use(staff)
-        .handler(({ input, context }) => listMembers(context.scopeCode, input)),
+        .handler(({ input, context }) =>
+          listMembers(context.scopeCode, input, context.seesSensitive),
+        ),
       get: os.admin.members.get
         .use(authed)
         .use(staff)
-        .handler(({ input, context }) => getMember(context.scopeCode, input.code)),
+        .handler(({ input, context }) =>
+          getMember(context.scopeCode, input.code, context.seesSensitive),
+        ),
     },
     aiSummaries: os.admin.aiSummaries
       .use(authed)
@@ -391,7 +396,7 @@ export const router = os.router({
         .use(staff)
         .handler(({ input, context }) =>
           listReports(
-            { scopeCode: context.scopeCode },
+            { scopeCode: context.scopeCode, seesSensitive: context.seesSensitive },
             {
               ...input,
               reviewer: input.reviewer === "me" ? context.session.user.id : input.reviewer,

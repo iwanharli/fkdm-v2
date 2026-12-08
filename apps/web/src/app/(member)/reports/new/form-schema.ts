@@ -45,6 +45,7 @@ export function emptyForm(): ReportForm {
     suggestedAction: "",
     stakeholder: "",
     urgency: "normal",
+    sensitive: false,
     onSite: true,
   };
 }

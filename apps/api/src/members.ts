@@ -10,7 +10,7 @@ import {
 } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { type SQL, sql } from "drizzle-orm";
-import { reportFilters } from "./reports.ts";
+import { reporterVisible, reportFilters } from "./reports.ts";
 import { rows, TZ } from "./sql.ts";
 
 type ListInput = z.output<typeof membersListInput>;
@@ -50,12 +50,16 @@ const ORDER: Record<ListInput["sort"], SQL> = {
   lastReport: sql`"lastReportAt" desc nulls last, lower(name)`,
 };
 
-export async function listMembers(scope: string | null, input: ListInput) {
+export async function listMembers(scope: string | null, input: ListInput, seesSensitive = false) {
   const region = regionWithin(input.regionCode, scope);
-  const reportWhere = reportFilters(
-    { scopeCode: scope },
-    { days: input.days, from: input.from, to: input.to, regionCode: region ?? undefined },
-  );
+  const access = { scopeCode: scope, seesSensitive };
+  // Sensitive reports only count for those who may know who sent them.
+  const reportWhere = sql`${reportFilters(access, {
+    days: input.days,
+    from: input.from,
+    to: input.to,
+    regionCode: region ?? undefined,
+  })} and ${reporterVisible(access)}`;
   const cte = ranked(region, reportWhere, input.q);
   const [items, [totals]] = await Promise.all([
     rows<MemberRow & { totalRows: number }>(sql`
@@ -88,7 +92,13 @@ export async function listMembers(scope: string | null, input: ListInput) {
   };
 }
 
-export async function getMember(scope: string | null, code: string): Promise<MemberDetail> {
+export async function getMember(
+  scope: string | null,
+  code: string,
+  seesSensitive = false,
+): Promise<MemberDetail> {
+  // A member's sensitive reports are left out for those who may not know who sent them.
+  const shown = seesSensitive ? sql`true` : sql`not r.sensitive`;
   const [m] = await rows<{
     id: string;
     code: string;
@@ -121,7 +131,7 @@ export async function getMember(scope: string | null, code: string): Promise<Mem
         count(*) filter (where r.urgency = 'high')::int as urgent,
         (select count(*)::int from ${schema.reportAssignees} a where a.user_id = ${m.id}) as tagged,
         min(r.created_at) as "firstReportAt", max(r.created_at) as "lastReportAt"
-      from ${schema.reports} r where r.reporter_id = ${m.id} and r.deleted_at is null`),
+      from ${schema.reports} r where r.reporter_id = ${m.id} and r.deleted_at is null and ${shown}`),
     m.regionCode
       ? rows<MemberDetail["regionPath"][number]>(sql`
           select code, name, level from ${schema.regions}
@@ -131,7 +141,7 @@ export async function getMember(scope: string | null, code: string): Promise<Mem
       select to_char(mo, 'YYYY-MM') as month, count(r.id)::int as count
       from generate_series(date_trunc('month', now() at time zone ${TZ}) - interval '11 months',
         date_trunc('month', now() at time zone ${TZ}), interval '1 month') mo
-      left join ${schema.reports} r on r.reporter_id = ${m.id} and r.deleted_at is null
+      left join ${schema.reports} r on r.reporter_id = ${m.id} and r.deleted_at is null and ${shown}
         and date_trunc('month', r.created_at at time zone ${TZ}) = mo
       group by mo order by mo`),
     rows<MemberDetail["fields"][number]>(sql`
@@ -141,10 +151,10 @@ export async function getMember(scope: string | null, code: string): Promise<Mem
       left join ${schema.categories} c on c.id = r.category_id
       left join ${schema.categories} p on p.id = c.parent_id
       left join ${schema.categories} gp on gp.id = p.parent_id
-      where r.reporter_id = ${m.id} and r.deleted_at is null
+      where r.reporter_id = ${m.id} and r.deleted_at is null and ${shown}
       group by 1, 2 order by count desc, name limit 6`),
     rows<{ rank: number; of: number; reports: number }>(sql`
-      with ${ranked(scope, sql`r.deleted_at is null and ${inRegion("g", scope)}`)}
+      with ${ranked(scope, sql`r.deleted_at is null and ${inRegion("g", scope)} and ${shown}`)}
       select rank, reports, (select count(*)::int from j) as of from j where id = ${m.id}`),
   ]);
 

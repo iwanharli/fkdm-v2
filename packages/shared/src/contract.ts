@@ -152,6 +152,8 @@ export const reportFields = z.object({
   suggestedAction: z.string().trim().max(1000).optional(),
   stakeholder: z.string().trim().max(200).optional(),
   urgency: z.enum(reportUrgencies),
+  /** Reporter asks to stay unknown: only superadmins and province admins see who sent it. */
+  sensitive: z.boolean().default(false),
   attachments: z
     .array(
       z
@@ -323,8 +325,13 @@ export const reportsListInput = z.object({
   pageSize: z.number().int().min(5).max(50).default(20),
 });
 
+/** Shown instead of the reporter of a sensitive report to those who may not know. */
+export const HIDDEN_REPORTER = "Dirahasiakan";
+
 export const reportListItem = reportSummary.extend({
-  reporterId: z.uuid(),
+  /** Null when the reporter is hidden (sensitive report). */
+  reporterId: z.uuid().nullable(),
+  sensitive: z.boolean(),
   attachments: z.number(),
   /** District and city the report's village belongs to (null when the region is above them). */
   districtName: z.string().nullable(),
@@ -357,6 +364,8 @@ export const reportsList = z.object({
 
 export const reportDetail = z.object({
   code: z.string(),
+  /** Sensitive report; `reporter` then shows HIDDEN_REPORTER to those who may not know. */
+  sensitive: z.boolean(),
   legacyCode: z.string().nullable(),
   title: z.string(),
   description: z.string(),

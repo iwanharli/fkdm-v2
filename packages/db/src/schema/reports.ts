@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   index,
   integer,
   jsonb,
@@ -49,6 +50,8 @@ export const reports = pgTable(
     stakeholder: text(),
     status: reportStatus().notNull().default("submitted"),
     urgency: reportUrgency().notNull().default("normal"),
+    // Reporter asked to stay unknown: only superadmins and province admins see who sent it.
+    sensitive: boolean().notNull().default(false),
     // Chosen by the form once per draft: a resend after a lost response returns the same report.
     submissionKey: uuid(),
     reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),

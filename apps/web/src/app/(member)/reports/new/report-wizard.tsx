@@ -394,7 +394,7 @@ export function ReportWizard() {
                 />
                 <Summary
                   label="Urgensi"
-                  value={values.urgency === "high" ? "Mendesak" : "Biasa"}
+                  value={`${values.urgency === "high" ? "Mendesak" : "Biasa"}${values.sensitive ? " · Sensitif" : ""}`}
                   urgent={values.urgency === "high"}
                 />
                 <Summary label="Lokasi" value={values.locationText} />

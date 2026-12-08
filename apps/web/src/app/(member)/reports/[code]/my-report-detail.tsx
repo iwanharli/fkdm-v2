@@ -30,7 +30,7 @@ import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { PhotoViewer } from "@/components/report/lightbox";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
 import { ReportPdfButton } from "@/components/report/pdf-button";
-import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import { SensitiveBadge, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { MemberReportDetailSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
@@ -121,6 +121,7 @@ export function MyReportDetail() {
               <StatusBadge status={r.status} />
             </span>
             {r.urgency === "high" && <UrgentBadge />}
+            {r.sensitive && <SensitiveBadge />}
             {category && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur">
                 <span className="size-2 rounded-full" style={{ background: color }} />

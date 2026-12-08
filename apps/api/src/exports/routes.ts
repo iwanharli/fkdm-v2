@@ -7,6 +7,7 @@ import {
   PDF_EXPORT_LIMIT,
   reportsExportInput,
   SHEET_EXPORT_LIMIT,
+  seesSensitive,
 } from "@fkdm/shared";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Hono } from "hono";
@@ -163,7 +164,7 @@ export const exportsRoute = new Hono()
       reviewer: parsed.data.filters.reviewer === "me" ? user.id : parsed.data.filters.reviewer,
     };
     const scope = staffScope(user);
-    const access = { scopeCode: scope };
+    const access = { scopeCode: scope, seesSensitive: seesSensitive(user) };
     const limit = format === "pdf" ? PDF_EXPORT_LIMIT : SHEET_EXPORT_LIMIT;
     const { items, total } = await exportRows(access, filters, limit);
     const info = await describeFilters(filters, scope, user.name, total, items.length);
@@ -196,7 +197,8 @@ export const exportsRoute = new Hono()
 
     const pictures = photos
       ? await photosOf(
-          items.map((r) => r.id),
+          // Photos of sensitive reports stay out of documents meant to be passed around.
+          items.filter((r) => !r.sensitive).map((r) => r.id),
           520,
           6,
         )

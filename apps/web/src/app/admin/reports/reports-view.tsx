@@ -8,7 +8,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
-import { STATUS_FILTERS, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
+import {
+  SensitiveBadge,
+  STATUS_FILTERS,
+  StatusBadge,
+  UrgentBadge,
+} from "@/components/report/status-badge";
 import { ReportsTableSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
 import { inputClass } from "@/components/ui/form";
@@ -297,6 +302,7 @@ export function ReportsView() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge status={r.status} />
                     {r.urgency === "high" && <UrgentBadge />}
+                    {r.sensitive && <SensitiveBadge />}
                     <span className="ml-auto text-xs text-tinta/60">{ago(r.createdAt)}</span>
                   </div>
                   <p className="mt-2 font-bold text-malam">{r.title}</p>

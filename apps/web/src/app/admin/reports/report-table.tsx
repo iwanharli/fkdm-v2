@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Copy,
   Eye,
+  EyeOff,
   Link2,
   MapPin,
   MoreHorizontal,
@@ -207,6 +208,14 @@ export function ReportTable({
                     </Link>
                     <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-tinta/55">
                       <span className="shrink-0 font-mono whitespace-nowrap">{r.code}</span>
+                      {r.sensitive && (
+                        <span
+                          className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#6a35c9]"
+                          title="Laporan sensitif: identitas pelapor hanya untuk admin provinsi"
+                        >
+                          · <EyeOff className="size-3" aria-hidden="true" /> Sensitif
+                        </span>
+                      )}
                       {r.categoryName && <span className="truncate">· {r.categoryName}</span>}
                       {r.attachments > 0 && (
                         <span className="inline-flex shrink-0 items-center gap-0.5">
@@ -222,22 +231,33 @@ export function ReportTable({
                 <Region r={r} />
               </td>
               <td className="px-3 py-3">
-                {/* Click a reporter to see only their reports. */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onReporter(r.reporterId);
-                  }}
-                  title={`Tampilkan laporan dari ${r.reporterName}`}
-                  className="flex max-w-full items-center gap-2 rounded-md text-left text-tinta/85 hover:text-ondel hover:underline"
-                >
-                  <UserRound
-                    className="hidden size-4 shrink-0 text-tinta/60 2xl:block"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{r.reporterName}</span>
-                </button>
+                {/* Click a reporter to see only their reports; a hidden one (sensitive report) is
+                    not a link. */}
+                {r.reporterId ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (r.reporterId) onReporter(r.reporterId);
+                    }}
+                    title={`Tampilkan laporan dari ${r.reporterName}`}
+                    className="flex max-w-full items-center gap-2 rounded-md text-left text-tinta/85 hover:text-ondel hover:underline"
+                  >
+                    <UserRound
+                      className="hidden size-4 shrink-0 text-tinta/60 2xl:block"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{r.reporterName}</span>
+                  </button>
+                ) : (
+                  <span
+                    className="flex items-center gap-2 text-tinta/55 italic"
+                    title="Laporan sensitif: identitas pelapor hanya untuk admin provinsi"
+                  >
+                    <EyeOff className="hidden size-4 shrink-0 2xl:block" aria-hidden="true" />
+                    {r.reporterName}
+                  </span>
+                )}
               </td>
               <td className="px-3 py-3">
                 <StatusBadge status={r.status} />
