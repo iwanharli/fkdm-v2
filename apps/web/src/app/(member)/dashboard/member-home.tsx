@@ -155,6 +155,30 @@ export function MemberHome() {
               <dd className="text-lg font-extrabold text-malam">{nf.format(d.counts.rejected)}</dd>
             </div>
           </dl>
+          {/* What came of the reports: the officers' follow-up notes. */}
+          {d.followUps.length > 0 && (
+            <div className="mt-4 border-t border-malam/[0.06] pt-4">
+              <p className="text-xs font-bold text-tinta/55">Tindak lanjut terbaru</p>
+              <ul className="mt-2 space-y-2.5">
+                {d.followUps.map((f) => (
+                  <li key={f.code}>
+                    <Link href={`/reports/${f.code}`} className="group block">
+                      <span className="flex items-start gap-2 text-sm leading-snug text-malam">
+                        <CircleCheck
+                          className="mt-0.5 size-4 shrink-0 text-kelapa"
+                          aria-hidden="true"
+                        />
+                        <span className="line-clamp-2">{f.note}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate pl-6 text-xs text-tinta/55 group-hover:text-ondel">
+                        {f.title} · {ago(f.at)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </Panel>
 
         <Panel

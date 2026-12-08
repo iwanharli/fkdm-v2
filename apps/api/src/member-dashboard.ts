@@ -37,6 +37,15 @@ export async function memberDashboard(
       date_trunc('month', now() at time zone 'Asia/Jakarta'), interval '1 month') m
     order by m`);
 
+  // Officers' notes on accepted reports: shows the reporter their reports led somewhere.
+  const followUps = await rows<{ code: string; title: string; note: string; at: string }>(sql`
+    select distinct on (${R.id}) ${R.code} as code, ${R.title} as title, e.body as note, e.created_at as at
+    from ${R} join ${schema.reportEvents} e on e.report_id = ${R.id}
+    where ${mine} and ${R.status} = 'accepted' and e.type = 'status_changed'
+      and e.to_status = 'accepted' and coalesce(e.body, '') <> ''
+    order by ${R.id}, e.created_at desc`);
+  followUps.sort((a, b) => +new Date(b.at) - +new Date(a.at));
+
   const decided = (counts?.accepted ?? 0) + (counts?.rejected ?? 0);
 
   // Area figures: counts only.
@@ -72,6 +81,7 @@ export async function memberDashboard(
     recent: recent.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })),
     monthly,
     acceptedRate: decided ? Math.round(((counts?.accepted ?? 0) / decided) * 100) : null,
+    followUps: followUps.slice(0, 3).map((f) => ({ ...f, at: new Date(f.at) })),
     area: {
       name: areaName?.name ?? (area ? null : "DKI Jakarta"),
       week: week?.week ?? 0,

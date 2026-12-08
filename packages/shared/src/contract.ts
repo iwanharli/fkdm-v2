@@ -79,6 +79,10 @@ export const memberDashboard = z.object({
   monthly: z.array(z.object({ month: z.string(), count: z.number() })),
   /** Share of decided reports that were accepted, 0-100; null before any decision. */
   acceptedRate: z.number().nullable(),
+  /** What officers did with the reporter's accepted reports, newest first (their notes). */
+  followUps: z.array(
+    z.object({ code: z.string(), title: z.string(), note: z.string(), at: z.date() }),
+  ),
   area: z.object({
     name: z.string().nullable(),
     week: z.number(),
