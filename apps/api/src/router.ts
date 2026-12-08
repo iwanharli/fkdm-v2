@@ -21,6 +21,7 @@ import {
 } from "./content.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
+import { earlyWarning } from "./early-warning.ts";
 import {
   createCategory,
   createUser,
@@ -340,6 +341,10 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    earlyWarning: os.admin.earlyWarning
+      .use(authed)
+      .use(staff)
+      .handler(({ context }) => earlyWarning(context.scopeCode)),
     queue: os.admin.queue
       .use(authed)
       .use(staff)

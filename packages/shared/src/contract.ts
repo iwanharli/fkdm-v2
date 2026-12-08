@@ -864,6 +864,25 @@ export const contract = {
     dashboard: oc.input(dashboardInput).output(dashboard),
     analysis: oc.input(analysisInput).output(analysis),
     /** Release notes: staff read published versions; superadmins also drafts and edit them. */
+    /** Fields reported much more than usual in a district this week, strongest first. */
+    earlyWarning: oc.output(
+      z.object({
+        signals: z.array(
+          z.object({
+            districtCode: z.string(),
+            districtName: z.string(),
+            cityName: z.string().nullable(),
+            fieldId: z.uuid(),
+            fieldName: z.string(),
+            fieldCode: z.string(),
+            fieldColor: z.string().nullable(),
+            recent: z.number(),
+            weeklyAverage: z.number(),
+            level: z.enum(["lonjakan", "naik"]),
+          }),
+        ),
+      }),
+    ),
     /** Admins and superadmins: reports waiting for review in their region, most pressing first. */
     queue: oc.output(
       z.object({
