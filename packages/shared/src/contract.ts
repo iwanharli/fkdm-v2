@@ -915,6 +915,27 @@ export const contract = {
         ),
       }),
     ),
+    /** How each region below the chosen one handles its reports in the period. */
+    performance: oc.input(dashboardInput).output(
+      z.object({
+        rows: z.array(
+          z.object({
+            code: z.string(),
+            name: z.string(),
+            total: z.number(),
+            decided: z.number(),
+            onTime: z.number(),
+            /** Median hours from report to decision; null before any decision. */
+            medianHours: z.number().nullable(),
+            waiting: z.number(),
+            late: z.number(),
+            reporters: z.number(),
+          }),
+        ),
+        /** Whether the rows are cities, districts or villages. */
+        level: z.enum(["kota", "kecamatan", "kelurahan"]),
+      }),
+    ),
     /** Superadmin only: who did what, newest first. */
     audit: oc
       .input(auditListInput)

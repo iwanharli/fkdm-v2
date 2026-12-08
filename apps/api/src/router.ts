@@ -47,6 +47,7 @@ import {
   unreadCount,
   unsubscribePush,
 } from "./notifications.ts";
+import { regionPerformance } from "./performance.ts";
 import { getProfile, updateProfile } from "./profile.ts";
 import {
   addComment,
@@ -342,6 +343,10 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    performance: os.admin.performance
+      .use(authed)
+      .use(staff)
+      .handler(({ input, context }) => regionPerformance(context.scopeCode, input)),
     audit: os.admin.audit
       .use(authed)
       .use(superadmin)

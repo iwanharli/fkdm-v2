@@ -64,7 +64,6 @@ export const NAV: { title: string; items: NavItem[] }[] = [
         label: "Kinerja Wilayah",
         icon: Gauge,
         roles: ["superadmin", "viewer"],
-        soon: true,
       },
     ],
   },
