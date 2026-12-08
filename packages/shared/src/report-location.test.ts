@@ -42,10 +42,10 @@ test("rejects imprecise or stale GPS and missing locations", () => {
   expect(
     messages({
       ...base,
-      reporterLocation: fix({ capturedAt: new Date(Date.now() - 3 * 60_000) }),
+      reporterLocation: fix({ capturedAt: new Date(Date.now() - 6 * 60_000) }),
       location: me,
     })[0],
-  ).toMatch(/lebih dari 2 menit/);
+  ).toMatch(/lebih dari 5 menit/);
   expect(messages({ ...base, reporterLocation: null, location: me })).toContain(
     "Aktifkan lokasi perangkat Anda",
   );
