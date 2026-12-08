@@ -8,7 +8,8 @@ import { db } from "./db.ts";
 if (process.env.NODE_ENV === "production")
   throw new Error("Demo accounts are for development only");
 
-export const DEMO_PASSWORD = "demo1234";
+// A public preview sets DEMO_PASSWORD to something strong; the default is for local development only.
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "demo1234";
 
 const DEMO_USERS = [
   {
