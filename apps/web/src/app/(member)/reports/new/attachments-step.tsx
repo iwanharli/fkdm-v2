@@ -1,7 +1,7 @@
 "use client";
 
 import { ATTACHMENT_MAX_FILES, ATTACHMENT_TYPES } from "@fkdm/shared";
-import { FileText, ImagePlus, X } from "lucide-react";
+import { FileText, ImagePlus, ShieldCheck, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
@@ -96,6 +96,11 @@ export function AttachmentsStep({
             e.target.value = "";
           }}
         />
+        <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-tinta/60">
+          <ShieldCheck className="mt-px size-3.5 shrink-0 text-kelapa" aria-hidden="true" />
+          Foto tidak wajib. Jangan memotret bila membahayakan Anda, dan sebisa mungkin hindari wajah
+          orang yang tidak terlibat.
+        </p>
         {error && (
           <p role="alert" className="mt-2 text-sm font-medium text-ondel">
             {error}

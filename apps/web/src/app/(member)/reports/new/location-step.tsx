@@ -8,7 +8,7 @@ import {
   MAX_INCIDENT_DISTANCE_M,
 } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { LocateFixed, Lock, MapPinOff, MapPinX, RefreshCw } from "lucide-react";
+import { LocateFixed, Lock, MapPinOff, MapPinX, RefreshCw, ShieldCheck } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -92,6 +92,14 @@ export function LocationStep() {
 
   return (
     <div className="space-y-6">
+      {/* The distance rule must never read as "go closer": safety first. */}
+      {onSite && (
+        <Notice tone="ok" icon={ShieldCheck}>
+          Utamakan keselamatan Anda. Laporkan dari tempat yang aman; batas {MAX_INCIDENT_DISTANCE_M}{" "}
+          m bukan berarti Anda harus mendekat. Jangan mendekati perkelahian, kerumunan, api, atau
+          banjir hanya untuk mengambil lokasi atau foto.
+        </Notice>
+      )}
       {(gps === "denied" || gps === "unavailable") && !me ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl bg-malam px-6 py-10 text-center text-white">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-ondel">
