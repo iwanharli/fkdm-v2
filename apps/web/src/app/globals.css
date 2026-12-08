@@ -424,3 +424,68 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Text of static pages (HTML from the API, already sanitised). */
+@layer components {
+  .prose-fkdm {
+    color: color-mix(in oklab, var(--color-tinta) 88%, transparent);
+    font-size: 1.0625rem;
+    line-height: 1.8;
+  }
+  .prose-fkdm > * + * {
+    margin-top: 1em;
+  }
+  .prose-fkdm h2,
+  .prose-fkdm h3,
+  .prose-fkdm h4 {
+    margin-top: 1.8em;
+    color: var(--color-malam);
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .prose-fkdm h2 {
+    font-size: 1.4rem;
+  }
+  .prose-fkdm h3 {
+    font-size: 1.2rem;
+  }
+  .prose-fkdm ul,
+  .prose-fkdm ol {
+    padding-left: 1.4em;
+  }
+  .prose-fkdm ul {
+    list-style: disc;
+  }
+  .prose-fkdm ol {
+    list-style: decimal;
+  }
+  .prose-fkdm li + li {
+    margin-top: 0.35em;
+  }
+  .prose-fkdm a {
+    color: var(--color-ondel);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose-fkdm strong,
+  .prose-fkdm b {
+    color: var(--color-malam);
+  }
+  .prose-fkdm blockquote {
+    border-left: 3px solid var(--color-emas);
+    padding-left: 1em;
+    color: color-mix(in oklab, var(--color-tinta) 70%, transparent);
+  }
+  .prose-fkdm table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .prose-fkdm th,
+  .prose-fkdm td {
+    border-bottom: 1px solid color-mix(in oklab, var(--color-malam) 10%, transparent);
+    padding: 0.5em 0.75em;
+    text-align: left;
+  }
+}

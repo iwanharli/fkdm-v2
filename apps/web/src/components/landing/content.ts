@@ -2,11 +2,11 @@
 // shortcut: categories are copied here, not fetched; switch to the API once it lists categories.
 
 export const NAV_LINKS = [
-  { href: "#tentang", label: "Tentang" },
-  { href: "#alur", label: "Satu Pintu" },
-  { href: "#cara-lapor", label: "Cara Lapor" },
-  { href: "#kategori", label: "Kategori" },
-  { href: "#visi-misi", label: "Visi & Misi" },
+  { href: "/#tentang", label: "Tentang" },
+  { href: "/#alur", label: "Satu Pintu" },
+  { href: "/#cara-lapor", label: "Cara Lapor" },
+  { href: "/#kategori", label: "Kategori" },
+  { href: "/#visi-misi", label: "Visi & Misi" },
 ] as const;
 
 export const HERO_TEXT =

@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   MapPinned,
   MessagesSquare,
+  Settings,
   Tags,
   Trophy,
   Users,
@@ -42,6 +43,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
         icon: Tags,
         roles: ["superadmin"],
       },
+      { href: "/admin/settings", label: "Pengaturan", icon: Settings, roles: ["superadmin"] },
     ],
   },
 ];

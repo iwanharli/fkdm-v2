@@ -2,6 +2,7 @@
 // web and mobile call it without importing any server code.
 import { oc } from "@orpc/contract";
 import { z } from "zod";
+import { contentPage, faqList, pageInput } from "./content.ts";
 import {
   genders,
   reportEventTypes,
@@ -627,6 +628,17 @@ export const contract = {
       .output(z.object({ ok: z.literal(true) })),
   },
 
+  /** Public: static pages and the help page (no sign-in needed). */
+  content: {
+    page: oc.input(z.object({ slug: z.string().max(60) })).output(contentPage),
+    help: oc.output(
+      z.object({
+        faqs: faqList,
+        pages: z.array(z.object({ slug: z.string(), title: z.string() })),
+      }),
+    ),
+  },
+
   /** Matrix chat (see apps/api/src/matrix). Opening it is a plain link: GET {API}/chat/open. */
   chat: {
     status: oc.output(
@@ -680,6 +692,24 @@ export const contract = {
     },
     dashboard: oc.input(dashboardInput).output(dashboard),
     analysis: oc.input(analysisInput).output(analysis),
+    /** Superadmin only: system settings. */
+    settings: {
+      get: oc.output(z.object({ urgentEmails: z.array(z.string()), faqs: faqList })),
+      saveUrgentEmails: oc
+        .input(
+          z.object({ emails: z.array(z.email("Email tidak valid").trim().toLowerCase()).max(20) }),
+        )
+        .output(z.object({ ok: z.literal(true) })),
+    },
+    /** Superadmin only: static pages and the FAQ. */
+    content: {
+      pages: oc.output(z.array(contentPage)),
+      savePage: oc.input(pageInput).output(z.object({ slug: z.string() })),
+      deletePage: oc
+        .input(z.object({ slug: z.string() }))
+        .output(z.object({ ok: z.literal(true) })),
+      saveFaq: oc.input(faqList).output(z.object({ ok: z.literal(true) })),
+    },
     /** Volunteers (pelapor) of the caller's scope ranked by their reports. */
     members: {
       list: oc.input(membersListInput).output(membersList),

@@ -345,6 +345,29 @@ try {
         .onConflictDoUpdate({ target: [schema.pages.slug, schema.pages.locale], set: values });
       count("pages");
     }
+    // v1 help FAQ (question = title, answer = content, HTML) becomes the help.faq setting.
+    const faq = (
+      await v1`SELECT title, content FROM t_web_contents
+        WHERE label = 'bantuan' AND tag = 'faq' AND is_active AND (lang = 'id' OR lang IS NULL) ORDER BY id`
+    )
+      .map((f) => ({
+        question: String(f.title ?? "").trim(),
+        answer: String(f.content ?? "")
+          .replace(/<br\s*\/?>|<\/p>/gi, "\n")
+          .replace(/<[^>]+>/g, "")
+          .replace(/&nbsp;/g, " ")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim(),
+      }))
+      .filter((f) => f.question.length >= 5 && f.answer.length >= 5)
+      .slice(0, 50);
+    if (faq.length) {
+      await tx
+        .insert(schema.settings)
+        .values({ key: "help.faq", value: faq })
+        .onConflictDoUpdate({ target: schema.settings.key, set: { value: faq } });
+      count("faq", faq.length);
+    }
     const urgentEmails: string[] = [];
     for (const s of await v1`SELECT label, tag, name, value FROM t_web_settings`) {
       const key = `${s.label}.${s.tag}.${s.name}`;

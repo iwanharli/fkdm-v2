@@ -4,6 +4,16 @@ import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
 import type { Session } from "./auth.ts";
+import {
+  allPages,
+  deletePage,
+  getSettings,
+  helpContent,
+  publicPage,
+  saveFaq,
+  savePage,
+  saveUrgentEmails,
+} from "./content.ts";
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
 import {
@@ -180,6 +190,11 @@ export const router = os.router({
       ),
   },
 
+  content: {
+    page: os.content.page.handler(({ input }) => publicPage(input.slug)),
+    help: os.content.help.handler(() => helpContent()),
+  },
+
   chat: {
     status: os.chat.status.use(authed).handler(({ context }) => {
       const u = context.session.user;
@@ -264,6 +279,34 @@ export const router = os.router({
       .use(authed)
       .use(staff)
       .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+    settings: {
+      get: os.admin.settings.get
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getSettings()),
+      saveUrgentEmails: os.admin.settings.saveUrgentEmails
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveUrgentEmails(input.emails, context.actor)),
+    },
+    content: {
+      pages: os.admin.content.pages
+        .use(authed)
+        .use(superadmin)
+        .handler(() => allPages()),
+      savePage: os.admin.content.savePage
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => savePage(input, context.actor)),
+      deletePage: os.admin.content.deletePage
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => deletePage(input.slug, context.actor)),
+      saveFaq: os.admin.content.saveFaq
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveFaq(input, context.actor)),
+    },
     members: {
       list: os.admin.members.list
         .use(authed)

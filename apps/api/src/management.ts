@@ -18,7 +18,7 @@ import { afterAccountChange } from "./matrix/chat.ts";
 import { passwordHasher } from "./password.ts";
 import { rows } from "./sql.ts";
 
-type Actor = { id: string };
+export type Actor = { id: string };
 
 export async function audit(
   actor: Actor,
