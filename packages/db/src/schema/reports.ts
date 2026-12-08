@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { generateReportCode } from "../report-code.ts";
 import { categories } from "./categories.ts";
-import { reportEventType, reportStatus, reportUrgency } from "./enums.ts";
+import { locationQuality, reportEventType, reportStatus, reportUrgency } from "./enums.ts";
 import { regions } from "./regions.ts";
 import { createdAt, id, point, tsvector, updatedAt } from "./types.ts";
 import { users } from "./users.ts";
@@ -34,6 +34,8 @@ export const reports = pgTable(
     occurredAt: timestamp({ withTimezone: true }).notNull(),
     locationText: text().notNull(),
     location: point(),
+    // v1 reports only: how trustworthy the point is (see locationQualities); null = checked.
+    locationQuality: locationQuality(),
     // Volunteer's device GPS when reporting; the incident must be within 50 m of it.
     reporterLocation: point(),
     reporterLocationAccuracy: real(),

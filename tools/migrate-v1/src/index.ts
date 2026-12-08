@@ -5,6 +5,20 @@ import { createDb, schema } from "@fkdm/db";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import postgres from "postgres";
 import {
+  cleanLine,
+  cleanName,
+  cleanText,
+  cleanTitle,
+  fixOccurredAt,
+  inJakarta,
+  mapCustomCategory,
+  normalizeEmail,
+  normalizePhone,
+  placeholderEmail,
+  TEST_CATEGORY,
+} from "./clean.ts";
+import { prepareFile } from "./files.ts";
+import {
   blankToNull,
   buildEvents,
   mapGender,
@@ -15,9 +29,9 @@ import {
 } from "./map.ts";
 
 const dryRun = process.argv.includes("--dry-run");
-const { V1_DATABASE_URL, DATABASE_URL } = process.env;
-if (!V1_DATABASE_URL || !DATABASE_URL)
-  throw new Error("V1_DATABASE_URL and DATABASE_URL must be set");
+const { V1_DATABASE_URL, DATABASE_URL, V1_STORAGE_DIR, STORAGE_DIR } = process.env;
+if (!V1_DATABASE_URL || !DATABASE_URL || !V1_STORAGE_DIR || !STORAGE_DIR)
+  throw new Error("V1_DATABASE_URL, DATABASE_URL, V1_STORAGE_DIR and STORAGE_DIR must be set");
 if (V1_DATABASE_URL === DATABASE_URL)
   throw new Error("V1_DATABASE_URL and DATABASE_URL must differ");
 
@@ -100,12 +114,16 @@ try {
     for (const u of v1Users) {
       const role = mapRole(u.role);
       if (!role) warn(`user ${u.user_code}: unknown role "${u.role}", saved as member`);
+      // No or malformed email: undeliverable placeholder (counts as "no email" in v2, so the
+      // pelapor is asked for one before filing a report). They keep signing in with ID Anggota.
+      const email = normalizeEmail(u.email);
+      if (!email) count("users without email (placeholder)");
       const values = {
         code: u.user_code,
-        name: u.name,
-        email: u.email.trim(),
-        emailVerified: u.email_verified_at !== null,
-        phone: blankToNull(u.phone),
+        name: cleanName(u.name) ?? u.user_code,
+        email: email ?? placeholderEmail(u.user_code),
+        emailVerified: email !== null && u.email_verified_at !== null,
+        phone: normalizePhone(u.phone),
         image: blankToNull(u.picture),
         role: role ?? "member",
         status: u.is_active ? ("active" as const) : ("suspended" as const),
@@ -164,6 +182,20 @@ try {
     }
 
     // ---- Reports ----
+    // Reviewer of accepted/rejected reports that lack one, from the review row in their history.
+    const reviewerFromHistory = new Map<string, string>();
+    for (const h of await v1`
+      SELECT issue_code, user_code FROM t_issue_recorded_history
+      WHERE status IN ('diterima', 'ditolak') ORDER BY id`)
+      reviewerFromHistory.set(h.issue_code, h.user_code);
+    // Kelurahan centres replace missing or out-of-Jakarta points (marked "approximate").
+    const centre = new Map(
+      (
+        await tx.execute<{ code: string; x: number; y: number }>(
+          sql`SELECT code, ST_X(centroid) AS x, ST_Y(centroid) AS y FROM regions WHERE centroid IS NOT NULL`,
+        )
+      ).map((r) => [r.code, { x: Number(r.x), y: Number(r.y) }]),
+    );
     const reportId = new Map<string, string>();
     const reportMeta = new Map<string, { reporterId: string; createdAt: Date }>();
     const v1Reports = await v1`
@@ -178,36 +210,54 @@ try {
         warn(`report ${r.issue_code}: reporter ${r.user_code} not found, skipped`);
         continue;
       }
+      // Free-text ("custom") categories map onto the v2 taxonomy; test entries are left out.
+      const custom = r.selected_category_code === "custom";
+      const mapped = custom ? mapCustomCategory(r.custom_category_name ?? "") : null;
+      if (mapped?.target === TEST_CATEGORY) {
+        count("test reports skipped");
+        warn(`report ${r.issue_code}: test entry "${r.custom_category_name}", not migrated`);
+        continue;
+      }
+      if (mapped) count(`custom category -> ${mapped.target}`);
       const categoryCode =
-        blankToNull(r.selected_category_code) ?? blankToNull(r.main_category_code);
+        mapped?.target ??
+        blankToNull(r.selected_category_code) ??
+        blankToNull(r.main_category_code);
       const catId = categoryCode ? categoryId.get(categoryCode) : undefined;
       if (categoryCode && !catId)
         warn(`report ${r.issue_code}: category ${categoryCode} not found`);
       const status = mapStatus(r.status);
       if (!status) warn(`report ${r.issue_code}: unknown status "${r.status}", saved as submitted`);
-      const location = parseGps(r.gps_latlon);
-      if (r.gps_latlon && !location)
-        warn(`report ${r.issue_code}: unreadable GPS "${r.gps_latlon}"`);
+      const gps = parseGps(r.gps_latlon);
+      const usable = gps && inJakarta(gps) ? gps : null;
+      const location = usable ?? centre.get(r.region_code) ?? null;
+      if (!usable) count("GPS replaced by kelurahan centre");
       // Some v1 rows were inserted without timestamps.
       const createdAt: Date = r.created_at ?? r.issue_datetime;
       const updatedAt: Date = r.updated_at ?? createdAt;
 
+      const title = cleanTitle(r.title) ?? "Tanpa judul";
+      const reviewerCode =
+        cleanLine(r.reviewed_by_user_code) ??
+        (status !== "submitted" ? reviewerFromHistory.get(r.issue_code) : undefined);
       const values = {
         legacyCode: r.issue_code,
         reporterId,
         categoryId: catId ?? null,
-        customCategory: blankToNull(r.custom_category_name),
-        title: r.title,
-        description: r.description,
-        occurredAt: r.issue_datetime,
-        locationText: r.issue_location,
+        // The pelapor's own wording stays with the report, whatever category it maps to.
+        customCategory: cleanLine(r.custom_category_name),
+        title,
+        description: cleanText(r.description) ?? title,
+        occurredAt: fixOccurredAt(r.issue_datetime, createdAt),
+        locationText: cleanText(r.issue_location) ?? "Tidak diisi",
         location,
+        locationQuality: usable ? null : ("approximate" as const),
         regionCode: r.region_code,
-        suggestedAction: blankToNull(r.issue_solution),
-        stakeholder: blankToNull(r.issue_stakeholder),
+        suggestedAction: cleanText(r.issue_solution),
+        stakeholder: cleanLine(r.issue_stakeholder),
         status: status ?? "submitted",
         urgency: r.urgency_level >= 1 ? ("high" as const) : ("normal" as const),
-        reviewedBy: r.reviewed_by_user_code ? (userId.get(r.reviewed_by_user_code) ?? null) : null,
+        reviewedBy: reviewerCode ? (userId.get(reviewerCode) ?? null) : null,
         createdAt,
         updatedAt,
         deletedAt: r.is_active ? null : updatedAt,
@@ -223,23 +273,62 @@ try {
       count("reports");
     }
 
-    // ---- Attachments (rows only; files are copied to object storage separately) ----
+    // ---- Location quality: GPS points outside the report's own kelurahan ----
+    const quality = await tx.execute<{ near_border: number; outside_region: number }>(sql`
+      WITH checked AS (
+        UPDATE reports r SET location_quality = CASE
+            WHEN ST_DWithin(g.boundary::geography, r.location::geography, 500) THEN 'near_border'::location_quality
+            ELSE 'outside_region'::location_quality END
+        FROM regions g
+        WHERE g.code = r.region_code AND r.legacy_code IS NOT NULL AND r.location IS NOT NULL
+          AND r.location_quality IS DISTINCT FROM 'approximate'
+          AND NOT ST_Contains(g.boundary, r.location)
+        RETURNING r.location_quality
+      )
+      SELECT count(*) FILTER (WHERE location_quality = 'near_border')::int AS near_border,
+             count(*) FILTER (WHERE location_quality = 'outside_region')::int AS outside_region
+      FROM checked`);
+    count("location near kelurahan border", quality[0]?.near_border ?? 0);
+    count("location outside kelurahan", quality[0]?.outside_region ?? 0);
+
+    // ---- Attachments: copied into v2 storage (HEIC as JPEG, real size) ----
     const files = await v1`
       SELECT f.issue_code, f.file_name, f.file_path, f.mime_type, f.file_size, ${v1Ts("f.created_at")}
       FROM t_issue_recorded_files f WHERE f.is_active ORDER BY f.id`;
+    const fileNo = new Map<string, number>();
     for (const f of files) {
       const id = reportId.get(f.issue_code);
       const meta = reportMeta.get(f.issue_code);
       if (!id || !meta) continue;
+      const n = (fileNo.get(f.issue_code) ?? 0) + 1;
+      fileNo.set(f.issue_code, n);
+      const file = await prepareFile({
+        v1Dir: V1_STORAGE_DIR,
+        v2Dir: STORAGE_DIR,
+        v1Path: f.file_path,
+        mime: f.mime_type,
+        issueCode: f.issue_code,
+        n,
+        createdAt: meta.createdAt,
+        dryRun,
+      });
+      if (!file) {
+        warn(`report ${f.issue_code}: file ${f.file_path} missing on disk, skipped`);
+        continue;
+      }
+      if (file.converted) count("HEIC converted to JPEG");
+      const originalName = file.converted
+        ? String(f.file_name).replace(/\.hei[cf]$/i, ".jpg")
+        : f.file_name;
       const inserted = await tx
         .insert(schema.reportAttachments)
         .values({
           reportId: id,
           uploadedBy: meta.reporterId,
-          storageKey: f.file_path,
-          originalName: f.file_name,
-          mimeType: f.mime_type,
-          sizeBytes: Number(f.file_size),
+          storageKey: file.key,
+          originalName,
+          mimeType: file.mime,
+          sizeBytes: file.size,
           createdAt: f.created_at ?? meta.createdAt,
         })
         .onConflictDoNothing({ target: schema.reportAttachments.storageKey })
@@ -249,10 +338,10 @@ try {
         const [owner] = await tx
           .select({ reportId: schema.reportAttachments.reportId })
           .from(schema.reportAttachments)
-          .where(eq(schema.reportAttachments.storageKey, f.file_path));
+          .where(eq(schema.reportAttachments.storageKey, file.key));
         if (owner?.reportId !== id)
           warn(
-            `report ${f.issue_code}: file ${f.file_path} already belongs to another report, skipped`,
+            `report ${f.issue_code}: file ${file.key} already belongs to another report, skipped`,
           );
       }
     }

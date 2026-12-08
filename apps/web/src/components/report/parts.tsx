@@ -13,6 +13,7 @@ import {
   ImageOff,
   MapPin,
   MessageSquare,
+  TriangleAlert,
   UserRound,
   X,
 } from "lucide-react";
@@ -23,6 +24,17 @@ import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { API_URL } from "@/lib/auth";
 import { dateTime, fileSize, shortRegion } from "@/lib/format";
+
+// Notes for v1 report points that could not be verified when they were filed.
+const LOCATION_NOTE: Record<NonNullable<ReportDetail["locationQuality"]>, string> = {
+  approximate:
+    "Titik perkiraan: laporan v1 ini tidak memiliki GPS yang valid, sehingga ditampilkan di titik tengah kelurahan.",
+  near_border:
+    "Titik GPS laporan v1 ini sedikit di luar batas kelurahan (kurang dari 500 m), kemungkinan karena akurasi GPS.",
+  outside_region:
+    "Titik GPS laporan v1 ini berada di luar kelurahan yang tercatat. Periksa lokasi sebelum menindaklanjuti.",
+};
+
 import { cn } from "@/lib/utils";
 import { STATUS_LABEL } from "./status-badge";
 
@@ -104,6 +116,12 @@ export function LocationCard({
             </span>
           </span>
         </p>
+        {r.locationQuality && (
+          <p className="flex gap-2 rounded-xl bg-emas/15 px-3 py-2 text-malam">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+            <span>{LOCATION_NOTE[r.locationQuality]}</span>
+          </p>
+        )}
         {r.distanceM !== null && (
           <p className="rounded-xl bg-krem px-3 py-2 text-tinta/70">
             Titik kejadian <b className="text-malam">{Math.round(r.distanceM)} m</b> dari posisi

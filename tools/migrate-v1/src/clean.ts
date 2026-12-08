@@ -1,8 +1,8 @@
 // Data clean-up rules applied to v1 values before they enter v2. Pure functions: the audit
 // (src/audit.ts) reports what they change, the migration (src/index.ts) applies them.
 
-/** Placeholder domain for accounts without email; `.invalid` never resolves, so nothing is sent. */
-export const NO_EMAIL_DOMAIN = "tanpa-email.invalid";
+// Shared with the API so a migrated account is judged by the same rules as a new one.
+export { NO_EMAIL_DOMAIN, normalizePhone, placeholderEmail } from "@fkdm/shared";
 
 const ZERO_WIDTH = /[​-‍﻿]/g;
 // Control characters except tab and newline.
@@ -55,19 +55,6 @@ export function cleanTitle(v: string | null | undefined): string | null {
   return t[0]?.toUpperCase() + t.slice(1);
 }
 
-/**
- * Indonesian mobile numbers as +62…: accepts 08…, 628…, +62 8…, 8…; null when the result is
- * not a plausible mobile number (10 to 13 digits after the leading 0).
- */
-export function normalizePhone(v: string | null | undefined): string | null {
-  let d = (v ?? "").replace(/\D/g, "");
-  if (!d) return null;
-  if (d.startsWith("62")) d = d.slice(2);
-  else if (d.startsWith("0")) d = d.slice(1);
-  if (!d.startsWith("8") || d.length < 9 || d.length > 12) return null;
-  return `+62${d}`;
-}
-
 const EMAIL = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i;
 
 /** Lower-case, trimmed email, or null when missing or malformed. */
@@ -75,8 +62,6 @@ export function normalizeEmail(v: string | null | undefined): string | null {
   const t = v?.trim().toLowerCase();
   return t && EMAIL.test(t) ? t : null;
 }
-
-export const placeholderEmail = (code: string) => `${code.toLowerCase()}@${NO_EMAIL_DOMAIN}`;
 
 /** Jakarta bounding box, including the Thousand Islands (Kepulauan Seribu). */
 export function inJakarta(p: { x: number; y: number }): boolean {

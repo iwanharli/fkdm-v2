@@ -7,6 +7,12 @@ export const genders = ["male", "female"] as const;
 
 export const reportStatuses = ["submitted", "accepted", "rejected"] as const;
 export const reportUrgencies = ["normal", "high"] as const;
+/**
+ * How far a v1 report's point can be trusted (v2 reports are checked when filed, so they have
+ * none): replaced by the kelurahan centre, within 500 m outside its kelurahan, or further out.
+ */
+export const locationQualities = ["approximate", "near_border", "outside_region"] as const;
+export type LocationQuality = (typeof locationQualities)[number];
 export const reportEventTypes = [
   "created",
   "comment",

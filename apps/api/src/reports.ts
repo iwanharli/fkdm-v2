@@ -299,7 +299,7 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
 
   const [r] = await rows<Record<string, unknown>>(sql`
     select r.code, r.legacy_code as "legacyCode", r.title, r.description, r.status, r.urgency,
-      r.occurred_at as "occurredAt", r.created_at as "createdAt", r.location_text as "locationText",
+      r.occurred_at as "occurredAt", r.created_at as "createdAt", r.location_text as "locationText", r.location_quality as "locationQuality",
       ST_Y(r.location) as lat, ST_X(r.location) as lng,
       ST_Y(r.reporter_location) as "rLat", ST_X(r.reporter_location) as "rLng",
       r.reporter_location_accuracy as accuracy, r.reporter_located_at as "locatedAt",
@@ -371,6 +371,7 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
     occurredAt: new Date(r.occurredAt as string),
     createdAt: new Date(r.createdAt as string),
     locationText: r.locationText as string,
+    locationQuality: (r.locationQuality ?? null) as ReportDetail["locationQuality"],
     location: lat === null ? null : { lat, lng: Number(r.lng) },
     reporterLocation:
       rLat === null

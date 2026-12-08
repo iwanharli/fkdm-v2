@@ -7,6 +7,7 @@ import { biodata, biodataInput } from "./biodata.ts";
 import { contentPage, faqList, pageInput, release, releaseInput } from "./content.ts";
 import {
   genders,
+  locationQualities,
   reportEventTypes,
   reportStatuses,
   reportUrgencies,
@@ -300,6 +301,8 @@ export const reportDetail = z.object({
   createdAt: z.date(),
   locationText: z.string(),
   location: latLng.nullable(),
+  /** v1 reports only: how trustworthy the point is; null = checked when filed. */
+  locationQuality: z.enum(locationQualities).nullable(),
   reporterLocation: latLng
     .extend({ accuracy: z.number().nullable(), capturedAt: z.date().nullable() })
     .nullable(),

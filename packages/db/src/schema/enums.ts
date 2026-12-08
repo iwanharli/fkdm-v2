@@ -3,6 +3,7 @@ import {
   deliveryStatuses,
   devicePlatforms,
   genders,
+  locationQualities,
   notificationChannels,
   reportEventTypes,
   reportStatuses,
@@ -18,6 +19,7 @@ export const gender = pgEnum("gender", genders);
 
 export const reportStatus = pgEnum("report_status", reportStatuses);
 export const reportUrgency = pgEnum("report_urgency", reportUrgencies);
+export const locationQuality = pgEnum("location_quality", locationQualities);
 export const reportEventType = pgEnum("report_event_type", reportEventTypes);
 
 export const notificationChannel = pgEnum("notification_channel", notificationChannels);
