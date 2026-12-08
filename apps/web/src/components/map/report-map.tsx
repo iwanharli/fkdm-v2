@@ -3,7 +3,7 @@
 import { type LatLng, MAX_INCIDENT_DISTANCE_M } from "@fkdm/shared";
 import { useEffect, useRef } from "react";
 import MapView, { type MapRef, Marker, NavigationControl } from "react-map-gl/maplibre";
-import { IncidentPin, MAP_STYLE, PersonDot, RadiusCircle } from "./base";
+import { IncidentPin, MAP_STYLE, MapTheme, PersonDot, RadiusCircle } from "./base";
 
 /** Read-only map of a report: incident pin, reporter's GPS position and the allowed-distance circle. */
 export default function ReportMap({
@@ -33,6 +33,7 @@ export default function ReportMap({
         cooperativeGestures
       >
         <NavigationControl position="top-right" showCompass={false} />
+        <MapTheme />
         {reporter && (
           <RadiusCircle id="report-radius" center={reporter} radius={MAX_INCIDENT_DISTANCE_M} />
         )}

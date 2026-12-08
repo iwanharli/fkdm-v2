@@ -27,6 +27,7 @@ import { orpc } from "@/lib/api";
 import { errorKind } from "@/lib/errors";
 import { ROLE_LABEL } from "@/lib/format";
 import { rememberNext } from "@/lib/stored-state";
+import { useAppThemeScope } from "@/lib/theme";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 import { GlobalFiltersProvider } from "./global-filters";
@@ -50,6 +51,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const me = useQuery({ ...orpc.me.queryOptions(), retry: false });
+  useAppThemeScope();
   const [open, setOpen] = useState(false);
   const [topbar, setTopbar] = useState<HTMLElement | null>(null);
   const scroller = useRef<HTMLElement>(null);
@@ -201,7 +203,7 @@ function Sidebar({
   const chatUnread = useChatStatus().data?.unread ?? 0;
 
   return (
-    <div className="relative isolate flex h-full flex-col overflow-hidden bg-malam text-white">
+    <div className="relative isolate flex h-full flex-col overflow-hidden bg-[#0b1736] text-white">
       <span
         className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-emas via-ondel to-emas"
         aria-hidden="true"
@@ -319,7 +321,7 @@ function Sidebar({
         })}
       </nav>
 
-      <div className="m-4 flex items-center gap-3 rounded-2xl bg-malam/70 p-3 ring-1 ring-white/10 backdrop-blur">
+      <div className="m-4 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/10 backdrop-blur">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emas font-extrabold text-malam">
           {user.name.trim().charAt(0).toUpperCase()}
         </span>

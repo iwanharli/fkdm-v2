@@ -3,8 +3,16 @@
 import type { Category } from "@fkdm/shared";
 import { Check, ChevronRight, ClipboardList, Eye } from "lucide-react";
 import { motion } from "motion/react";
-import { FALLBACK_COLOR, iconForField } from "@/components/report/category-icon";
+import { iconForField } from "@/components/report/category-icon";
 import { cn } from "@/lib/utils";
+
+/** Category colour for the icon tile, or null for none or one too dark to read on night surfaces. */
+export function tileColor(hex: string | null): string | null {
+  const m = hex?.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return null;
+  const [r, g, b] = m.slice(1).map((v) => Number.parseInt(v, 16));
+  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0) < 60 ? null : (hex ?? null);
+}
 
 // The two report types have no field icon of their own.
 const iconFor = (c: Category) =>
@@ -77,10 +85,15 @@ export function CategoryStep({
                       "flex shrink-0 items-center justify-center rounded-xl",
                       i === 0 ? "size-12" : "size-10",
                     )}
-                    style={{
-                      background: `${c.color ?? FALLBACK_COLOR}1a`,
-                      color: c.color ?? FALLBACK_COLOR,
-                    }}
+                    // Without a colour of its own: the theme's ink, so it reads in both themes.
+                    style={
+                      tileColor(c.color)
+                        ? { background: `${c.color}1a`, color: c.color ?? undefined }
+                        : {
+                            background: "color-mix(in oklab, var(--color-malam) 8%, transparent)",
+                            color: "var(--color-malam)",
+                          }
+                    }
                   >
                     <Icon className={i === 0 ? "size-6" : "size-5"} aria-hidden="true" />
                   </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { THEME_KEY } from "./theme-script";
 
 export type Theme = "light" | "dark";
@@ -12,6 +12,18 @@ function apply(theme: Theme) {
 }
 
 /**
+ * For the signed-in panels: marks <body> while mounted, so the panel, its dialogs and its menus
+ * follow the theme (see .app-theme in globals.css). Hidden pages run the cleanup, so a public
+ * page opened afterwards keeps its own styles. Before paint, to avoid a light flash.
+ */
+export function useAppThemeScope() {
+  useLayoutEffect(() => {
+    document.body.classList.add("app-theme");
+    return () => document.body.classList.remove("app-theme");
+  }, []);
+}
+
+/**
  * The active theme and a setter. `null` until mounted (the server cannot know it). Without a
  * saved choice the theme follows the device setting as it changes.
  */
@@ -20,6 +32,12 @@ export function useTheme() {
 
   useEffect(() => {
     setThemeState(current());
+    // Follow a switch made by another component (another toggle, or a map elsewhere on the page).
+    const observer = new MutationObserver(() => setThemeState(current()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     const media = matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
       if (localStorage.getItem(THEME_KEY)) return;
@@ -27,7 +45,10 @@ export function useTheme() {
       setThemeState(current());
     };
     media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", onChange);
+    };
   }, []);
 
   /** Switch theme; with `from` (the toggle's centre) the new theme grows as a circle from it. */

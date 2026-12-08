@@ -21,6 +21,7 @@ import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { MemberShellSkeleton } from "@/components/skeletons";
 import { useSplash } from "@/components/splash";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
@@ -29,6 +30,7 @@ import { staffPathFor } from "@/lib/auth";
 import { errorKind } from "@/lib/errors";
 import { initials } from "@/lib/format";
 import { rememberNext } from "@/lib/stored-state";
+import { useAppThemeScope } from "@/lib/theme";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +67,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const me = useQuery({ ...orpc.me.queryOptions(), retry: false });
+  useAppThemeScope();
   const unread = useQuery({
     ...orpc.notifications.unread.queryOptions(),
     enabled: !!me.data,
@@ -124,7 +127,8 @@ export function MemberShell({ children }: { children: ReactNode }) {
           scrollbar so pages of different lengths do not shift sideways. */}
       <div className="relative isolate flex h-dvh flex-col bg-krem">
         <KawungPattern id="kawung-member" className="-z-10 text-malam/[0.035]" />
-        <header className="relative z-20 shrink-0 bg-malam text-white">
+        {/* Literal navy: the header stays night blue in both themes. */}
+        <header className="relative z-20 shrink-0 bg-[#0b1736] text-white">
           <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-6 px-5 sm:px-8 xl:px-12">
             <Link href="/dashboard" className="flex items-center gap-3">
               <FkdmLogo preload className="h-10" />
@@ -161,6 +165,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
             </nav>
 
             <div className="ml-auto flex items-center gap-3">
+              <ThemeToggle />
               <Link
                 href="/reports/new"
                 className="hidden items-center gap-1.5 rounded-full bg-emas px-4 py-2 text-sm font-bold text-malam transition hover:bg-emas-2 md:inline-flex"
@@ -220,7 +225,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
               </Popover>
             </div>
           </div>
-          <GigiBalang id="gb-member" className="absolute -bottom-5 left-0 h-5 text-malam" />
+          <GigiBalang id="gb-member" className="absolute -bottom-5 left-0 h-5 text-[#0b1736]" />
         </header>
 
         <main

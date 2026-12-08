@@ -19,7 +19,8 @@ import {
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { type Bucket, bucketLabel, nf } from "@/lib/format";
 
-export const BAR = "#1c2f63"; // single-series marks: one hue (malam-3)
+// Colours as CSS variables (globals.css), so the charts follow the dark theme.
+export const BAR = "var(--chart-ink)"; // single-series marks: one hue (malam-3)
 
 /** Ranked horizontal bars in one hue, value at the tip. */
 export function RankedBars({
@@ -134,7 +135,7 @@ export function SegmentBar({ segments }: { segments: Segment[] }) {
   );
 }
 
-const GRID = "#ece5d6";
+const GRID = "var(--chart-grid)";
 const AXIS_TEXT = "#6b6b7b";
 
 type Trend = { bucket: Bucket; points: { start: string; count: number }[] };
@@ -206,9 +207,11 @@ export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | 
                 fill={BAR}
                 fillOpacity={0.1}
                 dot={
-                  data.length <= 31 ? { r: 4, fill: BAR, stroke: "#fff", strokeWidth: 2 } : false
+                  data.length <= 31
+                    ? { r: 4, fill: BAR, stroke: "var(--chart-gap)", strokeWidth: 2 }
+                    : false
                 }
-                activeDot={{ r: 5, fill: BAR, stroke: "#fff", strokeWidth: 2 }}
+                activeDot={{ r: 5, fill: BAR, stroke: "var(--chart-gap)", strokeWidth: 2 }}
               />
             </AreaChart>
           )}
@@ -241,7 +244,7 @@ export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | 
   );
 }
 
-const SERIES_TOTAL = "#1c2f63";
+const SERIES_TOTAL = "var(--chart-ink)";
 const SERIES_ACCEPTED = "#f5b82e";
 
 type TwoSeries = {
@@ -322,7 +325,7 @@ export function TrendLines({ trend }: { trend: TwoSeries }) {
               strokeWidth={2}
               fill="url(#trend-total)"
               dot={dot ? { r: 3, fill: SERIES_TOTAL, strokeWidth: 0 } : false}
-              activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }}
+              activeDot={{ r: 5, stroke: "var(--chart-gap)", strokeWidth: 2 }}
             />
             <Area
               type="monotone"
@@ -331,7 +334,7 @@ export function TrendLines({ trend }: { trend: TwoSeries }) {
               strokeWidth={2}
               fill="url(#trend-accepted)"
               dot={dot ? { r: 3, fill: SERIES_ACCEPTED, strokeWidth: 0 } : false}
-              activeDot={{ r: 5, stroke: "#fff", strokeWidth: 2 }}
+              activeDot={{ r: 5, stroke: "var(--chart-gap)", strokeWidth: 2 }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -375,7 +378,7 @@ export function Donut({
               innerRadius="62%"
               outerRadius="100%"
               paddingAngle={1.5}
-              stroke="#fff"
+              stroke="var(--chart-gap)"
               strokeWidth={2}
               startAngle={90}
               endAngle={-270}

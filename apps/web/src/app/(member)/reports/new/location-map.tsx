@@ -3,7 +3,7 @@
 import type { LatLng } from "@fkdm/shared";
 import { useEffect, useRef } from "react";
 import MapView, { type MapRef, Marker, NavigationControl } from "react-map-gl/maplibre";
-import { IncidentPin, MAP_STYLE, PersonDot, RadiusCircle } from "@/components/map/base";
+import { IncidentPin, MAP_STYLE, MapTheme, PersonDot, RadiusCircle } from "@/components/map/base";
 
 /** South-west and north-east corners of a square that just holds the circle. */
 const around = (c: LatLng, r: number): [[number, number], [number, number]] => {
@@ -45,6 +45,7 @@ export default function LocationMap({
       onClick={(e) => onChange({ lat: e.lngLat.lat, lng: e.lngLat.lng })}
     >
       <NavigationControl position="top-right" showCompass={false} />
+      <MapTheme />
       <RadiusCircle id="allowed" center={me} radius={radius} />
       <Marker latitude={me.lat} longitude={me.lng} anchor="center">
         <PersonDot label="Posisi Anda" />

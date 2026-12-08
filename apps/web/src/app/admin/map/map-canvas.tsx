@@ -11,7 +11,7 @@ import MapView, {
   Source,
 } from "react-map-gl/maplibre";
 import Supercluster, { type ClusterProperties } from "supercluster";
-import { MAP_STYLE } from "@/components/map/base";
+import { MAP_STYLE, MapTheme } from "@/components/map/base";
 import { shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -179,6 +179,7 @@ export default function MapCanvas({
         cursor={hover ? "pointer" : "grab"}
       >
         <NavigationControl position="top-left" showCompass={false} />
+        <MapTheme />
         <Source id="regions" type="geojson" data={collection}>
           <Layer
             id="regions-fill"

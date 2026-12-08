@@ -11,7 +11,7 @@ const STARS = [
 ] as const;
 
 /**
- * Sun/moon switch for the public pages. Its look follows the `dark:` variant (set before the
+ * Sun/moon switch (public pages and the signed-in panels). Its look follows the `dark:` variant (set before the
  * first paint), so it never flashes the wrong state while the page hydrates.
  */
 export function ThemeToggle({ className }: { className?: string }) {

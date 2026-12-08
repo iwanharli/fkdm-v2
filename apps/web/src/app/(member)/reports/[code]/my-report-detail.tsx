@@ -135,7 +135,8 @@ export function MyReportDetail() {
             </h1>
             <ReportPdfButton
               code={r.code}
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-malam transition hover:bg-emas"
+              // Literal colours: a white pill on the photo in both themes.
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#fff] px-4 py-2 text-sm font-bold text-[#0b1736] transition hover:bg-emas"
             />
           </div>
           <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">

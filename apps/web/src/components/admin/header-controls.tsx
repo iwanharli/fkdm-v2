@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NotificationIcon } from "@/components/notification-icon";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
 import { orpc } from "@/lib/api";
@@ -297,6 +298,7 @@ function AccountMenu() {
 export function HeaderControls() {
   return (
     <div className="flex items-center gap-2.5">
+      <ThemeToggle />
       <NotificationsMenu />
       <AccountMenu />
     </div>

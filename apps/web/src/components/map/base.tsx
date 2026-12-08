@@ -3,8 +3,9 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { circleRing, type LatLng } from "@fkdm/shared";
 import { type StyleSpecification, setWorkerUrl } from "maplibre-gl";
-import { useMemo } from "react";
-import { Layer, Source } from "react-map-gl/maplibre";
+import { useEffect, useMemo } from "react";
+import { Layer, Source, useMap } from "react-map-gl/maplibre";
+import { useTheme } from "@/lib/theme";
 
 // shortcut: public OpenStreetMap tiles are for light use only; switch to a tile provider
 // (or self-hosted tiles) before launch, per the OSM tile usage policy.
@@ -21,6 +22,31 @@ export const MAP_STYLE: StyleSpecification = {
   },
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 };
+
+/**
+ * Night map for the dark theme without another tile provider: the OSM raster is inverted
+ * (brightness min/max swapped), its hues turned back (180°) and muted. Place inside a MapView.
+ */
+export function MapTheme() {
+  const { current: ref } = useMap();
+  const { theme } = useTheme();
+  useEffect(() => {
+    if (!ref || !theme) return;
+    const map = ref.getMap();
+    const dark = theme === "dark";
+    const apply = () => {
+      if (!map.getLayer("osm")) return;
+      map.setPaintProperty("osm", "raster-brightness-min", dark ? 0.92 : 0);
+      map.setPaintProperty("osm", "raster-brightness-max", dark ? 0.1 : 1);
+      map.setPaintProperty("osm", "raster-hue-rotate", dark ? 180 : 0);
+      map.setPaintProperty("osm", "raster-saturation", dark ? -0.45 : 0);
+      map.setPaintProperty("osm", "raster-contrast", dark ? 0.12 : 0);
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("load", apply);
+  }, [ref, theme]);
+  return null;
+}
 
 // Worker copied to public/ by scripts/copy-maplibre-worker.mjs.
 setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
