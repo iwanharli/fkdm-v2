@@ -70,7 +70,7 @@ test("reviewed email shows the decision and the note", () => {
       url: "https://fkdm.test/reports/LAP-1",
     },
   });
-  expect(mail.subject).toBe("Laporan LAP-1 ditolak | FKDM Jakarta");
+  expect(mail.subject).toBe("Laporan LAP-1 ditolak | FKDM Provinsi DKI Jakarta");
   expect(mail.html).toContain("Foto &lt;kurang&gt;<br>jelas");
   expect(mail.text).toContain("Catatan petugas:\nFoto <kurang>\njelas");
 });
@@ -137,4 +137,41 @@ test("verify email asks to confirm the current address", () => {
   });
   expect(mail.subject).toContain("Verifikasi email");
   expect(mail.html).toContain('href="https://fkdm.test/verify-email?token=abc"');
+});
+
+test("every email uses the same formal frame", () => {
+  const url = "https://fkdm.test/x";
+  const jobs = [
+    { template: "reset-password", to: "a@b.id", data: { name: "A", url, expiresInMinutes: 60 } },
+    { template: "password-changed", to: "a@b.id", data: { name: "A", at: "1 Des", how: "change" } },
+    {
+      template: "email-change-verify",
+      to: "a@b.id",
+      data: { name: "A", newEmail: "a@b.id", url, expiresInHours: 24, kind: "verify" },
+    },
+    {
+      template: "email-change-verify",
+      to: "a@b.id",
+      data: { name: "A", newEmail: "a@b.id", url, expiresInHours: 24, kind: "change" },
+    },
+    {
+      template: "email-changed",
+      to: "a@b.id",
+      data: { name: "A", newEmail: "c@d.id", at: "1 Des" },
+    },
+    {
+      template: "report-reviewed",
+      to: "a@b.id",
+      data: { name: "A", code: "L-1", title: "T", decision: "accepted", note: null, url },
+    },
+  ] as Parameters<typeof renderEmail>[0][];
+  for (const job of jobs) {
+    const mail = renderEmail(job);
+    expect(mail.subject).toMatch(/\| FKDM Provinsi DKI Jakarta$/);
+    for (const part of [mail.html, mail.text]) {
+      expect(part).toContain("Yth.");
+      expect(part).toContain("Sekretariat FKDM Provinsi DKI Jakarta");
+      expect(part).not.toMatch(/[—–]/);
+    }
+  }
 });

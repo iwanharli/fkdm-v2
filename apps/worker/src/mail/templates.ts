@@ -1,11 +1,22 @@
 // Email templates: table layout with inline styles, which mail clients render reliably.
 // Every email also has a plain-text part. Values are escaped; only `url`s become links.
+// Tone: formal Indonesian, the same frame for every email (salutation "Yth.", status label,
+// title, body, action, signature of the secretariat, footer). No em dashes.
 import type { EmailJob } from "@fkdm/shared";
 
 const WEB_URL = process.env.WEB_URL ?? "http://localhost:3000";
 const NAVY = "#0b1736";
 const GOLD = "#f5b82e";
 const RED = "#d62839";
+const GREEN = "#1f8a5b";
+const INK = "#1b1b2f";
+const MUTED = "#6b6b7b";
+const CREAM = "#f6f1e6";
+const LINE = "#eee8db";
+
+const ORG = "FKDM Provinsi DKI Jakarta";
+const SIGNATURE = "Sekretariat FKDM Provinsi DKI Jakarta";
+const subjectOf = (topic: string) => `${topic} | ${ORG}`;
 
 const esc = (s: string) =>
   s.replace(
@@ -14,176 +25,224 @@ const esc = (s: string) =>
   );
 
 type Rendered = { subject: string; html: string; text: string };
+type Tone = "info" | "success" | "danger" | "warning";
 
-/** Branded frame: navy header with the logo, white card, quiet footer. */
-function layout({ preview, body }: { preview: string; body: string }) {
+const TONES: Record<Tone, { fg: string; bg: string }> = {
+  info: { fg: NAVY, bg: "#e8ecf6" },
+  success: { fg: GREEN, bg: "#e3f3ea" },
+  danger: { fg: RED, bg: "#fbe4e6" },
+  warning: { fg: "#8a5a00", bg: "#fdf1d4" },
+};
+
+/** Small coloured label above the title, e.g. "Keamanan Akun". */
+const badge = (label: string, tone: Tone) =>
+  `<span style="display:inline-block;background:${TONES[tone].bg};color:${TONES[tone].fg};font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px">${esc(label)}</span>`;
+
+/** Branded frame: navy header with the logo, gold rule, white card, signature, quiet footer. */
+function layout({
+  preview,
+  label,
+  tone,
+  title,
+  body,
+}: {
+  preview: string;
+  label: string;
+  tone: Tone;
+  title: string;
+  body: string;
+}) {
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><title>FKDM Jakarta</title></head>
-<body style="margin:0;padding:0;background:#f6f1e6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1b1b2f">
+<meta name="color-scheme" content="light"><title>${esc(ORG)}</title></head>
+<body style="margin:0;padding:0;background:${CREAM};font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${INK}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preview)}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f1e6;padding:32px 12px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${CREAM};padding:32px 12px">
 <tr><td align="center">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px">
-    <tr><td style="background:${NAVY};border-radius:16px 16px 0 0;padding:22px 28px;border-bottom:4px solid ${GOLD}">
-      <table role="presentation" cellspacing="0" cellpadding="0"><tr>
-        <td style="padding-right:12px"><img src="${WEB_URL}/logo-fkdm-dki.png" width="40" height="40" alt="FKDM" style="display:block;border:0"></td>
-        <td style="color:#ffffff;font-size:17px;font-weight:800;letter-spacing:.2px">FKDM <span style="color:${GOLD}">Jakarta</span>
-          <div style="color:rgba(255,255,255,.6);font-size:12px;font-weight:500;margin-top:2px">Forum Kewaspadaan Dini Masyarakat</div></td>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px">
+    <tr><td style="background:${NAVY};border-radius:18px 18px 0 0;padding:22px 30px">
+      <table role="presentation" cellspacing="0" cellpadding="0" width="100%"><tr>
+        <td width="52" style="padding-right:14px"><img src="${WEB_URL}/logo-fkdm-dki.png" width="44" height="44" alt="Logo FKDM" style="display:block;border:0"></td>
+        <td style="color:#ffffff">
+          <div style="font-size:17px;font-weight:800;letter-spacing:.2px">FKDM <span style="color:${GOLD}">Provinsi DKI Jakarta</span></div>
+          <div style="color:rgba(255,255,255,.65);font-size:12px;margin-top:2px">Forum Kewaspadaan Dini Masyarakat</div>
+        </td>
       </tr></table>
     </td></tr>
-    <tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:32px 28px;font-size:15px;line-height:1.6">
+    <tr><td style="height:5px;background:${GOLD};line-height:5px;font-size:0">&nbsp;</td></tr>
+    <tr><td style="background:#ffffff;border-radius:0 0 18px 18px;padding:32px 30px 28px;font-size:15px;line-height:1.65">
+      ${badge(label, tone)}
+      <h1 style="margin:14px 0 18px;font-size:22px;line-height:1.3;color:${NAVY}">${esc(title)}</h1>
       ${body}
+      <p style="margin:28px 0 0;padding-top:18px;border-top:1px solid ${LINE}">Hormat kami,<br><b style="color:${NAVY}">${SIGNATURE}</b></p>
     </td></tr>
-    <tr><td style="padding:20px 8px;text-align:center;color:#8a8a99;font-size:12px;line-height:1.6">
-      Email ini dikirim otomatis oleh sistem pelaporan FKDM DKI Jakarta. Mohon tidak membalas email ini.
+    <tr><td style="padding:20px 12px 8px;text-align:center;color:#8a8a99;font-size:12px;line-height:1.7">
+      Email ini dikirim secara otomatis oleh Sistem Pelaporan ${ORG}.<br>Mohon untuk tidak membalas email ini.<br>
+      <a href="${WEB_URL}" style="color:${NAVY};font-weight:600;text-decoration:none">${esc(WEB_URL.replace(/^https?:\/\//, ""))}</a>
     </td></tr>
   </table>
 </td></tr></table>
 </body></html>`;
 }
 
+const p = (html: string, first = false) =>
+  `<p style="margin:${first ? 0 : "12px"} 0 0">${html}</p>`;
+const greet = (name: string) => p(`Yth. <b>${esc(name)}</b>,`, true);
+const small = (text: string) =>
+  `<p style="margin:14px 0 0;font-size:13px;color:${MUTED}">${text}</p>`;
+
 const button = (url: string, label: string) =>
-  `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0"><tr>
-  <td style="background:${NAVY};border-radius:12px"><a href="${esc(url)}" style="display:inline-block;padding:14px 26px;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">${esc(label)}</a></td>
+  `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:26px 0 6px"><tr>
+  <td style="background:${NAVY};border-radius:12px;border-bottom:3px solid ${GOLD}"><a href="${esc(url)}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">${esc(label)}</a></td>
 </tr></table>`;
 
-const note = (html: string) =>
-  `<p style="margin:24px 0 0;padding:14px 16px;background:#fbf3e4;border-radius:12px;font-size:13px;color:#5b5b6b">${html}</p>`;
+/** Validity of a one-time link and the address to paste when the button does not work. */
+const linkFallback = (url: string, validity: string) =>
+  small(`Tautan berlaku selama <b>${esc(validity)}</b> dan hanya dapat digunakan satu kali. Apabila tombol tidak berfungsi, salin alamat berikut ke peramban Anda:<br>
+<a href="${esc(url)}" style="color:${NAVY};word-break:break-all">${esc(url)}</a>`);
+
+/** Highlighted box: a title in the tone colour and a short explanation. */
+const box = (tone: Tone, title: string, html: string) =>
+  `<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin:24px 0 0"><tr>
+  <td style="background:${TONES[tone].bg};border-left:4px solid ${TONES[tone].fg};border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.6;color:${INK}">
+    <b style="color:${TONES[tone].fg}">${esc(title)}</b><br>${html}
+  </td></tr></table>`;
 
 /** Label/value rows for report facts. */
 const facts = (list: [string, string][]) =>
-  `<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin:20px 0 0;border-collapse:collapse;font-size:14px">${list
+  `<table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="margin:20px 0 0;border-collapse:collapse;font-size:14px;background:#fbf8f1;border-radius:12px">${list
     .map(
-      ([k, v]) =>
-        `<tr><td style="padding:8px 12px 8px 0;color:#8a8a99;white-space:nowrap;vertical-align:top;border-top:1px solid #eee8db">${esc(k)}</td><td style="padding:8px 0;font-weight:600;border-top:1px solid #eee8db">${esc(v)}</td></tr>`,
+      ([k, v], i) =>
+        `<tr><td style="padding:10px 12px 10px 16px;color:${MUTED};white-space:nowrap;vertical-align:top;${i ? `border-top:1px solid ${LINE}` : ""}">${esc(k)}</td><td style="padding:10px 16px 10px 0;font-weight:600;${i ? `border-top:1px solid ${LINE}` : ""}">${esc(v)}</td></tr>`,
     )
     .join("")}</table>`;
 
 const factsText = (list: [string, string][]) => list.map(([k, v]) => `${k}: ${v}`).join("\n");
+
+/** Plain-text part in the same order as the HTML. */
+const plain = (name: string, ...parts: string[]) =>
+  `Yth. ${name},\n\n${parts.filter(Boolean).join("\n\n")}\n\nHormat kami,\n${SIGNATURE}\n\n--\nEmail ini dikirim secara otomatis. Mohon untuk tidak membalas email ini.\n${WEB_URL}`;
 
 export function renderEmail(job: EmailJob): Rendered {
   switch (job.template) {
     case "reset-password": {
       const { name, url, expiresInMinutes } = job.data;
       return {
-        subject: "Buat kata sandi baru | FKDM Jakarta",
+        subject: subjectOf("Permintaan pembuatan kata sandi baru"),
         html: layout({
           preview: "Tautan untuk membuat kata sandi baru akun FKDM Anda.",
-          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Buat kata sandi baru</h1>
-<p style="margin:0">Halo ${esc(name)},</p>
-<p style="margin:12px 0 0">Kami menerima permintaan untuk mengatur ulang kata sandi akun FKDM Anda. Klik tombol di bawah untuk membuat kata sandi baru.</p>
+          label: "Keamanan Akun",
+          tone: "info",
+          title: "Pembuatan kata sandi baru",
+          body: `${greet(name)}
+${p("Kami menerima permintaan untuk mengatur ulang kata sandi akun FKDM Anda. Silakan klik tombol di bawah ini untuk membuat kata sandi baru.")}
 ${button(url, "Buat kata sandi baru")}
-<p style="margin:0;font-size:13px;color:#5b5b6b">Tautan berlaku <b>${expiresInMinutes} menit</b> dan hanya bisa dipakai sekali. Jika tombol tidak berfungsi, salin alamat ini ke browser:<br>
-<a href="${esc(url)}" style="color:${NAVY};word-break:break-all">${esc(url)}</a></p>
-${note(`<b style="color:${RED}">Bukan Anda yang meminta?</b> Abaikan email ini. Kata sandi Anda tidak berubah sampai tautan di atas dipakai.`)}`,
+${linkFallback(url, `${expiresInMinutes} menit`)}
+${box("danger", "Tidak merasa meminta?", "Abaikan email ini. Kata sandi Anda tidak akan berubah selama tautan di atas tidak digunakan.")}`,
         }),
-        text: `Halo ${name},
-
-Kami menerima permintaan untuk mengatur ulang kata sandi akun FKDM Anda.
-Buka tautan berikut untuk membuat kata sandi baru (berlaku ${expiresInMinutes} menit, sekali pakai):
-
-${url}
-
-Bukan Anda yang meminta? Abaikan email ini. Kata sandi Anda tidak berubah.
-
-Salam,
-FKDM DKI Jakarta`,
+        text: plain(
+          name,
+          "Kami menerima permintaan untuk mengatur ulang kata sandi akun FKDM Anda. Silakan buka tautan berikut untuk membuat kata sandi baru:",
+          url,
+          `Tautan berlaku selama ${expiresInMinutes} menit dan hanya dapat digunakan satu kali.`,
+          "Tidak merasa meminta? Abaikan email ini. Kata sandi Anda tidak akan berubah.",
+        ),
       };
     }
     case "password-changed": {
       const { name, at, how } = job.data;
       const what =
         how === "reset" ? "diatur ulang lewat tautan email" : "diubah dari halaman profil";
+      const signedOut =
+        how === "reset"
+          ? " Demi keamanan, semua perangkat yang sebelumnya masuk telah dikeluarkan."
+          : "";
       return {
-        subject: "Kata sandi akun Anda telah diubah | FKDM Jakarta",
+        subject: subjectOf("Kata sandi akun Anda telah diubah"),
         html: layout({
           preview: `Kata sandi akun FKDM Anda ${what} pada ${at}.`,
-          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Kata sandi telah diubah</h1>
-<p style="margin:0">Halo ${esc(name)},</p>
-<p style="margin:12px 0 0">Kata sandi akun FKDM Anda ${what} pada <b>${esc(at)}</b>.${how === "reset" ? " Semua perangkat yang sebelumnya masuk telah dikeluarkan." : ""}</p>
-${note(`<b style="color:${RED}">Bukan Anda?</b> Segera <a href="${WEB_URL}/forgot-password" style="color:${NAVY};font-weight:700">atur ulang kata sandi</a> dan hubungi koordinator wilayah Anda.`)}`,
+          label: "Keamanan Akun",
+          tone: "info",
+          title: "Kata sandi telah diubah",
+          body: `${greet(name)}
+${p(`Dengan ini kami memberitahukan bahwa kata sandi akun FKDM Anda telah ${what} pada <b>${esc(at)}</b>.${signedOut}`)}
+${p("Apabila perubahan ini memang Anda lakukan, tidak ada tindakan lebih lanjut yang diperlukan.")}
+${box("danger", "Bukan Anda?", `Segera <a href="${WEB_URL}/forgot-password" style="color:${RED};font-weight:700">atur ulang kata sandi</a> dan hubungi koordinator wilayah Anda.`)}`,
         }),
-        text: `Halo ${name},
-
-Kata sandi akun FKDM Anda ${what} pada ${at}.
-
-Bukan Anda? Segera atur ulang kata sandi di ${WEB_URL}/forgot-password dan hubungi koordinator wilayah Anda.
-
-Salam,
-FKDM DKI Jakarta`,
+        text: plain(
+          name,
+          `Dengan ini kami memberitahukan bahwa kata sandi akun FKDM Anda telah ${what} pada ${at}.${signedOut}`,
+          "Apabila perubahan ini memang Anda lakukan, tidak ada tindakan lebih lanjut yang diperlukan.",
+          `Bukan Anda? Segera atur ulang kata sandi di ${WEB_URL}/forgot-password dan hubungi koordinator wilayah Anda.`,
+        ),
       };
     }
     case "email-change-verify": {
       const { name, newEmail, url, expiresInHours, kind } = job.data;
       if (kind === "verify")
         return {
-          subject: "Verifikasi email akun Anda | FKDM Jakarta",
+          subject: subjectOf("Verifikasi email akun Anda"),
           html: layout({
-            preview: "Klik tautan untuk memastikan email ini milik Anda.",
-            body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Verifikasi email Anda</h1>
-<p style="margin:0">Halo ${esc(name)},</p>
-<p style="margin:12px 0 0"><b>${esc(newEmail)}</b> tercatat sebagai email akun FKDM Anda. Klik tombol di bawah untuk memastikan alamat ini benar dan milik Anda, agar email pemulihan kata sandi dan pemberitahuan sampai.</p>
+            preview: "Mohon verifikasi alamat email akun FKDM Anda.",
+            label: "Verifikasi Email",
+            tone: "warning",
+            title: "Verifikasi alamat email",
+            body: `${greet(name)}
+${p(`Alamat <b>${esc(newEmail)}</b> tercatat sebagai email akun FKDM Anda. Mohon klik tombol di bawah ini untuk memastikan alamat tersebut benar dan milik Anda.`)}
+${p("Setelah terverifikasi, Anda dapat menerima email pemulihan kata sandi dan pemberitahuan, serta masuk menggunakan akun Google dengan alamat yang sama.")}
 ${button(url, "Verifikasi email")}
-<p style="margin:0;font-size:13px;color:#5b5b6b">Tautan berlaku <b>${expiresInHours} jam</b> dan hanya bisa dipakai sekali. Jika tombol tidak berfungsi, salin alamat ini ke browser:<br>
-<a href="${esc(url)}" style="color:${NAVY};word-break:break-all">${esc(url)}</a></p>
-${note(`<b style="color:${RED}">Tidak merasa mendaftar?</b> Abaikan email ini.`)}`,
+${linkFallback(url, `${expiresInHours} jam`)}
+${box("danger", "Tidak merasa mendaftar?", "Abaikan email ini. Alamat Anda tidak akan dipakai tanpa verifikasi.")}`,
           }),
-          text: `Halo ${name},
-
-${newEmail} tercatat sebagai email akun FKDM Anda. Buka tautan berikut untuk memverifikasinya (berlaku ${expiresInHours} jam, sekali pakai):
-
-${url}
-
-Tidak merasa mendaftar? Abaikan email ini.
-
-Salam,
-FKDM DKI Jakarta`,
+          text: plain(
+            name,
+            `Alamat ${newEmail} tercatat sebagai email akun FKDM Anda. Mohon buka tautan berikut untuk memverifikasinya:`,
+            url,
+            `Tautan berlaku selama ${expiresInHours} jam dan hanya dapat digunakan satu kali.`,
+            "Tidak merasa mendaftar? Abaikan email ini.",
+          ),
         };
       return {
-        subject: "Konfirmasi email baru akun Anda | FKDM Jakarta",
+        subject: subjectOf("Konfirmasi email baru akun Anda"),
         html: layout({
-          preview: "Klik tautan untuk memakai alamat ini sebagai email akun FKDM Anda.",
-          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Konfirmasi email baru</h1>
-<p style="margin:0">Halo ${esc(name)},</p>
-<p style="margin:12px 0 0">Anda meminta agar <b>${esc(newEmail)}</b> menjadi email akun FKDM Anda. Klik tombol di bawah untuk mengonfirmasi. Email lama tetap dipakai sampai tautan ini diklik.</p>
+          preview: "Mohon konfirmasi alamat email baru akun FKDM Anda.",
+          label: "Perubahan Email",
+          tone: "warning",
+          title: "Konfirmasi email baru",
+          body: `${greet(name)}
+${p(`Kami menerima permintaan agar <b>${esc(newEmail)}</b> digunakan sebagai email akun FKDM Anda. Silakan klik tombol di bawah ini untuk mengonfirmasi.`)}
+${p("Email lama tetap digunakan sampai tautan ini dikonfirmasi.")}
 ${button(url, "Konfirmasi email baru")}
-<p style="margin:0;font-size:13px;color:#5b5b6b">Tautan berlaku <b>${expiresInHours} jam</b> dan hanya bisa dipakai sekali. Jika tombol tidak berfungsi, salin alamat ini ke browser:<br>
-<a href="${esc(url)}" style="color:${NAVY};word-break:break-all">${esc(url)}</a></p>
-${note(`<b style="color:${RED}">Bukan Anda yang meminta?</b> Abaikan email ini. Email akun tidak berubah tanpa tautan di atas.`)}`,
+${linkFallback(url, `${expiresInHours} jam`)}
+${box("danger", "Tidak merasa meminta?", "Abaikan email ini. Email akun Anda tidak akan berubah tanpa konfirmasi.")}`,
         }),
-        text: `Halo ${name},
-
-Anda meminta agar ${newEmail} menjadi email akun FKDM Anda.
-Buka tautan berikut untuk mengonfirmasi (berlaku ${expiresInHours} jam, sekali pakai):
-
-${url}
-
-Bukan Anda yang meminta? Abaikan email ini. Email akun tidak berubah.
-
-Salam,
-FKDM DKI Jakarta`,
+        text: plain(
+          name,
+          `Kami menerima permintaan agar ${newEmail} digunakan sebagai email akun FKDM Anda. Silakan buka tautan berikut untuk mengonfirmasi:`,
+          url,
+          `Tautan berlaku selama ${expiresInHours} jam dan hanya dapat digunakan satu kali. Email lama tetap digunakan sampai tautan ini dikonfirmasi.`,
+          "Tidak merasa meminta? Abaikan email ini. Email akun Anda tidak akan berubah.",
+        ),
       };
     }
     case "email-changed": {
       const { name, newEmail, at } = job.data;
       return {
-        subject: "Email akun Anda telah diganti | FKDM Jakarta",
+        subject: subjectOf("Email akun Anda telah diganti"),
         html: layout({
           preview: `Email akun FKDM Anda diganti pada ${at}.`,
-          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Email akun telah diganti</h1>
-<p style="margin:0">Halo ${esc(name)},</p>
-<p style="margin:12px 0 0">Email akun FKDM Anda diganti menjadi <b>${esc(newEmail)}</b> pada <b>${esc(at)}</b>. Alamat ini tidak lagi menerima email dari akun tersebut.</p>
-${note(`<b style="color:${RED}">Bukan Anda?</b> Segera hubungi superadmin atau koordinator wilayah Anda agar akun diamankan.`)}`,
+          label: "Keamanan Akun",
+          tone: "info",
+          title: "Email akun telah diganti",
+          body: `${greet(name)}
+${p(`Dengan ini kami memberitahukan bahwa email akun FKDM Anda telah diganti menjadi <b>${esc(newEmail)}</b> pada <b>${esc(at)}</b>. Alamat ini tidak lagi menerima email dari akun tersebut.`)}
+${box("danger", "Bukan Anda?", "Segera hubungi superadmin atau koordinator wilayah Anda agar akun dapat diamankan.")}`,
         }),
-        text: `Halo ${name},
-
-Email akun FKDM Anda diganti menjadi ${newEmail} pada ${at}.
-
-Bukan Anda? Segera hubungi superadmin atau koordinator wilayah Anda agar akun diamankan.
-
-Salam,
-FKDM DKI Jakarta`,
+        text: plain(
+          name,
+          `Dengan ini kami memberitahukan bahwa email akun FKDM Anda telah diganti menjadi ${newEmail} pada ${at}. Alamat ini tidak lagi menerima email dari akun tersebut.`,
+          "Bukan Anda? Segera hubungi superadmin atau koordinator wilayah Anda agar akun dapat diamankan.",
+        ),
       };
     }
     case "report-urgent": {
@@ -193,30 +252,27 @@ FKDM DKI Jakarta`,
         ["Wilayah", d.region],
         ...(d.category ? [["Kategori", d.category] as [string, string]] : []),
         ["Pelapor", d.reporter],
-        ["Masuk", d.at],
+        ["Diterima", d.at],
       ];
       return {
-        subject: `[Mendesak] ${d.title} (${d.code})`,
+        subject: `[Mendesak] ${d.title} (${d.code}) | ${ORG}`,
         html: layout({
           preview: `Laporan mendesak di ${d.region} menunggu tinjauan.`,
-          body: `<p style="margin:0 0 12px"><span style="display:inline-block;background:${RED};color:#ffffff;font-size:12px;font-weight:800;letter-spacing:.4px;padding:4px 10px;border-radius:999px">MENDESAK</span></p>
-<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">${esc(d.title)}</h1>
-<p style="margin:0">Halo ${esc(d.name)}, ada laporan mendesak baru di wilayah Anda yang perlu segera ditinjau.</p>
+          label: "Laporan Mendesak",
+          tone: "danger",
+          title: d.title,
+          body: `${greet(d.name)}
+${p("Terdapat laporan dengan status <b>mendesak</b> di wilayah Anda yang memerlukan peninjauan segera.")}
 ${facts(list)}
 ${button(d.url, "Tinjau laporan")}
-<p style="margin:0;font-size:13px;color:#5b5b6b">Detail lengkap, lampiran, dan lokasi kejadian ada di halaman laporan. Anda perlu masuk sebagai petugas.</p>`,
+${small("Rincian lengkap, lampiran, dan lokasi kejadian tersedia pada halaman laporan. Anda perlu masuk sebagai petugas.")}`,
         }),
-        text: `Halo ${d.name},
-
-Ada laporan MENDESAK baru di wilayah Anda yang perlu segera ditinjau.
-
-${d.title}
-${factsText(list)}
-
-Tinjau: ${d.url}
-
-Salam,
-FKDM DKI Jakarta`,
+        text: plain(
+          d.name,
+          "Terdapat laporan dengan status MENDESAK di wilayah Anda yang memerlukan peninjauan segera.",
+          `${d.title}\n${factsText(list)}`,
+          `Tinjau laporan: ${d.url}`,
+        ),
       };
     }
     case "daily-summary": {
@@ -235,54 +291,58 @@ FKDM DKI Jakarta`,
           : []),
       ];
       return {
-        subject: `Ringkasan ${d.date}: ${d.incoming} laporan di ${d.region} | FKDM Jakarta`,
+        subject: subjectOf(`Ringkasan ${d.date}: ${d.incoming} laporan di ${d.region}`),
         html: layout({
-          preview: `${d.incoming} laporan masuk kemarin, ${d.waiting} menunggu tinjauan.`,
-          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Ringkasan harian</h1>
-<p style="margin:0">Halo ${esc(d.name)}, berikut situasi laporan di <b>${esc(d.region)}</b> untuk ${esc(d.date)}.</p>
+          preview: `${d.incoming} laporan masuk, ${d.waiting} menunggu tinjauan.`,
+          label: "Ringkasan Harian",
+          tone: "info",
+          title: `Ringkasan laporan ${d.date}`,
+          body: `${greet(d.name)}
+${p(`Berikut kami sampaikan ringkasan situasi laporan di <b>${esc(d.region)}</b> untuk tanggal ${esc(d.date)}.`)}
 ${facts(list)}
 ${
   d.spikes.length
-    ? note(`<b>Peringatan dini:</b><br>${d.spikes.map((s) => esc(s)).join("<br>")}`)
+    ? box("warning", "Peringatan dini", d.spikes.map((s) => `&bull; ${esc(s)}`).join("<br>"))
     : ""
 }
 ${button(d.url, "Buka dasbor")}
-<p style="margin:0;font-size:13px;color:#5b5b6b">Email ini dikirim setiap pagi untuk pemantau FKDM.</p>`,
+${small("Ringkasan ini dikirim setiap pagi kepada pemantau FKDM.")}`,
         }),
-        text: `Halo ${d.name},
-
-Ringkasan laporan di ${d.region} untuk ${d.date}:
-${factsText(list)}
-${d.spikes.length ? `\nPeringatan dini:\n${d.spikes.map((s) => `- ${s}`).join("\n")}\n` : ""}
-Dasbor: ${d.url}
-
-Salam,
-FKDM DKI Jakarta`,
+        text: plain(
+          d.name,
+          `Berikut kami sampaikan ringkasan situasi laporan di ${d.region} untuk tanggal ${d.date}:`,
+          factsText(list),
+          d.spikes.length ? `Peringatan dini:\n${d.spikes.map((s) => `- ${s}`).join("\n")}` : "",
+          `Dasbor: ${d.url}`,
+        ),
       };
     }
     case "report-reviewed": {
       const d = job.data;
       const accepted = d.decision === "accepted";
       const label = accepted ? "diterima" : "ditolak";
-      const color = accepted ? "#1f8a5b" : RED;
       return {
-        subject: `Laporan ${d.code} ${label} | FKDM Jakarta`,
+        subject: subjectOf(`Laporan ${d.code} ${label}`),
         html: layout({
-          preview: `Laporan "${d.title}" telah ${label} petugas.`,
-          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Laporan Anda <span style="color:${color}">${label}</span></h1>
-<p style="margin:0">Halo ${esc(d.name)},</p>
-<p style="margin:12px 0 0">Laporan <b>${esc(d.title)}</b> (<span style="font-family:monospace">${esc(d.code)}</span>) telah ${label} oleh petugas wilayah.${accepted ? " Terima kasih atas kewaspadaan Anda." : ""}</p>
-${d.note ? note(`<b>Catatan petugas:</b><br>${esc(d.note).replace(/\n/g, "<br>")}`) : ""}
+          preview: `Laporan "${d.title}" telah ${label} oleh petugas.`,
+          label: accepted ? "Laporan Diterima" : "Laporan Ditolak",
+          tone: accepted ? "success" : "danger",
+          title: `Laporan Anda ${label}`,
+          body: `${greet(d.name)}
+${p(`Laporan <b>${esc(d.title)}</b> (<span style="font-family:monospace">${esc(d.code)}</span>) telah <b>${label}</b> oleh petugas wilayah.`)}
+${p(accepted ? "Terima kasih atas kewaspadaan dan partisipasi Anda dalam menjaga lingkungan." : "Anda dapat mengirim laporan baru dengan melengkapi keterangan sesuai catatan petugas.")}
+${d.note ? box(accepted ? "success" : "warning", "Catatan petugas", esc(d.note).replace(/\n/g, "<br>")) : ""}
 ${button(d.url, "Lihat laporan")}`,
         }),
-        text: `Halo ${d.name},
-
-Laporan "${d.title}" (${d.code}) telah ${label} oleh petugas wilayah.
-${d.note ? `\nCatatan petugas:\n${d.note}\n` : ""}
-Lihat: ${d.url}
-
-Salam,
-FKDM DKI Jakarta`,
+        text: plain(
+          d.name,
+          `Laporan "${d.title}" (${d.code}) telah ${label} oleh petugas wilayah.`,
+          accepted
+            ? "Terima kasih atas kewaspadaan dan partisipasi Anda dalam menjaga lingkungan."
+            : "Anda dapat mengirim laporan baru dengan melengkapi keterangan sesuai catatan petugas.",
+          d.note ? `Catatan petugas:\n${d.note}` : "",
+          `Lihat laporan: ${d.url}`,
+        ),
       };
     }
   }
