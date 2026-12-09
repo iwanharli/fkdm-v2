@@ -60,6 +60,7 @@ import {
   getReport,
   listReports,
   listReviewers,
+  reporterRecord,
   reviewQueue,
   reviewReport,
   searchReporters,
@@ -478,6 +479,16 @@ export const router = os.router({
         .use(authed)
         .use(staff)
         .handler(({ input, context }) => getReport(input.code, context.session.user)),
+      reporterRecord: os.admin.reports.reporterRecord
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          reporterRecord(
+            input.code,
+            { scopeCode: context.scopeCode, seesSensitive: context.seesSensitive },
+            context.session.user.role,
+          ),
+        ),
       similar: os.admin.reports.similar
         .use(authed)
         .use(staff)

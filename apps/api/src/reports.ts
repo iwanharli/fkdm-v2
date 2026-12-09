@@ -15,6 +15,7 @@ import {
   locationIssues,
   needsOnSite,
   REVIEW_SLA_HOURS,
+  reliability,
   seesSensitive,
 } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
@@ -338,6 +339,49 @@ export async function reviewQueue(access: Access) {
     urgent: urgent.items,
     normal: normal.items,
     counts: { urgent: urgent.total, normal: normal.total, late: late?.late ?? 0 },
+  };
+}
+
+/**
+ * The reporter's record for the officer deciding on `code`: their other reports and how they
+ * were decided. Null for pemantau and when the caller may not know who sent it (sensitive).
+ */
+export async function reporterRecord(code: string, access: Access, role: string) {
+  if (role === "viewer") return null;
+  const target = await findInScope(code, access);
+  const [row] = await rows<{
+    visible: boolean;
+    memberCode: string;
+    total: number;
+    accepted: number;
+    rejected: number;
+    waiting: number;
+    duplicates: number;
+    urgent: number;
+    firstAt: string | null;
+  }>(sql`
+    select ${reporterVisible(access)} as visible, u.code as "memberCode",
+      count(o.id)::int as total,
+      count(o.id) filter (where o.status = 'accepted')::int as accepted,
+      count(o.id) filter (where o.status = 'rejected')::int as rejected,
+      count(o.id) filter (where o.status = 'submitted')::int as waiting,
+      count(o.id) filter (where o.status = 'rejected' and exists (
+        select 1 from ${schema.reportEvents} e
+        where e.report_id = o.id and e.type = 'status_changed' and e.body like 'Sama dengan laporan%'
+      ))::int as duplicates,
+      count(o.id) filter (where o.urgency = 'high')::int as urgent,
+      min(o.created_at) as "firstAt"
+    from ${schema.reports} r
+    join ${schema.users} u on u.id = r.reporter_id
+    left join ${schema.reports} o on o.reporter_id = r.reporter_id and o.id <> r.id and o.deleted_at is null
+    where r.id = ${target.id}
+    group by r.id, r.sensitive, r.reporter_id, u.code`);
+  if (!row?.visible) return null;
+  const { visible: _, firstAt, ...counts } = row;
+  return {
+    ...counts,
+    firstAt: firstAt ? new Date(firstAt) : null,
+    level: reliability(counts.accepted, counts.rejected),
   };
 }
 

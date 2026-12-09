@@ -996,6 +996,25 @@ export const contract = {
     reports: {
       list: oc.input(reportsListInput).output(reportsList),
       get: oc.input(z.object({ code: z.string() })).output(reportDetail),
+      /**
+       * Admins and superadmins: the reporter's other reports (accepted, rejected, waiting,
+       * rejected as duplicates). Null for pemantau and when the reporter is hidden (sensitive).
+       */
+      reporterRecord: oc.input(z.object({ code: z.string() })).output(
+        z
+          .object({
+            memberCode: z.string(),
+            total: z.number(),
+            accepted: z.number(),
+            rejected: z.number(),
+            waiting: z.number(),
+            duplicates: z.number(),
+            urgent: z.number(),
+            firstAt: z.date().nullable(),
+            level: z.enum(["baru", "baik", "sedang", "perhatian"]),
+          })
+          .nullable(),
+      ),
       /** Reports that may be the same incident: same reporter and text, or nearby, same field. */
       similar: oc.input(z.object({ code: z.string() })).output(
         z.array(
