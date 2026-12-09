@@ -56,16 +56,24 @@ echo "$REV" > REVISION
 # Reuse the previous web build cache so the fresh folder does not build from scratch.
 [ -d "$DIR/current/apps/web/.next/cache" ] && mkdir -p apps/web/.next && cp -a "$DIR/current/apps/web/.next/cache" apps/web/.next/
 
+# The server is shared (one PostgreSQL for many sites). On 2026-12-10 a build here ran it out of
+# memory and the kernel killed PostgreSQL. So: build only with enough free memory, at low
+# priority, inside a memory-capped cgroup: if the build outgrows it, the build is killed, not
+# someone else's database.
+NEED_MB=6000
+AVAIL_MB=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
+[ "$AVAIL_MB" -ge "$NEED_MB" ] || fail "Memori bebas server ${AVAIL_MB} MB, perlu ${NEED_MB} MB untuk build. Coba lagi nanti"
+CAP="systemd-run --scope --quiet -p MemoryMax=4500M -p MemorySwapMax=0 nice -n 15 ionice -c3"
 echo "› Memasang paket"
-$PNPM install --frozen-lockfile $F >/tmp/fkdm-v2-install.log 2>&1 || { tail -20 /tmp/fkdm-v2-install.log; fail "Install gagal"; }
-echo "› Build api, worker, web"
-( cd apps/api && $PNPM run build >/dev/null ) || fail "Build api gagal"
-( cd apps/worker && $PNPM run build >/dev/null ) || fail "Build worker gagal"
-( cd apps/web && NODE_OPTIONS=--max-old-space-size=3072 $PNPM run build >/tmp/fkdm-v2-build.log 2>&1 ) || { tail -30 /tmp/fkdm-v2-build.log; fail "Build web gagal"; }
+$CAP $PNPM install --frozen-lockfile $F >/tmp/fkdm-v2-install.log 2>&1 || { tail -20 /tmp/fkdm-v2-install.log; fail "Install gagal"; }
+echo "› Build api, worker, web (memori dibatasi 4,5 GB)"
+( cd apps/api && $CAP $PNPM run build >/dev/null ) || fail "Build api gagal"
+( cd apps/worker && $CAP $PNPM run build >/dev/null ) || fail "Build worker gagal"
+( cd apps/web && NODE_OPTIONS=--max-old-space-size=3072 $CAP $PNPM run build >/tmp/fkdm-v2-build.log 2>&1 ) || { tail -30 /tmp/fkdm-v2-build.log; fail "Build web gagal (bila 'Killed': batas memori tercapai)"; }
 
 # Migrations stay additive (the old version keeps running on the same database until the switch).
 echo "› Backup database lalu migrasi"
-bash deploy/backup.sh --db-only
+bash deploy/backup.sh --db-only || fail "Backup database gagal"
 ( cd packages/db && npx drizzle-kit migrate >/tmp/fkdm-v2-migrate.log 2>&1 ) || { grep -v "postgres://" /tmp/fkdm-v2-migrate.log | tail -20; fail "Migrasi gagal"; }
 
 # .env is read by node itself (--env-file) and next.config, so it never sits frozen in pm2's env;
