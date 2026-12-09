@@ -811,6 +811,12 @@ body.app-theme {
     --cc-bottom: 108px;
   }
 }
+/* Strip hidden: only its small handle stays, so the columns reach further down. */
+@media (min-width: 1024px) {
+  .command-center.cc-strip-hidden {
+    --cc-bottom: 0px;
+  }
+}
 @media (min-width: 1024px) {
   .command-center .cc-left {
     width: var(--cc-left);
@@ -972,5 +978,48 @@ body.app-theme {
 @media (prefers-reduced-motion: reduce) {
   .cc-marquee {
     animation: none;
+  }
+}
+
+/* Map focus (command center): the columns slide off the sides, the map controls move to the
+   edges; the bottom strip leaves on its own (React), and the map re-frames itself. */
+.command-center :is(.cc-col, .cc-zoom, .cc-layers, .cc-center) {
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s ease,
+    left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.command-center.cc-focus .cc-col {
+  opacity: 0;
+  pointer-events: none;
+}
+.command-center.cc-focus .cc-col > * {
+  pointer-events: none;
+}
+.command-center.cc-focus .cc-col.cc-left {
+  transform: translateX(calc(-100% - 24px));
+}
+.command-center.cc-focus .cc-col.cc-right {
+  transform: translateX(calc(100% + 24px));
+}
+@media (min-width: 1024px) {
+  .command-center.cc-focus {
+    --cc-bottom: 0px;
+  }
+  .command-center.cc-focus .cc-zoom {
+    left: 12px;
+  }
+  .command-center.cc-focus .cc-layers {
+    right: 12px;
+  }
+  .command-center.cc-focus .cc-center {
+    left: 72px;
+    right: 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .command-center :is(.cc-col, .cc-zoom, .cc-layers, .cc-center) {
+    transition: none;
   }
 }

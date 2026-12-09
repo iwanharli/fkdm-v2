@@ -13,9 +13,12 @@ import {
   ArrowUpRight,
   Box,
   Building2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CircleGauge,
+  Expand,
   Flag,
   Info,
   Landmark,
@@ -28,7 +31,9 @@ import {
   Navigation2,
   PieChart,
   Plus,
+  Radio,
   ShieldCheck,
+  Shrink,
   Siren,
   Trophy,
   Volume2,
@@ -273,6 +278,13 @@ export function CommandCenter() {
   const [fresh, setFresh] = useState<Map<string, number>>(new Map());
   const [alert, setAlert] = useState<ReportListItem | null>(null);
   const [sound, setSound] = useState(() => readStored("command-center-sound", false));
+  const [stripOpen, setStripOpen] = useState(() => readStored("command-center-strip", true));
+  // Map focus: every card slides away and the map frames the area in the whole screen.
+  const [focusMap, setFocusMap] = useState(false);
+  const toggleStrip = (open: boolean) => {
+    setStripOpen(open);
+    writeStored("command-center-strip", open);
+  };
   useEffect(() => {
     const items = feed.data?.items;
     if (!items) return;
@@ -323,14 +335,16 @@ export function CommandCenter() {
   // Keep in step with the panel sizes below (--cc-left, --cc-right, --cc-bottom).
   // The open part of the map between the panels (keep in step with --cc-left/right/bottom).
   const xl2 = useMedia("(min-width: 1536px)", true);
-  const padding = wide
-    ? {
-        top: 110,
-        right: (xl2 ? 420 : 380) + 70,
-        bottom: 134,
-        left: (xl2 ? 368 : 336) + 70,
-      }
-    : { top: 130, right: 20, bottom: 110, left: 20 };
+  const padding = focusMap
+    ? { top: 80, right: 80, bottom: 40, left: 80 }
+    : wide
+      ? {
+          top: 110,
+          right: (xl2 ? 420 : 380) + 70,
+          bottom: stripOpen ? 134 : 70,
+          left: (xl2 ? 368 : 336) + 70,
+        }
+      : { top: 130, right: 20, bottom: 110, left: 20 };
   const scopeName = dash.data ? shortRegion(dash.data.scope.name) : "Jakarta";
 
   const ticker: TickerItem[] = [];
@@ -359,7 +373,13 @@ export function CommandCenter() {
 
   return (
     <ExpandContext.Provider value={(key) => setDetail(key as DetailKey)}>
-      <div className="command-center fixed inset-0 overflow-hidden bg-krem text-tinta">
+      <div
+        className={cn(
+          "command-center fixed inset-0 overflow-hidden bg-krem text-tinta",
+          !stripOpen && "cc-strip-hidden",
+          focusMap && "cc-focus",
+        )}
+      >
         <h1 className="sr-only">Command Center FKDM Jakarta</h1>
         <div className="absolute inset-0">
           <MapCanvas
@@ -501,6 +521,12 @@ export function CommandCenter() {
           tilt={layers.tilt}
           onTilt={() => setLayers((l) => ({ ...l, tilt: !l.tilt }))}
           onRecenter={() => setRecenter((n) => n + 1)}
+          focus={focusMap}
+          onFocus={() => {
+            setFocusMap((f) => !f);
+            // Re-frame once the new padding is in place (same render as the toggle).
+            setRecenter((n) => n + 1);
+          }}
         />
 
         {/* Map layers */}
@@ -585,7 +611,7 @@ export function CommandCenter() {
         {/* ------------------------------------------------ left column */}
         <aside
           aria-label="Kewaspadaan"
-          className="cc-left pointer-events-none absolute top-[68px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
+          className="cc-col cc-left pointer-events-none absolute top-[68px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
         >
           <AlertnessPanel index={index} dash={dash.data} height={rightHeights[0]} />
           <RankingPanel
@@ -603,7 +629,7 @@ export function CommandCenter() {
           ref={rightColumn}
           aria-label="Sorotan"
           className={cn(
-            "cc-right pointer-events-none absolute top-[68px] right-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink transition-[opacity,translate] duration-300",
+            "cc-col cc-right pointer-events-none absolute top-[68px] right-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink transition-[opacity,translate] duration-300",
             openCode && "translate-x-4 opacity-0 [&>section]:pointer-events-none",
           )}
         >
@@ -616,13 +642,26 @@ export function CommandCenter() {
         </aside>
 
         {/* ------------------------------------------------ live strip of incoming reports */}
-        <LiveStrip
-          items={feed.data?.items}
-          total={feed.data?.total}
-          fresh={freshCodes}
-          activeCode={openCode}
-          onPick={openReport}
-        />
+        <AnimatePresence initial={false}>
+          {focusMap ? null : stripOpen ? (
+            <LiveStrip
+              key="strip"
+              items={feed.data?.items}
+              total={feed.data?.total}
+              fresh={freshCodes}
+              activeCode={openCode}
+              onPick={openReport}
+              onHide={() => toggleStrip(false)}
+            />
+          ) : (
+            <StripToggle
+              key="pill"
+              total={feed.data?.total}
+              fresh={freshCodes.size}
+              onShow={() => toggleStrip(true)}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Narrow screens: the figures along the bottom */}
         <div className="absolute inset-x-3 bottom-3 z-10 lg:hidden">
@@ -848,11 +887,15 @@ function MapControls({
   tilt,
   onTilt,
   onRecenter,
+  focus,
+  onFocus,
 }: {
   map: MapRef | null;
   tilt: boolean;
   onTilt: () => void;
   onRecenter: () => void;
+  focus: boolean;
+  onFocus: () => void;
 }) {
   const [bearing, setBearing] = useState(0);
   useEffect(() => {
@@ -898,6 +941,16 @@ function MapControls({
         <Minus className="size-4" />
       </button>
       <span className="mx-2 my-0.5 h-px bg-malam/10" />
+      <button
+        type="button"
+        className={cn(button, focus && "bg-malam text-white hover:bg-malam")}
+        onClick={onFocus}
+        aria-pressed={focus}
+        aria-label={focus ? "Tampilkan semua kartu" : "Sembunyikan semua kartu"}
+        title={focus ? "Tampilkan kartu" : "Fokus peta"}
+      >
+        {focus ? <Shrink className="size-4" /> : <Expand className="size-4" />}
+      </button>
       <button
         type="button"
         className={button}
@@ -1598,12 +1651,14 @@ function LiveStrip({
   fresh,
   activeCode,
   onPick,
+  onHide,
 }: {
   items: ReportListItem[] | undefined;
   total: number | undefined;
   fresh: ReadonlySet<string>;
   activeCode: string | null;
   onPick: (code: string) => void;
+  onHide: () => void;
 }) {
   const expand = useContext(ExpandContext);
   const list = items ?? [];
@@ -1613,98 +1668,167 @@ function LiveStrip({
     : [];
   const duration = Math.max(40, loop.length * 7);
   return (
-    <section
-      aria-label="Laporan masuk"
-      className={cn(
-        GLASS,
-        "cc-strip absolute inset-x-3 bottom-3 z-10 hidden h-24 items-stretch overflow-hidden lg:flex",
-      )}
+    <motion.div
+      initial={{ y: "140%", opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: "140%", opacity: 0 }}
+      transition={{ type: "spring", stiffness: 320, damping: 32 }}
+      className="absolute inset-x-3 bottom-3 z-10 hidden lg:block"
     >
-      {/* The count in the lead; the whole block opens the full list (no separate button). */}
+      {/* Hide handle: a small pill centred just above the strip. */}
       <button
         type="button"
-        onClick={() => expand?.("feed")}
-        title="Lihat daftar lengkap laporan masuk"
-        className="cc-glass-head group flex w-52 shrink-0 flex-col justify-center gap-1 rounded-none border-r border-b-0 border-malam/[0.08] px-4 text-left whitespace-nowrap transition hover:bg-malam/[0.04]"
+        onClick={onHide}
+        aria-label="Sembunyikan laporan masuk"
+        title="Sembunyikan"
+        className={cn(
+          GLASS,
+          "absolute -top-8 left-1/2 grid h-6 w-11 -translate-x-1/2 place-items-center rounded-full text-tinta/70 transition hover:text-malam",
+        )}
       >
-        <span className="flex items-baseline gap-2">
-          <span className="text-3xl leading-none font-extrabold text-[#8a5a00] tabular-nums">
-            {total === undefined ? "-" : <Figure value={total} />}
-          </span>
-          <span className="text-sm font-bold text-malam group-hover:text-ondel">laporan masuk</span>
-        </span>
-        <span className="text-xs text-tinta/70">di periode ini · lihat semua</span>
+        <ChevronDown className="size-4" />
       </button>
-      <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)] motion-reduce:overflow-x-auto">
-        {!items ? (
-          <div className="flex h-full items-center gap-2 px-3">
-            <div className="skeleton h-12 w-64" />
-            <div className="skeleton h-12 w-64" />
-            <div className="skeleton h-12 w-64" />
-          </div>
-        ) : !list.length ? (
-          <p className="flex h-full items-center px-4 text-sm text-tinta/70">
-            Belum ada laporan di wilayah dan periode ini.
-          </p>
-        ) : (
-          <div
-            key={list.map((r) => r.code).join()}
-            className="cc-marquee flex h-full w-max items-center gap-2 py-2 pl-2"
-            style={{ "--cc-marquee-duration": `${duration}s` } as React.CSSProperties}
-          >
-            {[...loop, ...loop].map((r, n) => {
-              const isNew = fresh.has(r.code);
-              const copy = n >= loop.length;
-              return (
-                <button
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the same report repeats along the loop
-                  key={`${r.code}-${n}`}
-                  type="button"
-                  tabIndex={copy ? -1 : undefined}
-                  aria-hidden={copy || undefined}
-                  onClick={() => onPick(r.code)}
-                  className={cn(
-                    "group relative flex h-full w-80 shrink-0 items-stretch gap-2.5 overflow-hidden rounded-xl bg-malam/[0.035] py-2 pr-3 pl-3.5 text-left ring-1 ring-malam/[0.07] transition hover:bg-malam/[0.07]",
-                    activeCode === r.code && "ring-malam/30",
-                    isNew &&
-                      "bg-emas/[0.14] shadow-[0_0_18px_-4px_rgba(245,184,46,0.8)] ring-emas/60",
-                  )}
-                >
-                  <span
-                    className="absolute inset-y-0 left-0 w-1"
-                    style={{
-                      background: r.urgency === "high" ? "#d62839" : (r.categoryColor ?? "#64748b"),
-                    }}
-                  />
-                  {/* Title at the top (up to two lines), details on the bottom line: every card lines up. */}
-                  <span className="flex min-w-0 flex-1 flex-col justify-between">
-                    <span className="line-clamp-2 text-sm leading-snug font-bold text-malam group-hover:text-ondel">
-                      {r.title}
-                    </span>
-                    <span className="flex items-center gap-1.5 text-xs text-tinta/70">
-                      {isNew && (
-                        <span className="shrink-0 rounded bg-emas px-1.5 leading-4 font-extrabold text-[#0b1736]">
-                          BARU
+      <section
+        aria-label="Laporan masuk"
+        className={cn(GLASS, "cc-strip flex h-24 items-stretch overflow-hidden")}
+      >
+        {/* The count in the lead; the whole block opens the full list (no separate button). */}
+        <button
+          type="button"
+          onClick={() => expand?.("feed")}
+          title="Lihat daftar lengkap laporan masuk"
+          className="cc-glass-head group flex w-52 shrink-0 flex-col justify-center gap-1 rounded-none border-r border-b-0 border-malam/[0.08] px-4 text-left whitespace-nowrap transition hover:bg-malam/[0.04]"
+        >
+          <span className="flex items-baseline gap-2">
+            <span className="text-3xl leading-none font-extrabold text-[#8a5a00] tabular-nums">
+              {total === undefined ? "-" : <Figure value={total} />}
+            </span>
+            <span className="text-sm font-bold text-malam group-hover:text-ondel">
+              laporan masuk
+            </span>
+          </span>
+          <span className="text-xs text-tinta/70">di periode ini · lihat semua</span>
+        </button>
+        <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)] motion-reduce:overflow-x-auto">
+          {!items ? (
+            <div className="flex h-full items-center gap-2 px-3">
+              <div className="skeleton h-12 w-64" />
+              <div className="skeleton h-12 w-64" />
+              <div className="skeleton h-12 w-64" />
+            </div>
+          ) : !list.length ? (
+            <p className="flex h-full items-center px-4 text-sm text-tinta/70">
+              Belum ada laporan di wilayah dan periode ini.
+            </p>
+          ) : (
+            <div
+              key={list.map((r) => r.code).join()}
+              className="cc-marquee flex h-full w-max items-center gap-2 py-2 pl-2"
+              style={{ "--cc-marquee-duration": `${duration}s` } as React.CSSProperties}
+            >
+              {[...loop, ...loop].map((r, n) => {
+                const isNew = fresh.has(r.code);
+                const copy = n >= loop.length;
+                return (
+                  <button
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the same report repeats along the loop
+                    key={`${r.code}-${n}`}
+                    type="button"
+                    tabIndex={copy ? -1 : undefined}
+                    aria-hidden={copy || undefined}
+                    onClick={() => onPick(r.code)}
+                    className={cn(
+                      "group relative flex h-full w-80 shrink-0 items-stretch gap-2.5 overflow-hidden rounded-xl bg-malam/[0.035] py-2 pr-3 pl-3.5 text-left ring-1 ring-malam/[0.07] transition hover:bg-malam/[0.07]",
+                      activeCode === r.code && "ring-malam/30",
+                      isNew &&
+                        "bg-emas/[0.14] shadow-[0_0_18px_-4px_rgba(245,184,46,0.8)] ring-emas/60",
+                    )}
+                  >
+                    <span
+                      className="absolute inset-y-0 left-0 w-1"
+                      style={{
+                        background:
+                          r.urgency === "high" ? "#d62839" : (r.categoryColor ?? "#64748b"),
+                      }}
+                    />
+                    {/* Title at the top (up to two lines), details on the bottom line: every card lines up. */}
+                    <span className="flex min-w-0 flex-1 flex-col justify-between">
+                      <span className="line-clamp-2 text-sm leading-snug font-bold text-malam group-hover:text-ondel">
+                        {r.title}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-xs text-tinta/70">
+                        {isNew && (
+                          <span className="shrink-0 rounded bg-emas px-1.5 leading-4 font-extrabold text-[#0b1736]">
+                            BARU
+                          </span>
+                        )}
+                        {r.urgency === "high" && (
+                          <span className="shrink-0 rounded bg-ondel px-1.5 leading-4 font-extrabold text-white">
+                            MENDESAK
+                          </span>
+                        )}
+                        <span className="truncate">
+                          {shortRegion(r.districtName ?? r.regionName)}
+                          {r.categoryName ? ` · ${r.categoryName}` : ""} · {ago(r.createdAt)}
                         </span>
-                      )}
-                      {r.urgency === "high" && (
-                        <span className="shrink-0 rounded bg-ondel px-1.5 leading-4 font-extrabold text-white">
-                          MENDESAK
-                        </span>
-                      )}
-                      <span className="truncate">
-                        {shortRegion(r.districtName ?? r.regionName)}
-                        {r.categoryName ? ` · ${r.categoryName}` : ""} · {ago(r.createdAt)}
                       </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </section>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </motion.div>
+  );
+}
+
+/** The hidden strip's handle: a small pill with the live count (and new arrivals) that brings it back. */
+function StripToggle({
+  total,
+  fresh,
+  onShow,
+}: {
+  total: number | undefined;
+  fresh: number;
+  onShow: () => void;
+}) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onShow}
+      initial={{ y: 24, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: 24, opacity: 0 }}
+      transition={{ type: "spring", stiffness: 360, damping: 30 }}
+      aria-label="Tampilkan laporan masuk"
+      title="Tampilkan laporan masuk"
+      className={cn(
+        GLASS,
+        "group absolute bottom-3 left-1/2 z-10 hidden h-10 -translate-x-1/2 items-center gap-2.5 rounded-full pr-2 pl-3 lg:flex",
+      )}
+    >
+      <span className="relative grid size-6 place-items-center rounded-full bg-kelapa/12 text-[#1d6b4c]">
+        <Radio className="size-3.5" aria-hidden="true" />
+        <span className="absolute -top-0.5 -right-0.5 flex size-2">
+          <span className="absolute inset-0 animate-ping rounded-full bg-kelapa opacity-70" />
+          <span className="relative size-2 rounded-full bg-kelapa ring-2 ring-[#fff] dark:ring-[#0b1736]" />
+        </span>
+      </span>
+      <span className="text-lg leading-none font-extrabold text-[#8a5a00] tabular-nums">
+        {total === undefined ? "-" : <Figure value={total} />}
+      </span>
+      <span className="text-sm font-bold text-malam">laporan masuk</span>
+      {fresh > 0 && (
+        <span className="rounded-full bg-emas px-2 py-0.5 text-xs font-extrabold text-[#0b1736]">
+          +{fresh} baru
+        </span>
+      )}
+      <span className="grid size-6 place-items-center rounded-full text-tinta/70 ring-1 ring-malam/15 transition group-hover:text-malam">
+        <ChevronUp className="size-3.5" aria-hidden="true" />
+      </span>
+    </motion.button>
   );
 }
 
