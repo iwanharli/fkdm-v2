@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangePasswordCard } from "@/components/account/change-password";
+import { EmailChangeCard } from "@/components/account/email-change";
 import { IdentityCard } from "@/components/account/identity-card";
 import { ProfileForm } from "@/components/account/profile-form";
 import {
@@ -58,6 +59,7 @@ export function ProfileView({ tab = "profil" }: { tab?: ProfileTab }) {
               <div className="space-y-6">
                 <IdentityCard />
                 <ProfileForm />
+                <EmailChangeCard />
               </div>
             )}
             {section === "keamanan" && (

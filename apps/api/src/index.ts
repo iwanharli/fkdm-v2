@@ -5,6 +5,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { auth } from "./auth.ts";
+import { confirmEmail } from "./change-email.ts";
 import { displayPhoto } from "./display-photo.ts";
 import { exportsRoute } from "./exports/routes.ts";
 import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
@@ -37,6 +38,7 @@ app.get("/health", (c) => c.json({ status: "ok" }));
 app.route("/auth/sign-in", signIn);
 app.route("/auth/forgot-password", forgotPassword);
 app.route("/auth/reset-password-status", resetPasswordStatus);
+app.route("/auth/confirm-email", confirmEmail);
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 // PDF, Excel and CSV downloads.

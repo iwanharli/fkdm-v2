@@ -99,3 +99,25 @@ test("daily summary lists yesterday's figures and spikes", () => {
   expect(mail.text).toContain("7 (3 lewat tenggat)");
   expect(mail.html).toContain("Lonjakan Ideologi di Kec. Gambir");
 });
+
+test("email change emails link to the confirm page and name the new address", () => {
+  const verify = renderEmail({
+    template: "email-change-verify",
+    to: "baru@b.id",
+    data: {
+      name: "Budi",
+      newEmail: "baru@b.id",
+      url: "https://fkdm.test/verify-email?token=abc",
+      expiresInHours: 24,
+    },
+  });
+  expect(verify.html).toContain('href="https://fkdm.test/verify-email?token=abc"');
+  expect(verify.text).toContain("24 jam");
+  const changed = renderEmail({
+    template: "email-changed",
+    to: "lama@b.id",
+    data: { name: "Budi", newEmail: "baru@b.id", at: "9 Des 2026, 23.00 WIB" },
+  });
+  expect(changed.text).toContain("baru@b.id");
+  expect(changed.html).toContain("Bukan Anda?");
+});

@@ -8,6 +8,7 @@ import { createAlert, endAlert, listAlerts } from "./area-alerts.ts";
 import { listAudit } from "./audit-log.ts";
 import type { Session } from "./auth.ts";
 import { biodataMissing, getBiodata, saveBiodata } from "./biodata.ts";
+import { cancelEmailChange, pendingEmailChange, requestEmailChange } from "./change-email.ts";
 import {
   allPages,
   deletePage,
@@ -177,6 +178,18 @@ export const router = os.router({
     removeAvatar: os.profile.removeAvatar
       .use(authed)
       .handler(({ context }) => removeAvatar(context.session.user.id)),
+    emailChange: os.profile.emailChange
+      .use(authed)
+      .use(staff)
+      .handler(({ context }) => pendingEmailChange(context.session.user.id)),
+    requestEmailChange: os.profile.requestEmailChange
+      .use(authed)
+      .use(staff)
+      .handler(({ input, context }) => requestEmailChange(context.session.user.id, input)),
+    cancelEmailChange: os.profile.cancelEmailChange
+      .use(authed)
+      .use(staff)
+      .handler(({ context }) => cancelEmailChange(context.session.user.id)),
   },
 
   me: os.me.use(authed).handler(async ({ context }) => {

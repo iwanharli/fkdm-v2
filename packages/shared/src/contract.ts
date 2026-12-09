@@ -20,9 +20,11 @@ import {
   categoryRow,
   createCategoryInput,
   createUserInput,
+  emailChangeInput,
   importUsersInput,
   importUsersResult,
   notificationPrefs,
+  pendingEmailChange,
   profile,
   profileActivity,
   profileInput,
@@ -837,6 +839,10 @@ export const contract = {
       .output(profileActivity),
     security: oc.output(profileSecurity),
     removeAvatar: oc.output(z.object({ ok: z.literal(true) })),
+    /** Staff: change the sign-in email, confirmed by a link sent to the new address. */
+    emailChange: oc.output(pendingEmailChange.nullable()),
+    requestEmailChange: oc.input(emailChangeInput).output(pendingEmailChange),
+    cancelEmailChange: oc.output(z.object({ ok: z.literal(true) })),
   },
 
   categories: {

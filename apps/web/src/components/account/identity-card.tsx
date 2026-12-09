@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Camera, Clock3, IdCard, MapPin, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useRef, useState } from "react";
+import { EmailLabel } from "@/components/account/email-label";
 import { Spinner } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orpc } from "@/lib/api";
@@ -117,15 +118,17 @@ export function IdentityCard({ children }: { children?: ReactNode }) {
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h2 className="text-2xl font-extrabold tracking-tight break-words sm:text-3xl">
               {p.name}
             </h2>
             <span className="rounded-full bg-emas px-2.5 py-0.5 text-xs font-extrabold text-malam">
               {ROLE_LABEL[p.role] ?? p.role}
             </span>
           </div>
-          <p className="mt-1 truncate text-sm text-white/70">{p.email}</p>
-          <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          <p className="mt-1.5 text-sm break-all text-white/70">
+            <EmailLabel email={p.email} badgeClassName="bg-emas/20 text-emas" />
+          </p>
+          <dl className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
             <Fact icon={IdCard} label="ID Anggota" value={p.code} mono />
             <Fact
               icon={MapPin}
@@ -173,15 +176,16 @@ function Fact({
   mono?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <Icon className="size-4 shrink-0 text-emas" aria-hidden="true" />
-      <dt className="sr-only">{label}</dt>
-      <dd
-        className={mono ? "truncate font-mono text-xs text-white/85" : "truncate text-white/85"}
-        title={`${label}: ${value}`}
-      >
-        {value}
-      </dd>
+    <div className="flex items-center gap-2.5 rounded-2xl bg-white/[0.07] py-2 pr-4 pl-2 ring-1 ring-white/10">
+      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-emas/15 text-emas">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <div className="leading-tight">
+        <dt className="text-[11px] font-semibold text-white/55">{label}</dt>
+        <dd className={mono ? "font-mono text-sm text-white" : "text-sm font-semibold text-white"}>
+          {value}
+        </dd>
+      </div>
     </div>
   );
 }

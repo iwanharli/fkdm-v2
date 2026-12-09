@@ -31,6 +31,30 @@ export const emailJob = z.discriminatedUnion("template", [
     }),
   }),
   z.object({
+    /** To the new address: the link that confirms an email change. */
+    template: z.literal("email-change-verify"),
+    ...base,
+    data: z.object({
+      name: z.string(),
+      /** The address being confirmed (the recipient). */
+      newEmail: z.string(),
+      /** Page on the web app that confirms the change, with the one-time token. */
+      url: z.url(),
+      expiresInHours: z.number().int().positive(),
+    }),
+  }),
+  z.object({
+    /** To the old address once the change is confirmed. */
+    template: z.literal("email-changed"),
+    ...base,
+    data: z.object({
+      name: z.string(),
+      newEmail: z.string(),
+      /** When it changed, already formatted for people (WIB). */
+      at: z.string(),
+    }),
+  }),
+  z.object({
     /** To staff: a new high-urgency report in their region. */
     template: z.literal("report-urgent"),
     ...base,

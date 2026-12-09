@@ -159,6 +159,15 @@ export const profileActivity = z.object({
   pageSize: z.number(),
 });
 
+/** An email change waiting for the owner of the new address to click the link. */
+export const pendingEmailChange = z.object({ newEmail: z.string(), expiresAt: z.date() });
+
+export const emailChangeInput = z.object({
+  newEmail: z.email("Format email tidak valid.").trim().toLowerCase().max(200),
+  /** Required when the account has a password: proves the person at the keyboard owns it. */
+  password: z.string().max(200).optional(),
+});
+
 export const profileSecurity = z.object({
   twoFactor: z.boolean(),
   passwordChangedAt: z.date().nullable(),

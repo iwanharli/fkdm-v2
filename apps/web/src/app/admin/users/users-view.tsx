@@ -1,6 +1,12 @@
 "use client";
 
-import { type UserRow, type UsersListInput, userRoles, userSortFields } from "@fkdm/shared";
+import {
+  isPlaceholderEmail,
+  type UserRow,
+  type UsersListInput,
+  userRoles,
+  userSortFields,
+} from "@fkdm/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createColumnHelper,
@@ -23,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { EmailLabel } from "@/components/account/email-label";
 import { useStaff } from "@/components/admin/admin-shell";
 import { ExportLink } from "@/components/admin/export-link";
 import { PageHeader } from "@/components/admin/page-header";
@@ -97,9 +104,11 @@ function buildColumns(a: Actions) {
             </p>
             <p
               className="max-w-60 truncate text-xs text-tinta/70"
-              title={u.phone ? `${u.email} · ${u.phone}` : u.email}
+              title={[isPlaceholderEmail(u.email) ? "Email belum diatur" : u.email, u.phone]
+                .filter(Boolean)
+                .join(" · ")}
             >
-              <span className="font-mono">{u.code}</span> · {u.email}
+              <span className="font-mono">{u.code}</span> · <EmailLabel email={u.email} />
             </p>
           </div>
         </div>

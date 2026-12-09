@@ -114,6 +114,54 @@ Salam,
 FKDM DKI Jakarta`,
       };
     }
+    case "email-change-verify": {
+      const { name, newEmail, url, expiresInHours } = job.data;
+      return {
+        subject: "Konfirmasi email baru akun Anda | FKDM Jakarta",
+        html: layout({
+          preview: "Klik tautan untuk memakai alamat ini sebagai email akun FKDM Anda.",
+          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Konfirmasi email baru</h1>
+<p style="margin:0">Halo ${esc(name)},</p>
+<p style="margin:12px 0 0">Anda meminta agar <b>${esc(newEmail)}</b> menjadi email akun FKDM Anda. Klik tombol di bawah untuk mengonfirmasi. Email lama tetap dipakai sampai tautan ini diklik.</p>
+${button(url, "Konfirmasi email baru")}
+<p style="margin:0;font-size:13px;color:#5b5b6b">Tautan berlaku <b>${expiresInHours} jam</b> dan hanya bisa dipakai sekali. Jika tombol tidak berfungsi, salin alamat ini ke browser:<br>
+<a href="${esc(url)}" style="color:${NAVY};word-break:break-all">${esc(url)}</a></p>
+${note(`<b style="color:${RED}">Bukan Anda yang meminta?</b> Abaikan email ini. Email akun tidak berubah tanpa tautan di atas.`)}`,
+        }),
+        text: `Halo ${name},
+
+Anda meminta agar ${newEmail} menjadi email akun FKDM Anda.
+Buka tautan berikut untuk mengonfirmasi (berlaku ${expiresInHours} jam, sekali pakai):
+
+${url}
+
+Bukan Anda yang meminta? Abaikan email ini. Email akun tidak berubah.
+
+Salam,
+FKDM DKI Jakarta`,
+      };
+    }
+    case "email-changed": {
+      const { name, newEmail, at } = job.data;
+      return {
+        subject: "Email akun Anda telah diganti | FKDM Jakarta",
+        html: layout({
+          preview: `Email akun FKDM Anda diganti pada ${at}.`,
+          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Email akun telah diganti</h1>
+<p style="margin:0">Halo ${esc(name)},</p>
+<p style="margin:12px 0 0">Email akun FKDM Anda diganti menjadi <b>${esc(newEmail)}</b> pada <b>${esc(at)}</b>. Alamat ini tidak lagi menerima email dari akun tersebut.</p>
+${note(`<b style="color:${RED}">Bukan Anda?</b> Segera hubungi superadmin atau koordinator wilayah Anda agar akun diamankan.`)}`,
+        }),
+        text: `Halo ${name},
+
+Email akun FKDM Anda diganti menjadi ${newEmail} pada ${at}.
+
+Bukan Anda? Segera hubungi superadmin atau koordinator wilayah Anda agar akun diamankan.
+
+Salam,
+FKDM DKI Jakarta`,
+      };
+    }
     case "report-urgent": {
       const d = job.data;
       const list: [string, string][] = [

@@ -1,5 +1,6 @@
 "use client";
 
+import { isPlaceholderEmail } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { EmailLabel } from "@/components/account/email-label";
 import { RankedBars, TrendChart } from "@/components/admin/charts";
 import { ExportLink } from "@/components/admin/export-link";
 import { PageHeader } from "@/components/admin/page-header";
@@ -167,12 +169,19 @@ export function MemberDetailView() {
               {m.gender && <span>{GENDER[m.gender]}</span>}
             </p>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-              <a
-                href={`mailto:${m.email}`}
-                className="inline-flex items-center gap-1.5 text-malam hover:text-ondel"
-              >
-                <Mail className="size-4 text-tinta/70" aria-hidden="true" /> {m.email}
-              </a>
+              {isPlaceholderEmail(m.email) ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Mail className="size-4 text-tinta/70" aria-hidden="true" />
+                  <EmailLabel email={m.email} />
+                </span>
+              ) : (
+                <a
+                  href={`mailto:${m.email}`}
+                  className="inline-flex items-center gap-1.5 text-malam hover:text-ondel"
+                >
+                  <Mail className="size-4 text-tinta/70" aria-hidden="true" /> {m.email}
+                </a>
+              )}
               {m.phone && (
                 <a
                   href={`tel:${m.phone}`}

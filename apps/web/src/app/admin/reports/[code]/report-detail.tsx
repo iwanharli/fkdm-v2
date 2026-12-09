@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReportDetail } from "@fkdm/shared";
+import { isPlaceholderEmail, type ReportDetail } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -210,14 +210,16 @@ export function ReportDetailView() {
             </Link>
             <span className="flex items-center gap-2 text-xs font-normal text-tinta/65">
               <span className="truncate font-mono">{r.reporter.code}</span>
-              <a
-                href={`mailto:${r.reporter.email}`}
-                className="shrink-0 rounded p-0.5 hover:text-ondel"
-                title={r.reporter.email}
-                aria-label={`Email ${r.reporter.email}`}
-              >
-                <Mail className="size-3.5" aria-hidden="true" />
-              </a>
+              {!isPlaceholderEmail(r.reporter.email) && (
+                <a
+                  href={`mailto:${r.reporter.email}`}
+                  className="shrink-0 rounded p-0.5 hover:text-ondel"
+                  title={r.reporter.email}
+                  aria-label={`Email ${r.reporter.email}`}
+                >
+                  <Mail className="size-3.5" aria-hidden="true" />
+                </a>
+              )}
               {r.reporter.phone && (
                 <a
                   href={`tel:${r.reporter.phone}`}

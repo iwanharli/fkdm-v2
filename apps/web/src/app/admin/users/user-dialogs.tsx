@@ -1,6 +1,6 @@
 "use client";
 
-import { randomPassword, type UserRow, userRoles } from "@fkdm/shared";
+import { isPlaceholderEmail, randomPassword, type UserRow, userRoles } from "@fkdm/shared";
 import { useMutation } from "@tanstack/react-query";
 import { Copy, Dices } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -112,7 +112,7 @@ export function UserFormDialog({
       title={editing ? "Ubah pengguna" : "Tambah pengguna"}
       description={
         editing
-          ? `${user.code} · ${user.email}`
+          ? `${user.code} · ${isPlaceholderEmail(user.email) ? "Email belum diatur" : user.email}`
           : "Akun langsung aktif dan bisa masuk dengan email atau ID Anggota."
       }
       size="lg"

@@ -11,6 +11,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "user.reset_two_factor": "Mematikan verifikasi dua langkah pengguna",
   "auth.password_reset": "Mengatur ulang kata sandi (lupa sandi)",
   "auth.password_change": "Mengganti kata sandi sendiri",
+  "auth.email_change_request": "Meminta ganti email",
+  "auth.email_change": "Mengganti email akun",
   "profile.update": "Mengubah profil",
   "profile.avatar": "Mengganti foto profil",
   "profile.avatar_remove": "Menghapus foto profil",

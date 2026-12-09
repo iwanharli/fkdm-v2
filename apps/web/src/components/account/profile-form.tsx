@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, UserRound } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { EmailLabel } from "@/components/account/email-label";
 import { FormSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
@@ -11,7 +12,7 @@ import { Field, Input, Spinner } from "@/components/ui/form";
 import { apiErrorMessage, orpc } from "@/lib/api";
 import { ROLE_LABEL, shortRegion } from "@/lib/format";
 
-function ReadOnly({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function ReadOnly({ label, value, mono }: { label: string; value: ReactNode; mono?: boolean }) {
   return (
     <div>
       <dt className="text-xs font-bold text-tinta/65">{label}</dt>
@@ -89,7 +90,7 @@ export function ProfileForm() {
             </Field>
           </div>
           <dl className="grid gap-4 rounded-xl bg-krem/50 p-4 sm:grid-cols-3">
-            <ReadOnly label="Email" value={p.email} />
+            <ReadOnly label="Email" value={<EmailLabel email={p.email} />} />
             <ReadOnly label="Peran" value={ROLE_LABEL[p.role] ?? p.role} />
             <ReadOnly
               label="Wilayah tugas"
@@ -101,8 +102,8 @@ export function ProfileForm() {
             />
           </dl>
           <p className="text-xs text-tinta/65">
-            Email, peran, dan wilayah tugas diatur oleh superadmin. Hubungi superadmin bila perlu
-            diubah.
+            Peran dan wilayah tugas diatur oleh superadmin. Email diganti lewat kartu Alamat email
+            di bawah.
           </p>
           {error && (
             <p role="alert" className="text-sm font-semibold text-ondel">

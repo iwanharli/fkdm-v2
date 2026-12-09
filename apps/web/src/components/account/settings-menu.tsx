@@ -14,7 +14,7 @@ export const SETTINGS = [
     slug: "data-diri",
     icon: UserRound,
     title: "Data diri",
-    desc: "Foto profil, nama lengkap, dan nomor HP.",
+    desc: "Foto profil, nama lengkap, nomor HP, dan alamat email.",
     tone: "bg-[#1f6fd1]/12 text-[#1f6fd1]",
   },
   {
@@ -27,7 +27,7 @@ export const SETTINGS = [
   {
     slug: "email",
     icon: Mail,
-    title: "Email",
+    title: "Notifikasi email",
     desc: "Email pemberitahuan yang ingin Anda terima.",
     tone: "bg-[#7a4fd6]/12 text-[#7a4fd6]",
   },

@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/account/avatar";
+import { EmailLabel } from "@/components/account/email-label";
 import { NotificationIcon } from "@/components/notification-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { inputClass, Spinner } from "@/components/ui/form";
@@ -269,7 +270,9 @@ function AccountMenu() {
             <p className="truncate text-xs text-tinta/65">
               {ROLE_LABEL[me.role] ?? me.role} · {me.code}
             </p>
-            <p className="truncate text-xs text-tinta/65">{me.email}</p>
+            <p className="truncate text-xs text-tinta/65">
+              <EmailLabel email={me.email} />
+            </p>
           </div>
           <Link
             href="/admin/profile"
