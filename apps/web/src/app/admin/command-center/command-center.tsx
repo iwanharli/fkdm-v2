@@ -1465,14 +1465,19 @@ function SpotlightPanel({
       {!items ? (
         <Lines n={2} />
       ) : !r ? (
-        <div className={cn(WELL, "flex items-center gap-2.5 px-3 py-2")}>
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-kelapa/10 text-[#1d6b4c]">
-            <ShieldCheck className="size-4" aria-hidden="true" />
+        // All clear: a calm, centred message instead of a box in a box.
+        <div className="flex flex-col items-center gap-2 py-1 text-center">
+          <span className="relative grid size-12 place-items-center rounded-full bg-gradient-to-br from-kelapa/25 to-kelapa/5 text-[#1d6b4c] ring-1 ring-kelapa/30">
+            <span className="absolute -inset-1.5 animate-pulse rounded-full ring-1 ring-kelapa/20" />
+            <ShieldCheck className="size-6" aria-hidden="true" />
           </span>
           <span>
-            <span className="block text-sm font-bold text-malam">Tidak ada laporan mendesak</span>
-            <span className="text-xs text-tinta/70">
-              {regionName ? `di ${regionName} pada periode ini.` : "pada periode ini."}
+            <span className="block text-base font-extrabold tracking-tight text-malam">
+              Aman terkendali
+            </span>
+            <span className="mt-0.5 block text-xs text-tinta/70">
+              Tidak ada laporan mendesak
+              {regionName ? ` di ${regionName}` : ""} pada periode ini.
             </span>
           </span>
         </div>
