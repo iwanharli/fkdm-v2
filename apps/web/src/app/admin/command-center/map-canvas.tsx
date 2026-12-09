@@ -130,16 +130,18 @@ function bounds(geometry: RegionShape["geometry"]): [[number, number], [number, 
 type Padding = { top: number; right: number; bottom: number; left: number };
 
 /** Region bounds, or Jakarta when no region is chosen, inside the open part of the map. */
-function frame(m: MapRef, fitTo: RegionShape | null, padding: Padding) {
-  const pad = { ...padding };
-  if (fitTo) m.fitBounds(bounds(fitTo.geometry), { padding: pad, duration: 900 });
-  else
-    m.flyTo({
-      center: [JAKARTA_VIEW.longitude, JAKARTA_VIEW.latitude],
-      zoom: JAKARTA_VIEW.zoom,
-      padding: pad,
-      duration: 900,
-    });
+/** Mainland Jakarta (the Thousand Islands left out, or the city would be a speck). */
+const JAKARTA_BOUNDS: [[number, number], [number, number]] = [
+  [106.686, -6.373],
+  [106.975, -6.089],
+];
+
+/** Fits the region, or mainland Jakarta, into the open part of the map between the panels. */
+function frame(m: MapRef, fitTo: RegionShape | null, padding: Padding, duration = 900) {
+  m.fitBounds(fitTo ? bounds(fitTo.geometry) : JAKARTA_BOUNDS, {
+    padding: { ...padding },
+    duration,
+  });
 }
 
 export default function MapCanvas({
@@ -341,6 +343,8 @@ export default function MapCanvas({
         attributionControl={false}
         interactiveLayerIds={["regions-fill"]}
         onLoad={() => {
+          // Open framed on the staff member's area (their region, or Jakarta), at once.
+          if (map.current) frame(map.current, fitToRef.current, paddingRef.current, 0);
           sync();
           setLoaded(true);
           if (map.current) onMap?.(map.current);

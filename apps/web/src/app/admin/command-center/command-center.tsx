@@ -327,9 +327,16 @@ export function CommandCenter() {
   const updatedAt = Math.max(...sources.map((q) => q.dataUpdatedAt));
   const syncing = sources.some((q) => q.isFetching);
   // Keep in step with the panel sizes below (--cc-left, --cc-right, --cc-bottom).
+  // The open part of the map between the panels (keep in step with --cc-left/right/bottom).
+  const xl2 = useMedia("(min-width: 1536px)", true);
   const padding = wide
-    ? { top: 190, right: 450, bottom: bottom ? 320 : 110, left: 390 }
-    : { top: 190, right: 20, bottom: 150, left: 20 };
+    ? {
+        top: 110,
+        right: (xl2 ? 420 : 380) + 70,
+        bottom: bottom ? 250 : 30,
+        left: (xl2 ? 368 : 336) + 70,
+      }
+    : { top: 130, right: 20, bottom: 110, left: 20 };
   const scopeName = dash.data ? shortRegion(dash.data.scope.name) : "Jakarta";
 
   const ticker: TickerItem[] = [];
