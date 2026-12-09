@@ -1,10 +1,18 @@
 "use client";
 
-import { type ExportDataset, PDF_EXPORT_LIMIT } from "@fkdm/shared";
+import { PDF_EXPORT_LIMIT } from "@fkdm/shared";
 import { ArrowDown, ArrowUp, Check, ImageIcon, ShieldAlert, X } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { type Column, DATASETS, defaultColumns, FORMATS, type Format } from "./export-config";
+import {
+  ANALYSIS_SECTIONS,
+  type Column,
+  DATASETS,
+  type Dataset,
+  defaultColumns,
+  type Format,
+  formatInfo,
+} from "./export-config";
 
 /** Step 3: file format, which columns in which order, and the row order. */
 export function ColumnsStep({
@@ -18,7 +26,7 @@ export function ColumnsStep({
   photos,
   onPhotos,
 }: {
-  dataset: ExportDataset;
+  dataset: Dataset;
   format: Format;
   onFormat: (format: Format) => void;
   columns: string[];
@@ -55,7 +63,7 @@ export function ColumnsStep({
           )}
         >
           {meta.formats.map((f) => {
-            const info = FORMATS[f];
+            const info = formatInfo(dataset, f);
             const on = format === f;
             return (
               <label
@@ -100,7 +108,33 @@ export function ColumnsStep({
         </div>
       </fieldset>
 
-      {format === "pdf" ? (
+      {dataset === "analysis" ? (
+        <div>
+          <p className="mb-2.5 text-xs font-bold tracking-wide text-tinta/70 uppercase">
+            Isi dokumen
+          </p>
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {ANALYSIS_SECTIONS.map(([title, hint], i) => (
+              <li
+                key={title}
+                className="flex items-start gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-malam/10"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-malam text-xs font-extrabold text-emas">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="leading-tight">
+                  <b className="block text-sm text-malam">{title}</b>
+                  <span className="text-xs text-tinta/65">{hint}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-sm text-tinta/70">
+            Didahului halaman sampul dan daftar isi. Tiap bagian satu halaman A4 dengan kotak
+            Sorotan berisi temuan otomatis.
+          </p>
+        </div>
+      ) : format === "pdf" ? (
         <div className="space-y-3">
           <p className="rounded-2xl bg-krem/60 p-4 text-sm leading-relaxed text-tinta/80">
             PDF dokumentasi berisi sampul (jumlah per status, mendesak, dan per wilayah) lalu satu
@@ -242,20 +276,26 @@ export function ColumnsStep({
         </div>
       )}
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <div>
-          <p className="mb-1.5 text-xs font-bold tracking-wide text-tinta/70 uppercase">
-            Urutan baris
-          </p>
-          <Select aria-label="Urutan baris" value={order} onChange={(e) => onOrder(e.target.value)}>
-            {Object.entries(meta.orders).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
+      {Object.keys(meta.orders).length > 0 && (
+        <div className="grid gap-5 md:grid-cols-2">
+          <div>
+            <p className="mb-1.5 text-xs font-bold tracking-wide text-tinta/70 uppercase">
+              Urutan baris
+            </p>
+            <Select
+              aria-label="Urutan baris"
+              value={order}
+              onChange={(e) => onOrder(e.target.value)}
+            >
+              {Object.entries(meta.orders).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
-      </div>
+      )}
 
       {format !== "pdf" && personal.length > 0 && <PersonalNote columns={personal} />}
     </div>

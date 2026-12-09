@@ -3,20 +3,25 @@
 // documentation pack) and POST /exports/:dataset/preview (the first rows, for the export page).
 import { schema } from "@fkdm/db";
 import {
+  analysisInput,
   EXPORT_PREVIEW_ROWS,
   type ExportDataset,
   exportDatasets,
   isStaff,
   PDF_EXPORT_LIMIT,
+  seesSensitive,
 } from "@fkdm/shared";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Hono } from "hono";
 import sharp from "sharp";
+import { getAnalysis } from "../analysis.ts";
 import { auth } from "../auth.ts";
 import { db } from "../db.ts";
 import { displayPhoto } from "../display-photo.ts";
 import { audit } from "../management.ts";
-import { getReport } from "../reports.ts";
+import { getReport, staffScope } from "../reports.ts";
+import { periodDays } from "../sql.ts";
+import { analysisHtml } from "./analysis-pdf.ts";
 import { exportRows, exportSummary } from "./data.ts";
 import {
   BadRequest,
@@ -26,8 +31,8 @@ import {
   loaders,
   reportRequest,
 } from "./datasets.ts";
-import { wibText } from "./format.ts";
-import { documentationHtml, esc, type Photo, reportHtml } from "./html.ts";
+import { STATUS_TEXT, wibText } from "./format.ts";
+import { documentationHtml, esc, type Photo, reportHtml, shortRegion, wib } from "./html.ts";
 import { htmlToPdf, PdfUnavailable } from "./pdf.ts";
 import { buildCsv, buildXlsx } from "./sheet.ts";
 
@@ -158,6 +163,69 @@ export const exportsRoute = new Hono()
       if (error instanceof PdfUnavailable) return pdfUnavailable();
       throw error;
     }
+  })
+  // The analysis page as a briefing PDF (cover, contents, sections), within the staff scope.
+  .post("/analysis", async (c) => {
+    const user = await exporter(c.req.raw.headers);
+    if (!user) return c.json({ message: "Unauthorized" }, 401);
+    if (!isStaff(user.role)) return c.json({ message: "Forbidden" }, 403);
+    const parsed = analysisInput.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ message: "Permintaan ekspor tidak valid" }, 400);
+    const input = parsed.data;
+    // Granularity follows the period, as the page does by default.
+    const days = periodDays(input);
+    const granularity =
+      days === null ? "month" : days <= 31 ? "day" : days <= 180 ? "week" : "month";
+    const data = await getAnalysis(
+      { scopeCode: staffScope(user), seesSensitive: seesSensitive(user) },
+      { ...input, granularity },
+    );
+    const [category] = input.categoryId
+      ? await db
+          .select({ name: schema.categories.name })
+          .from(schema.categories)
+          .where(eq(schema.categories.id, input.categoryId))
+      : [];
+    const period =
+      input.from || input.to
+        ? `${input.from ?? "awal"} s.d. ${input.to ?? "hari ini"}`
+        : input.days
+          ? `${input.days} hari terakhir`
+          : "Semua waktu";
+    const html = analysisHtml({
+      data,
+      logo: await logoUri(),
+      scope: [
+        { label: "Wilayah", value: shortRegion(data.scope.name) },
+        { label: "Periode", value: period },
+        { label: "Isu", value: category?.name ?? "Semua bidang" },
+        {
+          label: "Status & urgensi",
+          value: [
+            input.status ? STATUS_TEXT[input.status] : "Semua status",
+            input.urgency === "high" ? "hanya mendesak" : "",
+          ]
+            .filter(Boolean)
+            .join(", "),
+        },
+      ],
+      printedBy: user.name,
+      printedAt: wib(new Date()),
+    });
+    return handle(async () => {
+      const pdf = await htmlToPdf(
+        html,
+        `FKDM DKI Jakarta · Analisis Laporan ${esc(shortRegion(data.scope.name))}`,
+      );
+      await audit({ id: user.id }, "export.analysis_pdf", "report", "analysis", {
+        filters: input,
+        total: data.total,
+      });
+      const slug = shortRegion(data.scope.name)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-");
+      return download(new Uint8Array(pdf), "application/pdf", `analisis-${slug}-${stamp()}.pdf`);
+    });
   })
   // First rows of any dataset as text, for the export page's preview.
   .post("/:dataset/preview", async (c) => {

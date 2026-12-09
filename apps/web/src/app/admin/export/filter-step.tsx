@@ -1,6 +1,6 @@
 "use client";
 
-import { AUDIT_GROUP_LABEL, type ExportDataset, userRoles } from "@fkdm/shared";
+import { AUDIT_GROUP_LABEL, userRoles } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
@@ -16,7 +16,7 @@ import { ROLE_LABEL, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FILTER_KEYS, WAIT_OPTIONS } from "../reports/filter-chips";
 import { ReporterPicker } from "../reports/more-filters";
-import { DATASETS } from "./export-config";
+import { DATASETS, type Dataset } from "./export-config";
 
 export type Store = { get: (k: string) => string; set: (patch: Record<string, string>) => void };
 
@@ -111,8 +111,8 @@ export function FilterStep({
   onAuditRange,
   periodLabel,
 }: {
-  dataset: ExportDataset;
-  stores: Record<ExportDataset, Store>;
+  dataset: Dataset;
+  stores: Record<Dataset, Store>;
   auditRange: { from: string; to: string };
   onAuditRange: (range: { from: string; to: string }) => void;
   /** The period chosen (reports only), in words. */
@@ -130,6 +130,7 @@ export function FilterStep({
         , jadi perubahan di sini juga berlaku di sana.
       </p>
       {dataset === "reports" && <ReportFilters store={store} periodLabel={periodLabel} />}
+      {dataset === "analysis" && <AnalysisFilters store={store} />}
       {dataset === "users" && <UserFilters store={store} />}
       {dataset === "audit" && (
         <AuditFilters store={store} range={auditRange} onRange={onAuditRange} />
@@ -157,22 +158,7 @@ function ReportFilters({ store, periodLabel }: { store: Store; periodLabel: stri
 
   return (
     <>
-      {/* The panel-wide region and period, set here instead of the top bar on this page so the
-          whole export is configured in one form (they still apply to the other pages). */}
-      <div className="grid gap-5 md:grid-cols-2">
-        <Block label="Wilayah">
-          <RegionMenu full value={global.region} onChange={global.setRegion} />
-        </Block>
-        <Block label="Periode">
-          <PeriodMenu
-            full
-            value={global.days}
-            onChange={global.setPeriod}
-            range={{ from: global.from, to: global.to }}
-            onRangeChange={global.setRange}
-          />
-        </Block>
-      </div>
+      <RegionPeriod />
 
       <div className="grid gap-5 md:grid-cols-2">
         <Block label="Status">
@@ -433,5 +419,89 @@ function ResetButton({ onClick }: { onClick: () => void }) {
     >
       <RotateCcw className="size-4" aria-hidden="true" /> Hapus semua filter
     </button>
+  );
+}
+
+/** The panel-wide region and period, set here instead of the top bar on this page so the
+ * whole export is configured in one form (they still apply to the other pages). */
+function RegionPeriod() {
+  const global = useGlobalFilters();
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      <Block label="Wilayah">
+        <RegionMenu full value={global.region} onChange={global.setRegion} />
+      </Block>
+      <Block label="Periode">
+        <PeriodMenu
+          full
+          value={global.days}
+          onChange={global.setPeriod}
+          range={{ from: global.from, to: global.to }}
+          onRangeChange={global.setRange}
+        />
+      </Block>
+    </div>
+  );
+}
+
+/** The analysis briefing: region and period, then the issue to focus on. */
+function AnalysisFilters({ store }: { store: Store }) {
+  const { get, set } = store;
+  const categories = useQuery({ ...orpc.categories.list.queryOptions(), staleTime: 5 * 60_000 });
+  const groups = useMemo(() => {
+    const all = categories.data ?? [];
+    return all
+      .filter((c) => c.parentId === null)
+      .map((root) => ({ root, fields: all.filter((c) => c.parentId === root.id) }));
+  }, [categories.data]);
+  const any = !!(get("category") || get("status") || get("urgency"));
+  return (
+    <>
+      <RegionPeriod />
+      <div className="grid gap-5 md:grid-cols-2">
+        <Block label="Bidang atau kategori" className="md:col-span-2">
+          <Select
+            aria-label="Bidang atau kategori"
+            value={get("category")}
+            onChange={(e) => set({ category: e.target.value })}
+          >
+            <option value="">Semua bidang & kategori</option>
+            {groups.map(({ root, fields }) => (
+              <optgroup key={root.id} label={root.name}>
+                <option value={root.id}>Semua {root.name}</option>
+                {fields.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Select>
+        </Block>
+        <Block label="Status">
+          <Segmented
+            label="Status"
+            value={get("status")}
+            options={STATUS_FILTERS}
+            onChange={(status) => set({ status })}
+          />
+        </Block>
+        <Block label="Urgensi">
+          <Segmented
+            label="Urgensi"
+            value={get("urgency")}
+            options={[
+              { value: "", label: "Semua" },
+              { value: "high", label: "Hanya mendesak" },
+            ]}
+            onChange={(urgency) => set({ urgency })}
+          />
+        </Block>
+      </div>
+      <p className="text-sm text-tinta/70">
+        Dokumen hanya memuat laporan di wilayah tugas akun Anda.
+      </p>
+      {any && <ResetButton onClick={() => set({ category: "", status: "", urgency: "" })} />}
+    </>
   );
 }

@@ -16,6 +16,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "export.reports": "Mengekspor daftar laporan",
   "export.users": "Mengekspor daftar pengguna",
   "export.audit": "Mengekspor log audit",
+  "export.analysis_pdf": "Mengunduh PDF analisis",
   "export.report_pdf": "Mengunduh PDF laporan",
   "attachment.download_original": "Mengunduh foto asli (dengan EXIF)",
   "category.create": "Membuat kategori",

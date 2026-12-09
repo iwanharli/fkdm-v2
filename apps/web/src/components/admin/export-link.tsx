@@ -1,16 +1,17 @@
 "use client";
 
-import type { ExportDataset } from "@fkdm/shared";
 import { Download } from "lucide-react";
 import Link from "next/link";
+import type { Dataset } from "@/app/admin/export/export-config";
 import { handOver } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 
 /** sessionStorage key: the dataset the export page should open with (then at its filter step). */
 export const EXPORT_HANDOVER = "export-dataset";
 
-const LABEL: Record<ExportDataset, string> = {
+const LABEL: Record<Dataset, string> = {
   reports: "Ekspor laporan",
+  analysis: "Ekspor analisis sebagai PDF",
   users: "Ekspor pengguna",
   audit: "Ekspor log audit",
 };
@@ -23,7 +24,7 @@ export function ExportLink({
   prepare,
   label,
 }: {
-  dataset: ExportDataset;
+  dataset: Dataset;
   /** Runs before leaving, e.g. to set the filters the export should start with. */
   prepare?: () => void;
   /** Text instead of "Ekspor". */

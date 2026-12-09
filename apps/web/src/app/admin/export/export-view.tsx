@@ -1,6 +1,6 @@
 "use client";
 
-import { type ExportDataset, exportDatasets, type ReportsListInput } from "@fkdm/shared";
+import type { Analysis, ReportsListInput } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -24,6 +24,7 @@ import { STATUS_FILTERS } from "@/components/report/status-badge";
 import { buttonClass } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
+import { orpc } from "@/lib/api";
 import { downloadFromApi, postJson } from "@/lib/download";
 import { nf, ROLE_LABEL } from "@/lib/format";
 import { PERIODS } from "@/lib/periods";
@@ -31,21 +32,24 @@ import { readStored, takeOnce, useStoredFilters, writeStored } from "@/lib/store
 import { cn } from "@/lib/utils";
 import { ColumnsStep, PersonalNote } from "./columns-step";
 import {
+  ANALYSIS_SECTIONS,
   type Column,
+  DATASET_LIST,
   DATASETS,
+  type Dataset,
   defaultColumns,
-  FORMATS,
   type Format,
+  formatInfo,
   STEPS,
 } from "./export-config";
 import { FilterStep, type Store } from "./filter-step";
 
 /** The choices kept between visits (filters live with their list pages). */
 type Draft = {
-  dataset: ExportDataset | null;
-  format: Record<ExportDataset, Format>;
-  columns: Record<ExportDataset, string[]>;
-  order: Record<ExportDataset, string>;
+  dataset: Dataset | null;
+  format: Record<Dataset, Format>;
+  columns: Record<Dataset, string[]>;
+  order: Record<Dataset, string>;
   photos: boolean;
   auditRange: { from: string; to: string };
 };
@@ -53,13 +57,14 @@ type Draft = {
 const DRAFT_KEY = "admin.export";
 const initialDraft = (): Draft => ({
   dataset: null,
-  format: { reports: "xlsx", users: "xlsx", audit: "xlsx" },
+  format: { reports: "xlsx", users: "xlsx", audit: "xlsx", analysis: "pdf" },
   columns: {
     reports: defaultColumns("reports"),
     users: defaultColumns("users"),
     audit: defaultColumns("audit"),
+    analysis: [],
   },
-  order: { reports: "occurredAsc", users: "name", audit: "newest" },
+  order: { reports: "occurredAsc", users: "name", audit: "newest", analysis: "" },
   photos: true,
   auditRange: { from: "", to: "" },
 });
@@ -75,7 +80,7 @@ type Preview = {
 export function ExportView() {
   const me = useStaff();
   const superadmin = me.role === "superadmin";
-  const allowed = (d: ExportDataset) => superadmin || !DATASETS[d].superadminOnly;
+  const allowed = (d: Dataset) => superadmin || !DATASETS[d].superadminOnly;
 
   const [draft, setDraft] = useState<Draft>(() => {
     const saved = readStored<Partial<Draft>>(DRAFT_KEY, {});
@@ -109,16 +114,17 @@ export function ExportView() {
   // Opened from a list page's "Ekspor": that dataset, straight to its filters.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on arrival
   useEffect(() => {
-    const handed = takeOnce(EXPORT_HANDOVER) as ExportDataset | null;
-    if (handed && exportDatasets.includes(handed) && allowed(handed)) {
+    const handed = takeOnce(EXPORT_HANDOVER) as Dataset | null;
+    if (handed && DATASET_LIST.includes(handed) && allowed(handed)) {
       patch({ dataset: handed });
       setStep(1);
       setReached(1);
     }
   }, []);
 
-  const stores: Record<ExportDataset, Store> = {
+  const stores: Record<Dataset, Store> = {
     reports: useStoredFilters("admin.reports"),
+    analysis: useStoredFilters("admin.analysis"),
     users: useStoredFilters("admin.users"),
     audit: useStoredFilters("admin.audit"),
   };
@@ -136,14 +142,26 @@ export function ExportView() {
   const order = dataset ? draft.order[dataset] : "";
   const body = dataset ? requestBody(dataset, draft, stores[dataset].get, global.query) : null;
 
+  const isAnalysis = dataset === "analysis";
   const preview = useQuery({
     queryKey: ["export-preview", dataset, body],
     queryFn: () => postJson<Preview>(`/exports/${dataset}/preview`, body),
-    enabled: !!dataset && step >= 1 && (format === "pdf" || columns.length > 0),
+    enabled: !!dataset && !isAnalysis && step >= 1 && (format === "pdf" || columns.length > 0),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
-  const total = preview.data?.total ?? null;
+  // The analysis briefing previews the same numbers the page shows.
+  const analysis = useQuery({
+    ...orpc.admin.analysis.queryOptions({
+      input: (isAnalysis ? body : {}) as Parameters<
+        typeof orpc.admin.analysis.queryOptions
+      >[0]["input"],
+    }),
+    enabled: isAnalysis && step >= 1,
+    placeholderData: keepPreviousData,
+  });
+  const current = isAnalysis ? analysis : preview;
+  const total = (isAnalysis ? analysis.data?.total : preview.data?.total) ?? null;
 
   const meta = dataset ? DATASETS[dataset] : null;
   const personal = meta
@@ -177,7 +195,7 @@ export function ExportView() {
     <>
       <PageHeader
         title="Ekspor data"
-        subtitle="Unduh laporan, pengguna, atau log audit dalam empat langkah"
+        subtitle="Unduh laporan, analisis, pengguna, atau log audit dalam empat langkah"
       />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -189,8 +207,8 @@ export function ExportView() {
             captions={[
               meta?.title,
               total === null || !meta ? undefined : `${nf.format(total)} ${meta.noun}`,
-              meta
-                ? `${FORMATS[format].label}${format === "pdf" ? "" : ` · ${columns.length} kolom`}`
+              meta && dataset
+                ? `${formatInfo(dataset, format).label}${format === "pdf" ? "" : ` · ${columns.length} kolom`}`
                 : undefined,
               done ? "Selesai" : undefined,
             ]}
@@ -250,7 +268,20 @@ export function ExportView() {
                       onPhotos={(photos) => patch({ photos })}
                     />
                   )}
-                  {step === 3 && dataset && meta && (
+                  {step === 3 && isAnalysis && (
+                    <AnalysisPreview
+                      data={analysis.data}
+                      error={analysis.error}
+                      onRetry={() => analysis.refetch()}
+                      done={done}
+                      onAgain={download}
+                      onRestart={() => {
+                        setDone(null);
+                        go(0);
+                      }}
+                    />
+                  )}
+                  {step === 3 && dataset && meta && !isAnalysis && (
                     <PreviewStep
                       noun={meta.noun}
                       format={format}
@@ -314,7 +345,11 @@ export function ExportView() {
                       ) : (
                         <Download className="size-4" aria-hidden="true" />
                       )}
-                      {busy ? "Menyiapkan berkas…" : `Unduh ${FORMATS[format].label}`}
+                      {busy
+                        ? isAnalysis
+                          ? "Menyusun PDF…"
+                          : "Menyiapkan berkas…"
+                        : `Unduh ${dataset ? formatInfo(dataset, format).label : ""}`}
                     </button>
                   )
                 )}
@@ -326,8 +361,8 @@ export function ExportView() {
         <Summary
           dataset={dataset}
           total={total}
-          limit={preview.data?.limit ?? null}
-          loading={!!dataset && step >= 1 && preview.isFetching && total === null}
+          limit={isAnalysis ? null : (preview.data?.limit ?? null)}
+          loading={!!dataset && step >= 1 && current.isFetching && total === null}
           format={format}
           columns={columns.length}
           order={meta && order ? meta.orders[order] : undefined}
@@ -341,7 +376,7 @@ export function ExportView() {
 
 /** The API body for the current choices. */
 function requestBody(
-  dataset: ExportDataset,
+  dataset: Dataset,
   draft: Draft,
   get: (k: string) => string,
   query: { regionCode?: string; days: number | null; from?: string; to?: string },
@@ -349,6 +384,13 @@ function requestBody(
   const format = draft.format[dataset];
   const columns = draft.columns[dataset];
   const order = draft.order[dataset];
+  if (dataset === "analysis")
+    return {
+      ...query,
+      categoryId: get("category") || undefined,
+      status: get("status") || undefined,
+      urgency: get("urgency") === "high" ? "high" : undefined,
+    };
   if (dataset === "users")
     return {
       format,
@@ -400,7 +442,7 @@ function requestBody(
 
 /** The active filters in words, for the summary panel. */
 function filterSummary(
-  dataset: ExportDataset,
+  dataset: Dataset,
   get: (k: string) => string,
   range: { from: string; to: string },
   region: string,
@@ -408,7 +450,13 @@ function filterSummary(
 ) {
   const out: string[] = [];
   const q = get("q") && `Kata kunci “${get("q")}”`;
-  if (dataset === "reports") {
+  if (dataset === "analysis") {
+    out.push(region, period);
+    if (get("category")) out.push("Satu bidang/kategori");
+    const status = STATUS_FILTERS.find((s) => s.value && s.value === get("status"));
+    if (status) out.push(status.label);
+    if (get("urgency") === "high") out.push("Hanya mendesak");
+  } else if (dataset === "reports") {
     out.push(region, period);
     const status = STATUS_FILTERS.find((s) => s.value && s.value === get("status"));
     if (status) out.push(status.label);
@@ -513,15 +561,15 @@ function DatasetStep({
   allowed,
   onChange,
 }: {
-  value: ExportDataset | null;
-  allowed: (d: ExportDataset) => boolean;
-  onChange: (d: ExportDataset) => void;
+  value: Dataset | null;
+  allowed: (d: Dataset) => boolean;
+  onChange: (d: Dataset) => void;
 }) {
   return (
     <fieldset>
       <legend className="mb-4 text-sm text-tinta/75">Pilih data yang ingin diunduh.</legend>
-      <div className="grid gap-4 md:grid-cols-3">
-        {exportDatasets.map((d) => {
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+        {DATASET_LIST.map((d) => {
           const m = DATASETS[d];
           const on = value === d;
           const ok = allowed(d);
@@ -572,11 +620,13 @@ function DatasetStep({
                     key={f}
                     className="rounded-full bg-krem px-2 py-0.5 text-xs font-bold text-malam/75"
                   >
-                    {FORMATS[f].label.replace(" dokumentasi", "")}
+                    {f.toUpperCase() === "XLSX" ? "Excel" : f.toUpperCase()}
                   </span>
                 ))}
                 <span className="rounded-full bg-krem px-2 py-0.5 text-xs font-bold text-malam/75">
-                  {m.columns.length} kolom
+                  {d === "analysis"
+                    ? `${ANALYSIS_SECTIONS.length} bagian`
+                    : `${m.columns.length} kolom`}
                 </span>
               </span>
             </label>
@@ -777,7 +827,7 @@ function Summary({
   filters,
   personal,
 }: {
-  dataset: ExportDataset | null;
+  dataset: Dataset | null;
   total: number | null;
   limit: number | null;
   loading: boolean;
@@ -807,7 +857,9 @@ function Summary({
               ) : (
                 nf.format(limit !== null ? Math.min(total, limit) : total)
               )}
-              <span className="ml-1.5 text-sm font-semibold text-white/60">baris</span>
+              <span className="ml-1.5 text-sm font-semibold text-white/60">
+                {dataset === "analysis" ? "laporan dianalisis" : "baris"}
+              </span>
             </p>
             {total !== null && limit !== null && total > limit && (
               <p className="mt-1 text-xs text-emas">
@@ -821,7 +873,7 @@ function Summary({
       </div>
       {meta && (
         <dl className="divide-y divide-malam/[0.06] px-5 text-sm">
-          <Row label="Format">{FORMATS[format].label}</Row>
+          <Row label="Format">{dataset ? formatInfo(dataset, format).label : ""}</Row>
           <Row label="Kolom">{format === "pdf" ? "Tata letak tetap" : `${columns} kolom`}</Row>
           {order && <Row label="Urutan">{order}</Row>}
           <div className="py-3">
@@ -855,6 +907,131 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
     <div className="flex items-baseline justify-between gap-3 py-3">
       <dt className="text-xs font-bold tracking-wide text-tinta/60 uppercase">{label}</dt>
       <dd className="text-right font-semibold text-malam">{children}</dd>
+    </div>
+  );
+}
+
+// ---------------- Analysis preview ----------------
+
+/** A miniature of the briefing: the cover's numbers and the contents it will hold. */
+function AnalysisPreview({
+  data,
+  error,
+  onRetry,
+  done,
+  onAgain,
+  onRestart,
+}: {
+  data: Analysis | undefined;
+  error: Error | null;
+  onRetry: () => void;
+  done: string | null;
+  onAgain: () => void;
+  onRestart: () => void;
+}) {
+  if (done || error)
+    return (
+      <PreviewStep
+        noun="laporan"
+        format="pdf"
+        preview={undefined}
+        loading={false}
+        refreshing={false}
+        error={error}
+        onRetry={onRetry}
+        personal={[]}
+        needsAgreement={false}
+        agreed
+        onAgreed={() => {}}
+        done={done}
+        onAgain={onAgain}
+        onRestart={onRestart}
+      />
+    );
+  if (!data)
+    return (
+      <div className="grid gap-5 md:grid-cols-[14rem_1fr]">
+        <Skeleton className="aspect-[1/1.41] rounded-2xl" />
+        <div className="space-y-2">
+          {ANALYSIS_SECTIONS.map(([t]) => (
+            <Skeleton key={t} className="h-9 rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
+  return (
+    <div className="grid items-start gap-6 md:grid-cols-[14rem_1fr]">
+      {/* The cover in miniature */}
+      <motion.div
+        initial={{ opacity: 0, rotate: -3, y: 10 }}
+        animate={{ opacity: 1, rotate: -1.5, y: 0 }}
+        transition={{ type: "spring", stiffness: 200, damping: 18 }}
+        className="relative flex aspect-[1/1.41] flex-col overflow-hidden rounded-2xl bg-[#0b1736] p-4 text-white shadow-[0_24px_50px_-24px_rgba(11,23,54,0.8)]"
+      >
+        <span
+          aria-hidden="true"
+          className="absolute -top-10 -right-10 size-36 rounded-full bg-[radial-gradient(circle,rgba(245,184,46,0.4),transparent_65%)]"
+        />
+        <p className="text-[10px] font-bold">
+          FKDM <span className="text-emas">Jakarta</span>
+        </p>
+        <p className="mt-auto w-fit rounded-full bg-emas/15 px-2 py-0.5 text-[8px] font-bold tracking-wider text-emas uppercase">
+          Laporan analisis
+        </p>
+        <p className="mt-1.5 text-base leading-tight font-extrabold">
+          Analisis Laporan Kewaspadaan Dini
+        </p>
+        <p className="mt-1 text-xs font-bold text-emas">
+          {data.scope.name.replace("Kota Administrasi ", "")}
+        </p>
+        <div className="mt-3 mb-2 grid grid-cols-3 gap-1.5">
+          {[
+            [data.total, "laporan"],
+            [data.urgency.high, "mendesak"],
+            [data.kpis.reporters, "pelapor"],
+          ].map(([v, l]) => (
+            <span key={l} className="rounded-md bg-white/[0.06] px-1.5 py-1 ring-1 ring-white/10">
+              <b className="block text-sm">{nf.format(Number(v))}</b>
+              <span className="text-[8px] text-white/65">{l}</span>
+            </span>
+          ))}
+        </div>
+      </motion.div>
+
+      <div>
+        <p className="flex items-center gap-2 text-sm font-bold text-malam">
+          <Eye className="size-4 text-[#1f6fd1]" aria-hidden="true" /> Isi dokumen
+        </p>
+        <p className="mt-0.5 mb-3 text-sm text-tinta/70">
+          {nf.format(data.total)} laporan di {data.scope.name} · sampul, daftar isi, dan{" "}
+          {ANALYSIS_SECTIONS.length} bagian (±{ANALYSIS_SECTIONS.length + 2} halaman A4)
+        </p>
+        <ol className="space-y-1.5">
+          {ANALYSIS_SECTIONS.map(([title, hint], i) => (
+            <motion.li
+              key={title}
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.05 * i }}
+              className="flex items-center gap-3 rounded-xl bg-krem/50 px-3 py-2"
+            >
+              <span className="w-6 text-sm font-extrabold text-[#b07a00] tabular-nums">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm">
+                <b className="text-malam">{title}</b>
+                <span className="text-tinta/60"> · {hint}</span>
+              </span>
+              <span className="text-xs font-bold text-tinta/50 tabular-nums">hal. {i + 3}</span>
+            </motion.li>
+          ))}
+        </ol>
+        {data.total === 0 && (
+          <p className="mt-3 text-sm font-semibold text-ondel">
+            Tidak ada laporan pada filter ini. Longgarkan filter di langkah 2.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

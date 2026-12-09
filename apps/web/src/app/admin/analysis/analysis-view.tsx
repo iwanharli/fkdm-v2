@@ -9,13 +9,13 @@ import {
   Layers,
   LineChart,
   ListChecks,
-  Printer,
   Siren,
   Tags,
   TriangleAlert,
 } from "lucide-react";
 import { useState } from "react";
 import { RankedBars, SegmentBar, TrendChart } from "@/components/admin/charts";
+import { ExportLink } from "@/components/admin/export-link";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
 import { useRegionLabel } from "@/components/admin/region-selects";
@@ -107,20 +107,15 @@ export function AnalysisView() {
   const granularity: Granularity =
     picked ?? (days === null ? "month" : days <= 31 ? "day" : days <= 180 ? "week" : "month");
 
+  const input = {
+    ...filters.query,
+    granularity,
+    categoryId: issue.get("category") || undefined,
+    status: (issue.get("status") || undefined) as "submitted" | "accepted" | "rejected" | undefined,
+    urgency: issue.get("urgency") === "high" ? ("high" as const) : undefined,
+  };
   const query = useQuery({
-    ...orpc.admin.analysis.queryOptions({
-      input: {
-        ...filters.query,
-        granularity,
-        categoryId: issue.get("category") || undefined,
-        status: (issue.get("status") || undefined) as
-          | "submitted"
-          | "accepted"
-          | "rejected"
-          | undefined,
-        urgency: issue.get("urgency") === "high" ? "high" : undefined,
-      },
-    }),
+    ...orpc.admin.analysis.queryOptions({ input }),
     placeholderData: keepPreviousData,
   });
   const data = query.data;
@@ -155,15 +150,12 @@ export function AnalysisView() {
         actions={
           <>
             <GlobalFilters />
-            <button
-              type="button"
-              onClick={() => window.print()}
-              title="Cetak atau simpan sebagai PDF"
-              aria-label="Cetak atau simpan sebagai PDF"
-              className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25"
-            >
-              <Printer className="size-[18px]" aria-hidden="true" />
-            </button>
+            {/* The briefing PDF is made on the export page, with these filters. */}
+            <ExportLink
+              dataset="analysis"
+              label="Unduh PDF"
+              className="h-11 bg-malam text-white ring-0 hover:bg-malam-2"
+            />
           </>
         }
       />

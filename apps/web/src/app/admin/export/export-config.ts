@@ -9,6 +9,7 @@ import {
   userExportOrders,
 } from "@fkdm/shared";
 import {
+  ChartColumn,
   FileSpreadsheet,
   FileText,
   type LucideIcon,
@@ -18,6 +19,10 @@ import {
 } from "lucide-react";
 
 export type Format = "xlsx" | "csv" | "pdf";
+
+/** The export page's choices: the API's sheet datasets plus the analysis briefing (PDF only). */
+export type Dataset = ExportDataset | "analysis";
+export const DATASET_LIST: Dataset[] = ["reports", "analysis", "users", "audit"];
 
 export type Column = { key: string; label: string; group: string; personal?: boolean };
 
@@ -36,7 +41,7 @@ export const FORMATS: Record<Format, { label: string; hint: string; icon: Lucide
 };
 
 export const DATASETS: Record<
-  ExportDataset,
+  Dataset,
   {
     title: string;
     noun: string;
@@ -50,6 +55,8 @@ export const DATASETS: Record<
     orders: Record<string, string>;
     /** Where the same filters are used. */
     listPage: { href: string; label: string };
+    /** Wording of the PDF format when it differs from the report documentation pack. */
+    pdf?: { label: string; hint: string };
   }
 > = {
   reports: {
@@ -63,6 +70,20 @@ export const DATASETS: Record<
     columns: exportColumns,
     orders: reportExportOrders,
     listPage: { href: "/admin/reports", label: "Laporan" },
+  },
+  analysis: {
+    title: "Analisis (PDF)",
+    noun: "laporan",
+    description:
+      "Dokumen analisis siap rapat: sampul, daftar isi, tren, pola waktu, wilayah, bidang, dan komunitas.",
+    icon: ChartColumn,
+    tone: "bg-[#b87a00]/12 text-[#b87a00] dark:bg-[#f5b82e]/15 dark:text-[#f5b82e]",
+    superadminOnly: false,
+    formats: ["pdf"],
+    columns: [],
+    orders: {},
+    listPage: { href: "/admin/analysis", label: "Analitik" },
+    pdf: { label: "PDF analisis", hint: "Sampul, daftar isi, dan 8 bagian bergrafik" },
   },
   users: {
     title: "Pengguna & Akses",
@@ -91,7 +112,7 @@ export const DATASETS: Record<
 };
 
 /** Everything except personal data, in sheet order. */
-export const defaultColumns = (dataset: ExportDataset) =>
+export const defaultColumns = (dataset: Dataset) =>
   DATASETS[dataset].columns.filter((c) => !c.personal).map((c) => c.key);
 
 export const STEPS = [
@@ -99,4 +120,22 @@ export const STEPS = [
   { title: "Atur filter", hint: "Baris yang ikut" },
   { title: "Kolom & format", hint: "Isi dan bentuk berkas" },
   { title: "Pratinjau & unduh", hint: "Periksa lalu unduh" },
+] as const;
+
+/** A format's label and hint for a dataset. */
+export const formatInfo = (dataset: Dataset, format: Format) => ({
+  ...FORMATS[format],
+  ...(format === "pdf" ? DATASETS[dataset].pdf : undefined),
+});
+
+/** What the analysis PDF holds, in order (as built in apps/api/src/exports/analysis-pdf.ts). */
+export const ANALYSIS_SECTIONS = [
+  ["Ringkasan eksekutif", "Angka utama, temuan, dan sekilas bidang serta wilayah"],
+  ["Tren laporan", "Total dan per bidang per satuan waktu"],
+  ["Komposisi laporan", "Status, urgensi, jenis, dan sub-kategori"],
+  ["Pola waktu kejadian", "Heatmap hari × jam dan jam paling rawan"],
+  ["Sebaran wilayah", "Wilayah satu tingkat di bawah dan matriks isu × wilayah"],
+  ["Kualitas & respons per bidang", "Diterima, ditolak, mendesak, median tinjau"],
+  ["Komunitas pelapor", "Pelapor aktif dan baru, jenis kelamin, kata kunci"],
+  ["Catatan metodologi", "Sumber data dan definisi angka"],
 ] as const;
