@@ -32,6 +32,7 @@ import { GlobalFiltersProvider } from "./global-filters";
 import { activeHref, NAV, type NavItem } from "./nav";
 
 type Me = CurrentUser;
+const COMMAND_CENTER = "/admin/command-center";
 const MeContext = createContext<Me | null>(null);
 
 /** Element at the top of the content column where PageHeader renders, above the scrolling area. */
@@ -106,7 +107,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   if (!me.data || forbidden) {
-    return <AdminShellSkeleton />;
+    return pathname === COMMAND_CENTER ? (
+      <div className="min-h-dvh bg-krem" aria-busy="true" />
+    ) : (
+      <AdminShellSkeleton />
+    );
+  }
+
+  // The command center fills the screen: same account, filters and theme, no sidebar or top bar.
+  if (pathname === COMMAND_CENTER) {
+    return (
+      <MeContext.Provider value={me.data}>
+        <GlobalFiltersProvider>{children}</GlobalFiltersProvider>
+      </MeContext.Provider>
+    );
   }
 
   return (

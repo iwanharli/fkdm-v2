@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/area-relawan", destination: "/login", permanent: true },
+      // The distribution map became the command center.
+      { source: "/admin/map", destination: "/admin/command-center", permanent: true },
       { source: "/laporkan", destination: "/reports/new", permanent: true },
       // v1's public report list; reports are only visible after signing in now.
       { source: "/laporan", destination: "/reports", permanent: true },

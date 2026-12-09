@@ -7,6 +7,7 @@ import {
   type LucideIcon,
   Megaphone,
   MessagesSquare,
+  Radar,
   Settings,
   UserCog,
   UsersRound,
@@ -50,6 +51,7 @@ export const NAV: {
     accent: { day: "#b87a00", night: "#f5b82e" },
     items: [
       { href: "/admin", label: "Dasbor", icon: LayoutDashboard },
+      { href: "/admin/command-center", label: "Command Center", icon: Radar },
       { href: "/admin/queue", label: "Perlu Tindakan", icon: ClipboardCheck, roles: ACTORS },
     ],
   },
@@ -57,15 +59,7 @@ export const NAV: {
     title: "Laporan",
     accent: { day: "#1f6fd1", night: "#5eb3ff" },
     items: [
-      {
-        href: "/admin/reports",
-        label: "Laporan",
-        icon: FileText,
-        tabs: [
-          { href: "/admin/reports", label: "Daftar" },
-          { href: "/admin/map", label: "Peta Sebaran" },
-        ],
-      },
+      { href: "/admin/reports", label: "Laporan", icon: FileText },
       { href: "/admin/early-warning", label: "Peringatan Dini", icon: Activity },
     ],
   },

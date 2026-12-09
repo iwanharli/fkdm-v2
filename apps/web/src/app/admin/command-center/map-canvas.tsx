@@ -91,6 +91,9 @@ export default function MapCanvas({
   points,
   activeCode,
   fitTo,
+  padding,
+  focus,
+  fresh,
   onRegionClick,
   onPointClick,
 }: {
@@ -101,6 +104,12 @@ export default function MapCanvas({
   activeCode: string | null;
   /** Region to frame; null frames all of Jakarta. */
   fitTo: RegionShape | null;
+  /** Space the floating panels cover, so framing and flights centre in the open map. */
+  padding: { top: number; right: number; bottom: number; left: number };
+  /** A point to fly to; a new `key` flies again to the same place. */
+  focus: { lng: number; lat: number; key: number } | null;
+  /** Reports that arrived while the page was open: their markers ripple. */
+  fresh: ReadonlySet<string>;
   onRegionClick: (shape: RegionShape) => void;
   onPointClick: (code: string) => void;
 }) {
@@ -111,6 +120,9 @@ export default function MapCanvas({
   const [hover, setHover] = useState<{ name: string; x: number; y: number } | null>(null);
   const hoveredId = useRef<number | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // The panel layout: read when the map moves, but a layout change alone does not move it.
+  const paddingRef = useRef(padding);
+  paddingRef.current = padding;
   const { theme } = useTheme();
 
   // Standard style: day or night lighting with the theme.
@@ -181,14 +193,27 @@ export default function MapCanvas({
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    if (fitTo) m.fitBounds(bounds(fitTo.geometry), { padding: 60, duration: 900 });
+    const pad = { ...paddingRef.current };
+    if (fitTo) m.fitBounds(bounds(fitTo.geometry), { padding: pad, duration: 900 });
     else
       m.flyTo({
         center: [JAKARTA_VIEW.longitude, JAKARTA_VIEW.latitude],
         zoom: JAKARTA_VIEW.zoom,
+        padding: pad,
         duration: 900,
       });
   }, [fitTo]);
+
+  useEffect(() => {
+    if (!focus) return;
+    map.current?.flyTo({
+      center: [focus.lng, focus.lat],
+      zoom: Math.max(map.current.getZoom(), 16),
+      padding: paddingRef.current,
+      duration: 1600,
+      essential: true,
+    });
+  }, [focus]);
 
   function onMove(e: MapLayerMouseEvent) {
     const f = e.features?.[0];
@@ -230,7 +255,7 @@ export default function MapCanvas({
         cursor={hover ? "pointer" : "grab"}
       >
         {/* The compass resets the tilt and turn of the 3D view. */}
-        <NavigationControl position="top-left" showCompass={!!MAPBOX_TOKEN} visualizePitch />
+        <NavigationControl position="bottom-right" showCompass={!!MAPBOX_TOKEN} visualizePitch />
         {!MAPBOX_TOKEN && <MapTheme />}
         <Source id="regions" type="geojson" data={collection}>
           <Layer
@@ -308,6 +333,7 @@ export default function MapCanvas({
                   "map-point",
                   p.urgent ? "urgent" : undefined,
                   activeCode === p.code && "active",
+                  fresh.has(p.code) && "fresh",
                 )}
                 style={{ "--marker-color": p.urgent ? "#dc2626" : p.color } as React.CSSProperties}
               >
