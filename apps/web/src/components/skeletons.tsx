@@ -62,8 +62,8 @@ function TableRows({ count = 8, cols = 5 }: { count?: number; cols?: number }) {
 export function AdminShellSkeleton() {
   return (
     <Loading label="panel petugas" className="min-h-dvh bg-[#f6f1e6] lg:pl-64">
-      {/* Same colours as the real sidebar: white by day, navy at night (literal, see Sidebar). */}
-      <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 bg-[#fff] p-5 shadow-[1px_0_0_rgba(11,23,54,0.06)] lg:flex dark:bg-[#0b1736]">
+      {/* Same colours as the real sidebar: pale sky by day, navy at night (literal, see Sidebar). */}
+      <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 bg-[linear-gradient(180deg,#f7f9fd_0%,#eaf1f9_55%,#dce9f5_100%)] p-5 shadow-[1px_0_0_rgba(11,23,54,0.06)] lg:flex dark:bg-[#0b1736] dark:bg-none">
         <div className="flex items-center gap-3">
           <Skeleton className="size-11 rounded-full" />
           <div className="space-y-2">

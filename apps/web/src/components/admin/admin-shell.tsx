@@ -242,8 +242,9 @@ function Sidebar({
   );
 
   return (
-    // Literal colours: white by day, navy at night (the panel's night palette swaps the names).
-    <div className="relative isolate flex h-full flex-col overflow-hidden bg-[#fff] text-[#0b1736] shadow-[1px_0_0_rgba(11,23,54,0.06)] dark:bg-[#0b1736] dark:text-white">
+    // Literal colours: a pale sky by day that runs into the day city at the bottom, navy at
+    // night (the panel's night palette swaps the colour names).
+    <div className="relative isolate flex h-full flex-col overflow-hidden bg-[linear-gradient(180deg,#f7f9fd_0%,#eaf1f9_55%,#dce9f5_100%)] text-[#0b1736] shadow-[1px_0_0_rgba(11,23,54,0.06)] dark:bg-[#0b1736] dark:bg-none dark:text-white">
       <span
         className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-emas via-ondel to-emas"
         aria-hidden="true"
