@@ -23,7 +23,6 @@ import {
   LogOut,
   MapPin,
   Maximize,
-  Maximize2,
   Minimize,
   Minus,
   Navigation2,
@@ -1621,30 +1620,21 @@ function LiveStrip({
         "cc-strip absolute inset-x-3 bottom-3 z-10 hidden h-24 items-stretch overflow-hidden lg:flex",
       )}
     >
-      <div className="cc-glass-head flex w-56 shrink-0 flex-col justify-center gap-1.5 rounded-none border-r border-b-0 border-malam/[0.08] px-4 whitespace-nowrap">
-        <span className="flex items-center gap-2 text-xs font-extrabold tracking-[0.14em] uppercase">
-          <span className="relative flex size-2">
-            <span className="absolute inset-0 animate-ping rounded-full bg-kelapa opacity-70" />
-            <span className="relative size-2 rounded-full bg-kelapa" />
+      {/* The count in the lead; the whole block opens the full list (no separate button). */}
+      <button
+        type="button"
+        onClick={() => expand?.("feed")}
+        title="Lihat daftar lengkap laporan masuk"
+        className="cc-glass-head group flex w-52 shrink-0 flex-col justify-center gap-1 rounded-none border-r border-b-0 border-malam/[0.08] px-4 text-left whitespace-nowrap transition hover:bg-malam/[0.04]"
+      >
+        <span className="flex items-baseline gap-2">
+          <span className="text-3xl leading-none font-extrabold text-[#8a5a00] tabular-nums">
+            {total === undefined ? "-" : <Figure value={total} />}
           </span>
-          <span className="text-[#1d6b4c]">Live</span>
-          <span className="text-malam">Laporan masuk</span>
+          <span className="text-sm font-bold text-malam group-hover:text-ondel">laporan masuk</span>
         </span>
-        <span className="flex items-center justify-between gap-2">
-          <span className="text-xs text-tinta/70">
-            {total === undefined ? "Memuat…" : `${nf.format(total)} di periode ini`}
-          </span>
-          <button
-            type="button"
-            onClick={() => expand?.("feed")}
-            aria-label="Buka detail laporan masuk"
-            title="Lihat daftar lengkap"
-            className="grid size-6 place-items-center rounded-md text-tinta/70 ring-1 ring-malam/15 transition hover:bg-malam/5 hover:text-malam"
-          >
-            <Maximize2 className="size-3.5" aria-hidden="true" />
-          </button>
-        </span>
-      </div>
+        <span className="text-xs text-tinta/70">di periode ini · lihat semua</span>
+      </button>
       <div className="relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)] motion-reduce:overflow-x-auto">
         {!items ? (
           <div className="flex h-full items-center gap-2 px-3">
