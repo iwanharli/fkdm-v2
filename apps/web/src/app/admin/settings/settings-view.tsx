@@ -3,6 +3,7 @@
 import { PageHeader } from "@/components/admin/page-header";
 import { AiTab } from "./ai-tab";
 import { AiUsageTab } from "./ai-usage-tab";
+import { ChatTab } from "./chat-tab";
 import { FaqTab } from "./faq-tab";
 import { GeocodeTab } from "./geocode-tab";
 import { MailTab } from "./mail-tab";
@@ -21,6 +22,10 @@ const SECTIONS = {
   email: {
     subtitle: "Server SMTP dan alamat pengirim untuk semua email aplikasi",
     view: MailTab,
+  },
+  chat: {
+    subtitle: "Chat wilayah Matrix: homeserver, token admin, klien chat, dan ruang wilayah",
+    view: ChatTab,
   },
   lokasi: {
     subtitle: "Nama jalan otomatis di form laporan: kunci LocationIQ dan pemakaiannya",

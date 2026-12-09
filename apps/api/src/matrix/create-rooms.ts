@@ -4,7 +4,9 @@ import { schema } from "@fkdm/db";
 import { asc } from "drizzle-orm";
 import { db } from "../db.ts";
 import { createRegionRoom, listRegionRooms } from "./chat.ts";
-import { enc, matrix, synapse } from "./synapse.ts";
+import { enc, getMatrix, synapse } from "./synapse.ts";
+
+const matrix = await getMatrix();
 
 if (!matrix)
   throw new Error(

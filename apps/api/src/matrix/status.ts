@@ -1,21 +1,30 @@
 // The chat rooms a user is in, with unread counts. Counts come straight from the homeserver's
-// database (read-only, MATRIX_DB_URL) because Synapse has no admin API for them; without it,
+// database (read-only, Pengaturan › Chat or MATRIX_DB_URL) because Synapse has no admin API for them; without it,
 // or before the user's first visit, their region rooms are listed without counts.
 import postgres from "postgres";
 import type { ChatUser } from "./chat.ts";
 import { listRegionRooms } from "./chat.ts";
 import { mxid, roomScope } from "./rooms.ts";
-import { matrix } from "./synapse.ts";
+import { getMatrix } from "./synapse.ts";
 
-const synapseDb = process.env.MATRIX_DB_URL
-  ? postgres(process.env.MATRIX_DB_URL, { max: 3, idle_timeout: 60 })
-  : null;
+// One pool per database address (the address can change in Pengaturan › Chat).
+const pools = new Map<string, ReturnType<typeof postgres>>();
+export function synapseDbFor(url: string | null) {
+  if (!url) return null;
+  let pool = pools.get(url);
+  if (!pool) {
+    pool = postgres(url, { max: 3, idle_timeout: 60, connect_timeout: 10 });
+    pools.set(url, pool);
+  }
+  return pool;
+}
 
 export type ChatRoom = { id: string; name: string; unread: number };
 
 export async function chatStatus(user: ChatUser) {
-  const m = matrix;
+  const m = await getMatrix();
   if (!m) return { enabled: false, counts: false, unread: 0, rooms: [] as ChatRoom[] };
+  const synapseDb = synapseDbFor(m.dbUrl);
 
   if (synapseDb) {
     // Synapse folds notifications and read receipts into event_push_summary only every ~30 s,

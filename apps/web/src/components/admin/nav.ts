@@ -98,6 +98,7 @@ export const NAV: {
           { href: "/admin/settings/notifikasi", label: "Notifikasi" },
           { href: "/admin/settings/aturan", label: "Aturan" },
           { href: "/admin/settings/email", label: "Email" },
+          { href: "/admin/settings/chat", label: "Chat" },
           { href: "/admin/settings/lokasi", label: "Lokasi" },
           { href: "/admin/settings/ai", label: "AI" },
           { href: "/admin/settings/ai/penggunaan", label: "Penggunaan AI" },

@@ -6,7 +6,7 @@ import { schema } from "@fkdm/db";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db.ts";
 import { aliasRegion, mxid, roomFor, roomScope, silentLoginHash } from "./rooms.ts";
-import { enc, type Matrix, MatrixError, matrix, synapse } from "./synapse.ts";
+import { enc, getMatrix, type Matrix, MatrixError, synapse } from "./synapse.ts";
 
 export type ChatUser = {
   id: string;
@@ -185,7 +185,7 @@ async function markRead(m: Matrix, id: string, roomIds: string[]) {
  * issued by the homeserver for this user; the hash lets the client trust the link.
  */
 export async function chatLoginUrl(user: ChatUser, room?: string) {
-  const m = matrix;
+  const m = await getMatrix();
   if (!m) throw new Error("Matrix chat is not configured");
   const id = await ensureAccount(m, user);
   await syncRooms(m, id, user.regionCode);
@@ -209,7 +209,7 @@ export async function chatLoginUrl(user: ChatUser, room?: string) {
  * their rooms and name updated. Users who never opened the chat are left alone.
  */
 export async function chatAccountChanged(userId: string) {
-  const m = matrix;
+  const m = await getMatrix();
   if (!m) return;
   const [user] = await db
     .select({
@@ -238,6 +238,5 @@ export async function chatAccountChanged(userId: string) {
 
 /** Runs an account update in the background; chat trouble never fails the admin's action. */
 export function afterAccountChange(userId: string) {
-  if (!matrix) return;
   chatAccountChanged(userId).catch((error) => console.error("matrix sync failed", userId, error));
 }

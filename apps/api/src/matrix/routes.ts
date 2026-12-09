@@ -8,7 +8,7 @@ import { passwordHasher } from "../password.ts";
 import { rateLimiter } from "../rate-limit.ts";
 import { account, chatLoginUrl } from "./chat.ts";
 import { codeFromMxid } from "./rooms.ts";
-import { matrix } from "./synapse.ts";
+import { getMatrix } from "./synapse.ts";
 
 const WEB_URL = process.env.WEB_URL ?? "http://localhost:3000";
 
@@ -52,7 +52,7 @@ const failed = { auth: { success: false } };
 export const checkCredentials = new Hono().post(
   "/_matrix-internal/identity/v1/check_credentials",
   async (c) => {
-    const m = matrix;
+    const m = await getMatrix();
     const parsed = credentials.safeParse(await c.req.json().catch(() => null));
     if (!m || !parsed.success) return c.json(failed);
     const { id, password } = parsed.data.user;

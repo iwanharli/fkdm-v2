@@ -52,6 +52,14 @@ import {
   updateUser,
 } from "./management.ts";
 import { getMapPoints, getRegionShape, getRegionShapes } from "./map.ts";
+import {
+  chatHandover,
+  createChatRooms,
+  getChatSettings,
+  revealChatHashKey,
+  saveChat,
+  testChat,
+} from "./matrix/settings.ts";
 import { chatStatus } from "./matrix/status.ts";
 import { memberDashboard } from "./member-dashboard.ts";
 import { getMember, listMembers } from "./members.ts";
@@ -547,6 +555,30 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input, context }) => testMail(input, context.actor)),
+      chat: os.admin.settings.chat
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getChatSettings()),
+      saveChat: os.admin.settings.saveChat
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveChat(input, context.actor)),
+      testChat: os.admin.settings.testChat
+        .use(authed)
+        .use(superadmin)
+        .handler(() => testChat()),
+      revealChatHashKey: os.admin.settings.revealChatHashKey
+        .use(authed)
+        .use(superadmin)
+        .handler(({ context }) => revealChatHashKey(context.actor)),
+      createChatRooms: os.admin.settings.createChatRooms
+        .use(authed)
+        .use(superadmin)
+        .handler(({ context }) => createChatRooms(context.actor)),
+      chatHandover: os.admin.settings.chatHandover
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => chatHandover(input, context.actor)),
       runAi: os.admin.settings.runAi
         .use(authed)
         .use(superadmin)

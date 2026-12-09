@@ -4,6 +4,7 @@ export * from "./ai.ts";
 export * from "./alertness.ts";
 export * from "./audit-labels.ts";
 export * from "./biodata.ts";
+export * from "./chat-settings.ts";
 export * from "./content.ts";
 export * from "./contract.ts";
 export * from "./early-warning.ts";
