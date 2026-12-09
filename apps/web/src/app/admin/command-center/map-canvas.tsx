@@ -7,6 +7,9 @@ import type { MapLayerMouseEvent } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as mapbox from "react-map-gl/mapbox";
 import type { MapRef } from "react-map-gl/maplibre";
+
+export type { MapRef };
+
 import * as maplibre from "react-map-gl/maplibre";
 import Supercluster, { type ClusterProperties } from "supercluster";
 import { MAP_STYLE, MapTheme } from "@/components/map/base";
@@ -19,7 +22,7 @@ import { cn } from "@/lib/utils";
 // map. Both react-map-gl endpoints take the same props, so one body serves both.
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 const lib = (MAPBOX_TOKEN ? mapbox : maplibre) as unknown as typeof maplibre;
-const { default: MapView, Layer, Marker, NavigationControl, Source } = lib;
+const { default: MapView, Layer, Marker, Source } = lib;
 const MAPBOX_PROPS = MAPBOX_TOKEN
   ? {
       mapboxAccessToken: MAPBOX_TOKEN,
@@ -111,6 +114,7 @@ export default function MapCanvas({
   fresh,
   layers = { regions: true, points: true, tilt: true },
   recenter = 0,
+  onMap,
   onRegionClick,
   onPointClick,
 }: {
@@ -131,6 +135,8 @@ export default function MapCanvas({
   layers?: { regions: boolean; points: boolean; tilt: boolean };
   /** Bump to frame the current region again. */
   recenter?: number;
+  /** The map once loaded, for the page's own controls (zoom, compass). */
+  onMap?: (map: MapRef) => void;
   onRegionClick: (shape: RegionShape) => void;
   onPointClick: (code: string) => void;
 }) {
@@ -264,6 +270,7 @@ export default function MapCanvas({
         onLoad={() => {
           sync();
           setLoaded(true);
+          if (map.current) onMap?.(map.current);
         }}
         onMoveEnd={sync}
         onMouseMove={onMove}
@@ -275,8 +282,6 @@ export default function MapCanvas({
         }}
         cursor={hover ? "pointer" : "grab"}
       >
-        {/* The compass resets the tilt and turn of the 3D view. */}
-        <NavigationControl position="bottom-right" showCompass={!!MAPBOX_TOKEN} visualizePitch />
         {!MAPBOX_TOKEN && <MapTheme />}
         {layers.regions && (
           <Source id="regions" type="geojson" data={collection}>

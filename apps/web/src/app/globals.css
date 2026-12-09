@@ -839,6 +839,9 @@ body.app-theme {
   .command-center .cc-layers {
     right: calc(var(--cc-right) + 24px);
   }
+  .command-center .cc-zoom {
+    left: calc(var(--cc-left) + 24px);
+  }
   .command-center :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right) {
     right: calc(var(--cc-right) + 16px);
     bottom: calc(var(--cc-bottom) + var(--cc-gap) + 84px);

@@ -26,7 +26,10 @@ import {
   MapPin,
   Maximize,
   Minimize,
+  Minus,
+  Navigation2,
   PieChart,
+  Plus,
   Radio,
   ShieldCheck,
   Siren,
@@ -70,8 +73,11 @@ import {
   WELL,
 } from "./cc-ui";
 import { IssuePanel } from "./issue-panel";
+import type { MapRef } from "./map-canvas";
 
 const MapCanvas = dynamic(() => import("./map-canvas"), { ssr: false });
+/** Same switch as the map itself: with a token the map is 3D and can turn. */
+const MAPBOX = !!process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
 /** How often everything on screen is fetched again. */
 const LIVE_MS = 15_000;
@@ -185,6 +191,7 @@ export function CommandCenter() {
   const [layers, setLayers] = useState({ regions: true, points: true, tilt: true });
   const [recenter, setRecenter] = useState(0);
   const [detail, setDetail] = useState<DetailKey | null>(null);
+  const [mapRef, setMapRef] = useState<MapRef | null>(null);
 
   const shapes = useQuery({
     ...orpc.regions.shapes.queryOptions({ input: { parentCode: shapesParent } }),
@@ -361,6 +368,7 @@ export function CommandCenter() {
             fresh={freshCodes}
             layers={layers}
             recenter={recenter}
+            onMap={setMapRef}
             onRegionClick={(shape) => pickRegion(shape.code)}
             onPointClick={openReport}
           />
@@ -478,6 +486,8 @@ export function CommandCenter() {
             <Siren className="size-3.5" aria-hidden="true" /> Mendesak
           </button>
         </div>
+
+        <MapControls map={mapRef} />
 
         {/* Map layers */}
         <div
@@ -821,6 +831,73 @@ function LayerButton({
     >
       {children}
     </button>
+  );
+}
+
+/** Zoom and compass, in the command center's own style (the map's built-in controls are off). */
+function MapControls({ map }: { map: MapRef | null }) {
+  const [bearing, setBearing] = useState(0);
+  useEffect(() => {
+    if (!map) return;
+    const m = map.getMap();
+    const update = () => setBearing(m.getBearing());
+    update();
+    m.on("rotate", update);
+    return () => {
+      m.off("rotate", update);
+    };
+  }, [map]);
+  const button =
+    "grid size-8 place-items-center rounded-lg text-malam transition hover:bg-malam/[0.06] active:scale-95 disabled:opacity-40";
+  return (
+    <div
+      className={cn(
+        GLASS,
+        "cc-zoom absolute top-[80px] left-3 z-10 flex flex-col gap-0.5 rounded-xl p-1 max-lg:top-[124px]",
+      )}
+      role="toolbar"
+      aria-label="Kontrol peta"
+      aria-orientation="vertical"
+    >
+      <button
+        type="button"
+        className={button}
+        disabled={!map}
+        onClick={() => map?.zoomIn({ duration: 300 })}
+        aria-label="Perbesar peta"
+        title="Perbesar"
+      >
+        <Plus className="size-4" />
+      </button>
+      <button
+        type="button"
+        className={button}
+        disabled={!map}
+        onClick={() => map?.zoomOut({ duration: 300 })}
+        aria-label="Perkecil peta"
+        title="Perkecil"
+      >
+        <Minus className="size-4" />
+      </button>
+      {MAPBOX && (
+        <>
+          <span className="mx-2 my-0.5 h-px bg-malam/10" />
+          <button
+            type="button"
+            className={button}
+            disabled={!map}
+            onClick={() => map?.easeTo({ bearing: 0, duration: 600 })}
+            aria-label="Hadapkan peta ke utara"
+            title="Hadapkan ke utara"
+          >
+            <Navigation2
+              className="size-4 fill-ondel text-ondel transition-transform"
+              style={{ transform: `rotate(${-bearing}deg)` }}
+            />
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
