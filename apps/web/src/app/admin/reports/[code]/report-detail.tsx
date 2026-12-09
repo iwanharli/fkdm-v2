@@ -52,6 +52,7 @@ import { errorKind } from "@/lib/errors";
 import { dateTime, shortRegion } from "@/lib/format";
 import { takeOnce } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
+import { SimilarCard } from "./similar-card";
 
 /** Scroll to the review panel (the "Ubah status" button and the list's review shortcut). */
 function scrollToReview() {
@@ -278,6 +279,8 @@ export function ReportDetailView() {
           <div data-review-panel className="scroll-mt-[calc(var(--topbar-h)+1rem)]">
             <ReviewPanel report={r} />
           </div>
+
+          <SimilarCard report={r} />
 
           <AssigneesCard report={r} />
 

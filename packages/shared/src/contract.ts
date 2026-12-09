@@ -996,6 +996,21 @@ export const contract = {
     reports: {
       list: oc.input(reportsListInput).output(reportsList),
       get: oc.input(z.object({ code: z.string() })).output(reportDetail),
+      /** Reports that may be the same incident: same reporter and text, or nearby, same field. */
+      similar: oc.input(z.object({ code: z.string() })).output(
+        z.array(
+          z.object({
+            code: z.string(),
+            title: z.string(),
+            status: z.enum(reportStatuses),
+            createdAt: z.date(),
+            reporterName: z.string(),
+            sameReporter: z.boolean(),
+            /** Metres between the two incident points; null without GPS. */
+            distanceM: z.number().nullable(),
+          }),
+        ),
+      ),
       review: oc.input(reviewReportInput).output(z.object({ status: z.enum(reportStatuses) })),
       /** Volunteers with reports in the caller's region whose name or member ID matches `q`. */
       reporters: oc

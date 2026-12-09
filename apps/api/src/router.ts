@@ -63,6 +63,7 @@ import {
   reviewQueue,
   reviewReport,
   searchReporters,
+  similarReports,
   staffScope,
 } from "./reports.ts";
 import { importUsers, regionOptions } from "./user-import.ts";
@@ -477,6 +478,15 @@ export const router = os.router({
         .use(authed)
         .use(staff)
         .handler(({ input, context }) => getReport(input.code, context.session.user)),
+      similar: os.admin.reports.similar
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          similarReports(input.code, {
+            scopeCode: context.scopeCode,
+            seesSensitive: context.seesSensitive,
+          }),
+        ),
       review: os.admin.reports.review
         .use(authed)
         .use(staff)

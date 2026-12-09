@@ -341,6 +341,60 @@ export async function reviewQueue(access: Access) {
   };
 }
 
+/** How far apart (and how close in time) two reports may be to look like one incident. */
+const SIMILAR_RADIUS_M = 500;
+const SIMILAR_WITHIN_HOURS = 48;
+
+/**
+ * Reports that may describe the same incident as `code`: the same reporter sending the same
+ * title or description again, or another report of the same field (or category) within
+ * SIMILAR_RADIUS_M, both within SIMILAR_WITHIN_HOURS. Staff scope applies; hidden reporters stay
+ * hidden. "Same reporter" is only told to those who may know who sent it.
+ */
+export async function similarReports(code: string, access: Access) {
+  const target = await findInScope(code, access);
+  const visible = reporterVisible(access);
+  const found = await rows<{
+    code: string;
+    title: string;
+    status: ReportListItem["status"];
+    createdAt: string;
+    reporterName: string;
+    sameReporter: boolean;
+    distanceM: number | null;
+  }>(sql`
+    with t as (
+      select r.id, r.reporter_id, r.title, r.description, r.location, r.created_at,
+        r.category_id, c.parent_id as category_parent
+      from ${schema.reports} r left join ${schema.categories} c on c.id = r.category_id
+      where r.id = ${target.id}
+    )
+    select r.code, r.title, r.status, r.created_at as "createdAt",
+      case when ${visible} then u.name else ${HIDDEN_REPORTER} end as "reporterName",
+      (${visible} and r.reporter_id = t.reporter_id) as "sameReporter",
+      ST_Distance(r.location::geography, t.location::geography) as "distanceM"
+    from ${schema.reports} r
+    join ${schema.regions} g on g.code = r.region_code
+    join ${schema.users} u on u.id = r.reporter_id
+    left join ${schema.categories} c on c.id = r.category_id
+    cross join t
+    where ${reportFilters(access, {})} and r.id <> t.id
+      and abs(extract(epoch from r.created_at - t.created_at)) < ${SIMILAR_WITHIN_HOURS * 3600}::int
+      and (
+        (r.reporter_id = t.reporter_id
+          and (lower(trim(r.title)) = lower(trim(t.title)) or r.description = t.description))
+        or (ST_DWithin(r.location::geography, t.location::geography, ${SIMILAR_RADIUS_M}::int)
+          and (r.category_id = t.category_id or c.parent_id = t.category_parent))
+      )
+    order by (r.reporter_id = t.reporter_id) desc, "distanceM" nulls last, r.created_at
+    limit 5`);
+  return found.map((r) => ({
+    ...r,
+    createdAt: new Date(r.createdAt),
+    distanceM: r.distanceM === null ? null : Number(r.distanceM),
+  }));
+}
+
 /** A report the viewer may open, with their rights on it. */
 export async function reportFor(code: string, viewer: Viewer) {
   const report = await findInScope(code, viewerAccess(viewer));
