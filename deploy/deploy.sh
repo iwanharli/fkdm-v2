@@ -9,14 +9,14 @@
 # Settings (override with environment variables):
 #   FKDM_HOST  ssh target, e.g. root@<server> (required; or put it in deploy/.env.deploy)
 #   FKDM_DIR   app folder on server  (default /var/www/_otherproject/fkdm-v2)
-#   FKDM_URL   public URL to check   (default https://fkdm-v2.kecup.in)
+#   FKDM_URL   public URL to check   (default https://v2.fkdmjakarta.id)
 set -euo pipefail
 
 # Server details stay out of the (public) repository: deploy/.env.deploy is git-ignored.
 [ -f "$(dirname "$0")/.env.deploy" ] && . "$(dirname "$0")/.env.deploy"
 HOST="${FKDM_HOST:?Set FKDM_HOST (e.g. in deploy/.env.deploy)}"
 DIR="${FKDM_DIR:-/var/www/_otherproject/fkdm-v2}"
-URL="${FKDM_URL:-https://fkdm-v2.kecup.in}"
+URL="${FKDM_URL:-https://v2.fkdmjakarta.id}"
 REF="${1:-HEAD}"
 
 cd "$(dirname "$0")/.."
