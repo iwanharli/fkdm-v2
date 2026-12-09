@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ExternalLink, Paperclip, X } from "lucide-react";
+import { ArrowRight, Clock, ExternalLink, MapPin, Paperclip, User, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { AttachmentImage } from "@/components/report/parts";
@@ -11,8 +11,12 @@ import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
 import { dateTime, shortRegion } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-/** Slide-in report summary, like the v1 map panel. */
+/**
+ * A report's summary in the command center. It takes the right column's place (same slot, same
+ * glass), so the map stays clear while it is open.
+ */
 export function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
   const report = useQuery(orpc.admin.reports.get.queryOptions({ input: { code } }));
   const r = report.data;
@@ -20,32 +24,34 @@ export function IssuePanel({ code, onClose }: { code: string; onClose: () => voi
 
   return (
     <motion.aside
-      initial={{ x: "110%" }}
-      animate={{ x: 0 }}
-      exit={{ x: "110%" }}
-      transition={{ type: "spring", stiffness: 340, damping: 34 }}
-      className="absolute inset-y-3 right-3 z-30 flex w-[min(24rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-malam/10"
+      initial={{ opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 24 }}
+      transition={{ type: "spring", stiffness: 360, damping: 34 }}
+      className="cc-glass cc-right absolute top-[68px] right-3 z-30 flex w-[min(24rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-2xl max-lg:bottom-3"
       aria-label="Ringkasan laporan"
     >
-      <div className="flex items-start justify-between gap-3 bg-malam p-5 text-white">
-        <div className="min-w-0">
-          {r?.categoryPath.length ? (
-            <span className="inline-block max-w-full truncate rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold">
-              {r.categoryPath[r.categoryPath.length - 1]?.name}
+      <header className="cc-glass-head flex items-start gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-tinta/70 uppercase">
+            <span className="truncate">
+              {r?.categoryPath[r.categoryPath.length - 1]?.name ?? "Laporan"}
             </span>
-          ) : null}
-          <p className="mt-2 text-lg leading-snug font-extrabold">{r?.title ?? "Memuat…"}</p>
-          <p className="mt-1 font-mono text-xs text-white/70">#{code}</p>
+            <span className="font-mono tracking-normal normal-case">#{code}</span>
+          </p>
+          <p className="mt-1 line-clamp-2 text-base leading-snug font-extrabold text-malam">
+            {r?.title ?? "Memuat…"}
+          </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-full bg-white/10 p-2 hover:bg-white/20"
-          aria-label="Tutup panel"
+          className="grid size-7 shrink-0 place-items-center rounded-lg text-tinta/70 ring-1 ring-malam/15 transition hover:bg-malam/5 hover:text-malam"
+          aria-label="Tutup ringkasan"
         >
           <X className="size-4" />
         </button>
-      </div>
+      </header>
 
       {!r ? (
         <div className="flex flex-1 items-center justify-center text-malam/60">
@@ -56,83 +62,91 @@ export function IssuePanel({ code, onClose }: { code: string; onClose: () => voi
           )}
         </div>
       ) : (
-        <div className="scroll-quiet flex-1 space-y-4 overflow-y-auto p-5 text-sm">
+        <div className="scroll-quiet min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusBadge status={r.status} />
             {r.urgency === "high" && <UrgentBadge />}
           </div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-            <dt className="text-tinta/70">Waktu</dt>
-            <dd className="font-semibold text-malam">{dateTime(r.occurredAt)}</dd>
-            <dt className="text-tinta/70">Pelapor</dt>
-            <dd className="font-semibold text-malam">
-              {r.reporter.name}
-              {r.reporter.phone && (
-                <span className="font-normal text-tinta/65"> ({r.reporter.phone})</span>
+          <ul className="space-y-1.5 text-malam">
+            <li className="flex gap-2">
+              <Clock className="mt-0.5 size-4 shrink-0 text-tinta/70" aria-hidden="true" />
+              {dateTime(r.occurredAt)}
+            </li>
+            <li className="flex gap-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-tinta/70" aria-hidden="true" />
+              <span>
+                {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
+                {r.locationText && (
+                  <span className="block text-xs text-tinta/70">{r.locationText}</span>
+                )}
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <User className="mt-0.5 size-4 shrink-0 text-tinta/70" aria-hidden="true" />
+              <span>
+                {r.reporter.name}
+                {r.reporter.phone && <span className="text-tinta/70"> · {r.reporter.phone}</span>}
+              </span>
+            </li>
+          </ul>
+          <p className="line-clamp-5 leading-relaxed whitespace-pre-wrap text-tinta/85">
+            {r.description}
+          </p>
+          {(r.suggestedAction || r.stakeholder) && (
+            <dl className="space-y-1.5 rounded-xl bg-malam/[0.04] p-3 ring-1 ring-malam/[0.07]">
+              {r.suggestedAction && (
+                <div>
+                  <dt className="text-xs font-bold text-tinta/70">Usulan penanganan</dt>
+                  <dd className="line-clamp-2 text-tinta/85">{r.suggestedAction}</dd>
+                </div>
               )}
-            </dd>
-            <dt className="text-tinta/70">Wilayah</dt>
-            <dd className="text-malam">
-              {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
-            </dd>
-            <dt className="text-tinta/70">Lokasi</dt>
-            <dd className="text-malam">{r.locationText}</dd>
-          </dl>
-          {r.location && (
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${r.location.lat},${r.location.lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold text-malam hover:text-ondel"
-            >
-              Buka di Google Maps <ExternalLink className="size-3.5" aria-hidden="true" />
-            </a>
+              {r.stakeholder && (
+                <div>
+                  <dt className="text-xs font-bold text-tinta/70">Pihak terkait</dt>
+                  <dd className="line-clamp-2 text-tinta/85">{r.stakeholder}</dd>
+                </div>
+              )}
+            </dl>
           )}
-          <div>
-            <p className="text-xs font-bold text-tinta/70">Uraian</p>
-            <p className="mt-1 line-clamp-6 leading-relaxed whitespace-pre-wrap text-tinta/85">
-              {r.description}
-            </p>
-          </div>
-          {r.suggestedAction && (
-            <div>
-              <p className="text-xs font-bold text-tinta/70">Usulan penanganan</p>
-              <p className="mt-1 text-tinta/85">{r.suggestedAction}</p>
-            </div>
-          )}
-          {r.stakeholder && (
-            <div>
-              <p className="text-xs font-bold text-tinta/70">Pihak terkait</p>
-              <p className="mt-1 text-tinta/85">{r.stakeholder}</p>
-            </div>
-          )}
-          {r.attachments.length > 0 && (
+          {images.length > 0 && (
             <div>
               <p className="flex items-center gap-1 text-xs font-bold text-tinta/70">
                 <Paperclip className="size-3.5" aria-hidden="true" /> Lampiran (
                 {r.attachments.length})
               </p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {images.slice(0, 6).map((a) => (
+              <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                {images.slice(0, 4).map((a) => (
                   <AttachmentImage
                     key={a.id}
                     src={API_URL + a.url}
                     alt={a.name}
-                    className="aspect-square w-full rounded-xl object-cover ring-1 ring-malam/10"
+                    className="aspect-square w-full rounded-lg object-cover ring-1 ring-malam/10"
                   />
                 ))}
               </div>
             </div>
           )}
+          {r.location && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${r.location.lat},${r.location.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-tinta/70 hover:text-malam"
+            >
+              Buka di Google Maps <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+          )}
         </div>
       )}
 
-      <div className="border-t border-malam/10 p-4">
+      <div className="border-t border-malam/[0.08] p-3">
         <Link
           href={`/admin/reports/${code}`}
-          className="flex items-center justify-center gap-2 rounded-xl bg-malam py-3 font-bold text-white transition hover:bg-malam-2"
+          className={cn(
+            "flex h-10 items-center justify-center gap-2 rounded-xl bg-malam text-sm font-bold text-white transition hover:bg-malam-2",
+          )}
         >
-          Lihat detail & tinjau <ArrowRight className="size-4" aria-hidden="true" />
+          Lihat detail &amp; tinjau <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
     </motion.aside>

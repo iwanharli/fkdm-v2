@@ -39,6 +39,7 @@ import {
   Volume2,
   VolumeX,
   Waypoints,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
@@ -534,37 +535,58 @@ export function CommandCenter() {
           </LayerButton>
         </div>
 
-        {/* Urgent arrival */}
-        <AnimatePresence>
-          {alert && (
-            <motion.button
-              type="button"
-              key={alert.code}
-              initial={{ opacity: 0, y: -16, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12 }}
-              onClick={() => {
-                openReport(alert.code);
-                setAlert(null);
-              }}
-              className="absolute top-[112px] left-1/2 z-30 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-2xl bg-ondel p-3 pr-4 text-left text-white shadow-[0_20px_50px_-12px_rgba(214,40,57,0.7)] ring-4 ring-ondel/25"
-            >
-              <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-white/15">
-                <span className="absolute inset-0 animate-ping rounded-xl bg-white/20" />
-                <TriangleAlert className="size-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-bold tracking-wide text-white/80 uppercase">
-                  Laporan mendesak baru
-                </span>
-                <span className="block truncate font-extrabold">{alert.title}</span>
-                <span className="block truncate text-sm text-white/85">
-                  {shortRegion(alert.regionName)} · ketuk untuk melihat di peta
-                </span>
-              </span>
-            </motion.button>
-          )}
-        </AnimatePresence>
+        {/* Urgent arrival: one compact line at the top centre of the open map */}
+        <div className="cc-center pointer-events-none absolute top-[112px] right-3 left-3 z-30 flex justify-center">
+          <AnimatePresence>
+            {alert && (
+              <motion.div
+                key={alert.code}
+                initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                className="pointer-events-auto relative flex h-10 max-w-[34rem] items-center overflow-hidden rounded-full bg-ondel/95 pr-1 text-white shadow-[0_14px_36px_-10px_rgba(214,40,57,0.75)] ring-1 ring-white/20 backdrop-blur"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    openReport(alert.code);
+                    setAlert(null);
+                  }}
+                  className="flex h-full min-w-0 items-center gap-2.5 pr-2 pl-3.5 text-left"
+                  title="Lihat di peta"
+                >
+                  <span className="relative flex size-2.5 shrink-0">
+                    <span className="absolute inset-0 animate-ping rounded-full bg-white opacity-70" />
+                    <span className="relative size-2.5 rounded-full bg-white" />
+                  </span>
+                  <span className="shrink-0 text-xs font-extrabold tracking-[0.16em]">
+                    MENDESAK
+                  </span>
+                  <span className="h-4 w-px shrink-0 bg-white/30" />
+                  <span className="min-w-0 truncate text-sm font-bold">{alert.title}</span>
+                  <span className="shrink-0 text-xs text-white/80">
+                    {shortRegion(alert.districtName ?? alert.regionName)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAlert(null)}
+                  aria-label="Tutup peringatan"
+                  className="grid size-8 shrink-0 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white"
+                >
+                  <X className="size-4" />
+                </button>
+                {/* Time left before it goes. */}
+                <motion.span
+                  className="absolute bottom-0 left-0 h-0.5 bg-white/60"
+                  initial={{ width: "100%" }}
+                  animate={{ width: "0%" }}
+                  transition={{ duration: 12, ease: "linear" }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* ------------------------------------------------ left column */}
         <aside
@@ -579,7 +601,10 @@ export function CommandCenter() {
         {/* ------------------------------------------------ right column */}
         <aside
           aria-label="Sorotan"
-          className="cc-right pointer-events-none absolute top-[68px] right-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
+          className={cn(
+            "cc-right pointer-events-none absolute top-[68px] right-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink transition-[opacity,translate] duration-300",
+            openCode && "translate-x-4 opacity-0 [&>section]:pointer-events-none",
+          )}
         >
           <SpotlightPanel
             items={urgentWaiting.data?.items}
