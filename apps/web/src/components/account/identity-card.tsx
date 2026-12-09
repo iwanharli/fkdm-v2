@@ -13,7 +13,7 @@ import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
 import { ago, ROLE_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Avatar } from "./avatar";
+import { Avatar, ROLE_COLOR } from "./avatar";
 import { PresetArt } from "./avatar-presets";
 
 /** Uploads a photo to the API (square WebP made there); returns the new image path. */
@@ -92,11 +92,17 @@ export function IdentityCard({ children }: { children?: ReactNode }) {
             type="button"
             onClick={() => setPicking(true)}
             disabled={busy}
-            className="group relative block rounded-full ring-4 ring-emas/40 transition hover:ring-emas"
+            className="group relative block rounded-full transition hover:scale-[1.03]"
             aria-label="Ubah foto profil"
             title="Ubah foto profil: unggah foto atau pilih avatar"
           >
-            <Avatar name={p.name} image={p.image} className="size-28 text-3xl" />
+            <Avatar
+              name={p.name}
+              image={p.image}
+              userRole={p.role}
+              ring={4}
+              className="size-28 text-3xl"
+            />
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-full bg-malam/65 text-xs font-bold opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
               {busy ? (
                 <Spinner className="size-5" />
@@ -198,7 +204,12 @@ export function IdentityCard({ children }: { children?: ReactNode }) {
             <h2 className="text-2xl font-extrabold tracking-tight break-words sm:text-3xl">
               {p.name}
             </h2>
-            <span className="rounded-full bg-emas px-2.5 py-0.5 text-xs font-extrabold text-malam">
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-xs font-extrabold",
+                ROLE_COLOR[p.role]?.badge ?? "bg-emas text-malam",
+              )}
+            >
               {ROLE_LABEL[p.role] ?? p.role}
             </span>
           </div>

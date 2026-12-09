@@ -182,7 +182,12 @@ export function MemberShell({ children }: { children: ReactNode }) {
                       open && "bg-white/10",
                     )}
                   >
-                    <Avatar name={user.name} image={user.image} className="size-9 text-sm" />
+                    <Avatar
+                      name={user.name}
+                      image={user.image}
+                      userRole="member"
+                      className="size-9 text-sm"
+                    />
                     <span className="hidden max-w-40 truncate text-sm font-bold lg:block">
                       {user.name}
                     </span>

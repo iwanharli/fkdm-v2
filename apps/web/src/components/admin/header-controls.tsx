@@ -259,7 +259,8 @@ function AccountMenu() {
         <Avatar
           name={me.name}
           image={me.image}
-          className="size-11 text-sm shadow-sm ring-2 ring-white"
+          userRole={me.role}
+          className="size-11 text-sm shadow-sm"
         />
       )}
     >
