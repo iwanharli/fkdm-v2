@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/admin/page-header";
+import { AiTab } from "./ai-tab";
 import { FaqTab } from "./faq-tab";
 import { NotificationsTab } from "./notifications-tab";
 import { PagesTab } from "./pages-tab";
@@ -14,6 +15,10 @@ const SECTIONS = {
     view: NotificationsTab,
   },
   aturan: { subtitle: "Tenggat tinjau dan ambang peringatan dini", view: RulesTab },
+  ai: {
+    subtitle: "Analisis mingguan dengan AI: kunci API, model, dan data yang dikirim",
+    view: AiTab,
+  },
 };
 
 /** Superadmin settings, one section per route; the menu shows them as tabs. */

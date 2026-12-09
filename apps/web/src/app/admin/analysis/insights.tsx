@@ -1,7 +1,22 @@
 "use client";
 
-import type { Analysis, WeeklySummary } from "@fkdm/shared";
-import { ArrowDownRight, ArrowUpRight, Bot, History, Siren, TextSearch } from "lucide-react";
+import type { Analysis, WeeklyAnalysis, WeeklySummary } from "@fkdm/shared";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Bot,
+  Clock,
+  Gauge,
+  History,
+  Lightbulb,
+  MapPin,
+  Radar,
+  ShieldAlert,
+  Siren,
+  TextSearch,
+  TrendingUp,
+} from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { nf } from "@/lib/format";
@@ -96,15 +111,42 @@ export function FactsRow({
   );
 }
 
-export function AiCard({ summary }: { summary: Analysis["aiSummary"] }) {
+const LEVEL: Record<WeeklyAnalysis["level"], { label: string; tone: string }> = {
+  normal: { label: "Normal", tone: "bg-[#2fc28a] text-malam" },
+  waspada: { label: "Waspada", tone: "bg-[#f8b52c] text-malam" },
+  siaga: { label: "Siaga", tone: "bg-[#f47230] text-white" },
+  awas: { label: "Awas", tone: "bg-[#d62839] text-white" },
+};
+
+export function LevelBadge({ level }: { level: WeeklyAnalysis["level"] }) {
+  const l = LEVEL[level];
   return (
-    <section className="flex flex-col rounded-2xl bg-malam p-6 text-white shadow-[0_8px_24px_-12px_rgba(11,31,69,0.6)]">
-      <div className="flex items-start justify-between gap-3">
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold",
+        l.tone,
+      )}
+    >
+      <ShieldAlert className="size-3.5" aria-hidden="true" /> {l.label}
+    </span>
+  );
+}
+
+/** Last week's analysis (not the page's filters): headline, level, summary, first steps. */
+export function AiCard({ summary }: { summary: Analysis["aiSummary"] }) {
+  const a = summary?.analysis;
+  return (
+    <section className="relative flex flex-col overflow-hidden rounded-2xl bg-malam p-6 text-white shadow-[0_8px_24px_-12px_rgba(11,31,69,0.6)]">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-emas/15 blur-2xl"
+      />
+      <div className="relative flex items-start justify-between gap-3">
         <h3 className="flex items-center gap-2 font-extrabold">
           <span className="flex size-9 items-center justify-center rounded-xl bg-emas text-malam">
             <Bot className="size-5" aria-hidden="true" />
           </span>
-          Ringkasan mingguan
+          Analisis pekan lalu
         </h3>
         <Link
           href="/admin/analysis/ringkasan"
@@ -115,30 +157,146 @@ export function AiCard({ summary }: { summary: Analysis["aiSummary"] }) {
       </div>
       {summary ? (
         <>
-          <p className="mt-3 flex items-center gap-2 text-xs text-white/70">
-            Pekan {weekLabel(summary.weekStart, summary.weekEnd)}{" "}
+          <p className="relative mt-3 flex flex-wrap items-center gap-2 text-xs text-white/70">
+            Pekan {weekLabel(summary.weekStart, summary.weekEnd)}
             <SourceBadge provider={summary.provider} dark />
+            {a && <LevelBadge level={a.level} />}
           </p>
-          <p className="mt-4 mb-5 border-l-2 border-emas pl-4 text-sm leading-relaxed whitespace-pre-wrap text-white/85">
+          {a && (
+            <p className="relative mt-4 font-extrabold leading-snug text-white">{a.headline}</p>
+          )}
+          <p className="relative mt-3 mb-4 border-l-2 border-emas pl-4 text-sm leading-relaxed whitespace-pre-wrap text-white/80">
             {summary.summary}
           </p>
-          {summary.facts && (
-            <div className="mt-auto border-t border-white/10 pt-4">
-              <FactsRow facts={summary.facts} dark />
+          {a && a.recommendations.length > 0 && (
+            <div className="relative mb-4 rounded-xl bg-white/[0.06] p-3.5 ring-1 ring-white/10">
+              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-emas">
+                <Lightbulb className="size-3.5" aria-hidden="true" /> Tindak lanjut utama
+              </p>
+              <ul className="space-y-1 text-sm text-white/80">
+                {a.recommendations.slice(0, 2).map((r) => (
+                  <li key={r} className="line-clamp-2">
+                    {r}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
+          <div className="relative mt-auto space-y-3 border-t border-white/10 pt-4">
+            {summary.facts && <FactsRow facts={summary.facts} dark />}
+            {a && (
+              <Link
+                href="/admin/analysis/ringkasan"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-emas hover:underline"
+              >
+                Baca analisis lengkap <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         </>
       ) : (
         <p className="mt-4 flex-1 text-sm leading-relaxed text-white/65">
-          Ringkasan mingguan belum tersedia untuk wilayah ini. Ringkasan dibuat setiap Senin pukul
+          Analisis mingguan belum tersedia untuk wilayah ini. Analisis ditulis setiap Senin pukul
           06.00 WIB untuk pekan sebelumnya.
         </p>
       )}
+      <p className="relative mt-3 text-[11px] text-white/45">
+        Selalu pekan terakhir yang sudah selesai, di wilayah tugas Anda; tidak mengikuti filter
+        halaman.
+      </p>
     </section>
   );
 }
 
-/** Frequent phrases sized by how many reports use them; a click lists those reports. */
+/** Every section of one week's analysis, for the weekly summaries page. */
+export function AnalysisDetail({ a }: { a: WeeklyAnalysis }) {
+  const block = (icon: typeof Bot, title: string, body: React.ReactNode) => {
+    const Icon = icon;
+    return (
+      <div className="rounded-2xl bg-krem/50 p-4 ring-1 ring-malam/[0.05]">
+        <p className="mb-1.5 flex items-center gap-1.5 text-sm font-extrabold text-malam">
+          <Icon className="size-4 text-[#b07a00]" aria-hidden="true" /> {title}
+        </p>
+        <div className="text-sm leading-relaxed text-tinta/85">{body}</div>
+      </div>
+    );
+  };
+  return (
+    <div className="mt-4 space-y-4">
+      <div className="flex flex-wrap items-start gap-3 rounded-2xl bg-malam p-4 text-white">
+        <LevelBadge level={a.level} />
+        <div className="min-w-0 flex-1">
+          <p className="font-extrabold">{a.headline}</p>
+          <p className="mt-1 text-sm text-white/75">{a.levelReason}</p>
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {block(TrendingUp, "Tren", a.trend)}
+        {block(Clock, "Pola waktu", a.timing)}
+        {block(Gauge, "Kinerja tinjauan", a.response)}
+        {a.signals.length > 0 &&
+          block(
+            Radar,
+            "Sinyal dini",
+            <ul className="list-disc space-y-1 pl-4">
+              {a.signals.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>,
+          )}
+      </div>
+      {a.issues.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-extrabold text-malam">Isu menonjol</p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {a.issues.map((x) => (
+              <div key={x.title} className="rounded-2xl p-4 ring-1 ring-malam/[0.08]">
+                <p className="font-bold text-malam">{x.title}</p>
+                <p className="mt-1 text-sm text-tinta/80">{x.detail}</p>
+                <p className="mt-2 inline-block rounded-lg bg-[#eaf1ff] px-2 py-1 text-xs font-semibold text-[#1d4fd7]">
+                  {x.evidence}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {a.regions.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-extrabold text-malam">Wilayah yang perlu perhatian</p>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {a.regions.map((r) => (
+              <li key={r.name} className="flex gap-2.5 rounded-xl bg-krem/40 p-3 text-sm">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+                <span>
+                  <b className="text-malam">{r.name}</b>
+                  <span className="text-tinta/75"> · {r.note}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="rounded-2xl bg-emas/10 p-4 ring-1 ring-emas/30">
+        <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-malam">
+          <Lightbulb className="size-4 text-[#b07a00]" aria-hidden="true" /> Rekomendasi tindak
+          lanjut
+        </p>
+        <ol className="space-y-1.5 text-sm text-tinta/85">
+          {a.recommendations.map((r, i) => (
+            <li key={r} className="flex gap-2.5">
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-malam text-[11px] font-bold text-emas">
+                {i + 1}
+              </span>
+              {r}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
 export function KeywordsCard({ keywords }: { keywords: Analysis["keywords"] }) {
   const max = Math.max(1, ...keywords.map((k) => k.count));
   const min = Math.min(max, ...keywords.map((k) => k.count));

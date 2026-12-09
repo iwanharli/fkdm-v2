@@ -3,6 +3,7 @@
 
 import { oc } from "@orpc/contract";
 import { z } from "zod";
+import { aiSettingsInput, aiSettingsView, weeklyAnalysis } from "./ai.ts";
 import { biodata, biodataInput } from "./biodata.ts";
 import { contentPage, faqList, pageInput, release, releaseInput } from "./content.ts";
 import {
@@ -564,6 +565,8 @@ export const weeklySummary = z.object({
       keywords: z.array(z.string()),
     })
     .nullable(),
+  /** The full analysis when an AI wrote it (null for template summaries and older weeks). */
+  analysis: weeklyAnalysis.nullable().default(null),
 });
 export type WeeklySummary = z.infer<typeof weeklySummary>;
 
@@ -1024,6 +1027,17 @@ export const contract = {
       /** Any staff: review deadlines and early-warning thresholds in force. */
       rules: oc.output(reviewRules),
       saveRules: oc.input(reviewRules).output(z.object({ ok: z.literal(true) })),
+      /** Weekly AI analysis configuration (superadmin). */
+      ai: oc.output(aiSettingsView),
+      saveAi: oc.input(aiSettingsInput).output(aiSettingsView),
+      /** The stored API key in full, to copy; recorded in the audit log. */
+      revealAiKey: oc.output(z.object({ apiKey: z.string().nullable() })),
+      /** A tiny request to the provider with the stored (or given) key. */
+      testAi: oc
+        .input(z.object({ apiKey: z.string().trim().max(200).optional() }))
+        .output(z.object({ ok: z.boolean(), message: z.string() })),
+      /** Queue the analysis of last week again for every scope. */
+      runAi: oc.output(z.object({ ok: z.literal(true) })),
     },
     /** Superadmin only: static pages and the FAQ. */
     content: {

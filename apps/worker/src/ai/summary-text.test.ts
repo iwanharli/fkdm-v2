@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { cleanSummary, type Facts, templateSummary } from "./summary-text.ts";
+import {
+  analysisPrompt,
+  cleanSummary,
+  type Facts,
+  parseAnalysis,
+  templateSummary,
+} from "./summary-text.ts";
 
 const facts: Facts = {
   total: 12,
@@ -35,4 +41,47 @@ test("model output is cleaned to plain text without long dashes", () => {
   expect(cleanSummary("**Ringkasan**: laporan naik — terutama *banjir*.\n\n## x")).toBe(
     "Ringkasan: laporan naik, terutama banjir. x",
   );
+});
+
+test("analysis prompt carries the facts, and excerpts only when given", () => {
+  const deep = {
+    ...facts,
+    scope: "Jakarta Selatan",
+    week: { start: "2026-11-30", end: "2026-12-06" },
+  };
+  const withEx = analysisPrompt({
+    facts: deep as never,
+    excerpts: ["banjir di [nomor]"],
+    previous: null,
+  });
+  expect(withEx).toContain('"scope":"Jakarta Selatan"');
+  expect(withEx).toContain("- banjir di [nomor]");
+  const without = analysisPrompt({
+    facts: deep as never,
+    excerpts: [],
+    previous: "Pekan lalu sepi.",
+  });
+  expect(without).toContain("Tanpa cuplikan laporan");
+  expect(without).toContain("Pekan lalu sepi.");
+});
+
+test("parseAnalysis validates the model's JSON and cleans long dashes", () => {
+  const good = {
+    headline: "Laporan naik tajam — terutama banjir",
+    level: "waspada",
+    levelReason: "Dua laporan mendesak menunggu.",
+    summary: "Ringkas.",
+    trend: "Naik 50%.",
+    issues: [{ title: "Banjir", detail: "Di Tebet.", evidence: "4 laporan" }],
+    regions: [{ name: "Tebet", note: "Terbanyak." }],
+    timing: "Malam hari.",
+    response: "Dua lewat tenggat.",
+    signals: [],
+    recommendations: ["Koordinasi dengan kelurahan."],
+  };
+  const parsed = parseAnalysis(`Berikut: \`\`\`json\n${JSON.stringify(good)}\n\`\`\``);
+  expect(parsed?.headline).toBe("Laporan naik tajam, terutama banjir");
+  expect(parseAnalysis("bukan json")).toBeNull();
+  expect(parseAnalysis(JSON.stringify({ ...good, level: "darurat" }))).toBeNull();
+  expect(parseAnalysis(JSON.stringify({ ...good, recommendations: [] }))).toBeNull();
 });

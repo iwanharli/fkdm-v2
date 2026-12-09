@@ -6,6 +6,7 @@ import {
   regionWithin,
   topPhrases,
   type WeeklySummary,
+  weeklyAnalysis,
   weeklySummary,
   type z,
 } from "@fkdm/shared";
@@ -311,17 +312,21 @@ type SummaryRow = {
   provider: string;
   generatedAt: string | null;
   facts: unknown;
+  analysis: unknown;
 };
 
 const summarySelect = sql`select week_start::text as "weekStart", week_end::text as "weekEnd", summary, provider,
-  generated_at as "generatedAt", facts from ${schema.aiSummaries}`;
+  generated_at as "generatedAt", facts, analysis from ${schema.aiSummaries}`;
 
 // Facts migrated from v1 have another shape: they are shown without the numbers.
 const factsSchema = weeklySummary.shape.facts;
+// An analysis that no longer fits the schema (older format) is shown as the summary alone.
+const analysisSchema = weeklyAnalysis;
 const toWeekly = (r: SummaryRow): WeeklySummary => ({
   ...r,
   generatedAt: r.generatedAt ? new Date(r.generatedAt) : null,
   facts: factsSchema.safeParse(r.facts).data ?? null,
+  analysis: r.analysis ? (analysisSchema.safeParse(r.analysis).data ?? null) : null,
 });
 
 /** Weekly summaries of the caller's scope, newest first. */

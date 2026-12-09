@@ -8,6 +8,14 @@ export function createDb(url: string) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+export {
+  aiKeyOf,
+  encryptSecret,
+  loadAiSettings,
+  type StoredAi,
+  saveAiSettings,
+} from "./ai-settings.ts";
+export { AiError, deepseekChat } from "./deepseek.ts";
 export { type SpikeSignal, spikeSignals } from "./early-warning.ts";
 export { loadRules } from "./rules.ts";
 export { schema };

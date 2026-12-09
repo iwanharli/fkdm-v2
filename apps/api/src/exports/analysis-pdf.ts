@@ -11,6 +11,7 @@ const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2"
 const NEUTRAL = "#b8bcc6";
 const STATUS = { submitted: "#fbb315", accepted: "#0aac23", rejected: "#dc3c3d" };
 const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+const LEVEL_TEXT = { normal: "Normal", waspada: "Waspada", siaga: "Siaga", awas: "Awas" } as const;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 const nf = new Intl.NumberFormat("id-ID");
@@ -282,9 +283,14 @@ function buildSections(a: Analysis): Section[] {
       .map((f) => `<li>${esc(f)}</li>`)
       .join("")}</ul>
     ${
-      a.aiSummary
-        ? `<h3>Ringkasan mingguan terakhir</h3><div class="quote"><small>Pekan ${esc(a.aiSummary.weekStart)} s.d. ${esc(a.aiSummary.weekEnd)}</small><p>${esc(a.aiSummary.summary)}</p></div>`
-        : ""
+      a.aiSummary?.analysis
+        ? `<h3>Analisis AI pekan terakhir</h3><div class="quote"><small>Pekan ${esc(a.aiSummary.weekStart)} s.d. ${esc(a.aiSummary.weekEnd)} · tingkat ${esc(LEVEL_TEXT[a.aiSummary.analysis.level])}</small><p><b>${esc(a.aiSummary.analysis.headline)}</b></p><ol class="recs">${a.aiSummary.analysis.recommendations
+            .slice(0, 3)
+            .map((r) => `<li>${esc(r)}</li>`)
+            .join("")}</ol></div>`
+        : a.aiSummary
+          ? `<h3>Ringkasan mingguan terakhir</h3><div class="quote"><small>Pekan ${esc(a.aiSummary.weekStart)} s.d. ${esc(a.aiSummary.weekEnd)}</small><p>${esc(a.aiSummary.summary)}</p></div>`
+          : ""
     }
     <div class="glance"><p class="hl-t">Sekilas</p><div class="cols3">
       <div><h3>Bidang teratas</h3>${ranked(fields.slice(0, 3).map((f) => ({ name: f.name, count: f.count, color: colorOf(f.code) })))}</div>
@@ -727,6 +733,7 @@ h3{font-size:10pt;margin:16px 0 6px;color:${NAVY}}
 .findings li:before{content:"";position:absolute;left:11px;top:12px;width:8px;height:8px;border-radius:2px;background:${GOLD};transform:rotate(45deg)}
 .quote{background:${NAVY};color:#fff;border-radius:12px;padding:12px 14px}
 .quote small{color:${GOLD};font-weight:700}.quote p{margin:4px 0 0}
+.recs{margin:6px 0 0;padding-left:16px;font-size:8.5pt;color:rgba(255,255,255,.82)}.recs li{margin-top:2px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:8pt;color:#3b3b4f;margin-top:4px}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .seg{display:flex;gap:2px;height:18px;border-radius:6px;overflow:hidden;margin-bottom:8px}.seg i{display:block}

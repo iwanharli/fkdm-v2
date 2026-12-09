@@ -43,6 +43,8 @@ export const aiSummaries = pgTable(
     provider: text().notNull(),
     summary: text(),
     facts: jsonb(),
+    /** Full AI analysis (sections, level, recommendations); null for template summaries. */
+    analysis: jsonb(),
     generatedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

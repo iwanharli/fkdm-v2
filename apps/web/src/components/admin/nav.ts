@@ -97,6 +97,7 @@ export const NAV: {
           { href: "/admin/settings/bantuan", label: "Bantuan" },
           { href: "/admin/settings/notifikasi", label: "Notifikasi" },
           { href: "/admin/settings/aturan", label: "Aturan" },
+          { href: "/admin/settings/ai", label: "AI" },
           { href: "/admin/categories", label: "Kategori Laporan" },
           { href: "/admin/audit", label: "Log Audit" },
         ],

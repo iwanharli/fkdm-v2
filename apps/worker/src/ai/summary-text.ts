@@ -1,6 +1,6 @@
-// Turning a week's facts into text: the AI prompt, a plain template when there is no AI,
+// Turning a week's facts into text: the AI analysis prompt, a plain template when there is no AI,
 // and cleanup of what the model returns. Pure, so it is tested without a database or API.
-import type { WeeklySummary } from "@fkdm/shared";
+import { type WeeklyAnalysis, type WeeklySummary, weeklyAnalysis } from "@fkdm/shared";
 
 export type Facts = NonNullable<WeeklySummary["facts"]>;
 
@@ -40,32 +40,105 @@ export function templateSummary(f: Facts, scopeName: string): string {
   return s.join(" ");
 }
 
-export function summaryPrompt(input: {
-  scopeName: string;
-  weekStart: string;
-  weekEnd: string;
-  facts: Facts;
+/** Everything the analysis is written from: computed here, the model only interprets it. */
+export type DeepFacts = Facts & {
+  scope: string;
+  week: { start: string; end: string };
+  /** The four weeks before and this one, oldest first. */
+  trend: { weekStart: string; total: number }[];
+  perDay: { day: string; count: number }[];
+  fields: { name: string; count: number; previous: number; urgent: number }[];
+  regions: { name: string; count: number; previous: number; urgent: number }[];
+  /** When incidents happened (WIB). */
+  timing: {
+    peakDay: string | null;
+    peakHour: number | null;
+    nightShare: number;
+    weekendShare: number;
+  };
+  review: {
+    waitingNow: number;
+    lateNow: number;
+    urgentWaitingNow: number;
+    medianHours: number | null;
+  };
+  reporters: { active: number; new: number };
+  /** Frequent phrases this week that were not frequent in the four weeks before. */
+  emergingKeywords: string[];
+  /** District/field pairs well above their usual weekly count (early-warning page). */
+  signals: { district: string; field: string; recent: number; usual: number; level: string }[];
+  alertness: { score: number; level: string };
+};
+
+export const ANALYSIS_SYSTEM_PROMPT = `Kamu analis senior kewaspadaan dini untuk Forum Kewaspadaan Dini Masyarakat (FKDM) Provinsi DKI Jakarta.
+Tugasmu menulis analisis mingguan yang tajam dan berguna bagi petugas wilayah dan pimpinan, dari data agregat laporan masyarakat yang diberikan.
+
+Prinsip:
+- Gunakan HANYA angka dan fakta dari data. Jangan menghitung ulang, jangan mengarang angka, jangan menebak sebab yang tidak didukung data. Bila ada dugaan, tulis sebagai kemungkinan ("kemungkinan", "perlu dicek").
+- Bandingkan dengan pekan sebelumnya dan tren 4 pekan; sebut arah dan besarnya perubahan.
+- Prioritaskan yang berisiko bagi ketertiban dan keamanan: laporan mendesak, lonjakan per kecamatan dan bidang, kata kunci yang baru muncul, laporan yang lewat tenggat tinjauan.
+- Cuplikan laporan (bila ada) sudah disamarkan; jangan mengutip kata demi kata, jangan menyebut nama orang, nomor, atau alamat rinci.
+- Bahasa Indonesia formal, lugas, tanpa basa-basi, tanpa markdown, tanpa emoji, tanpa tanda pisah panjang.
+- Rekomendasi harus konkret dan bisa dikerjakan petugas FKDM (koordinasi dengan pihak terkait, patroli/pemantauan di wilayah dan jam tertentu, sosialisasi, percepatan tinjauan), sebut wilayah atau bidangnya.
+- Tingkat kewaspadaan: pakai "alertness.level" dari data sebagai dasar; boleh dinaikkan satu tingkat bila ada alasan kuat dari data, dan jelaskan alasannya dengan bahasa biasa.
+- Jangan pernah menyebut nama field JSON (seperti alertness.level, review, signals) di dalam teks; tulis maknanya.
+
+Jawab HANYA dengan satu objek JSON valid berformat persis:
+{
+  "headline": "satu kalimat inti pekan ini",
+  "level": "normal | waspada | siaga | awas",
+  "levelReason": "1-2 kalimat alasan tingkat kewaspadaan",
+  "summary": "ringkasan eksekutif 3-4 kalimat",
+  "trend": "2-3 kalimat tentang jumlah laporan, perubahan dari pekan lalu, dan tren 4 pekan",
+  "issues": [{"title": "isu menonjol", "detail": "1-2 kalimat penjelasan", "evidence": "angka pendukung"}],
+  "regions": [{"name": "nama wilayah", "note": "mengapa perlu perhatian"}],
+  "timing": "1-2 kalimat pola waktu kejadian",
+  "response": "1-2 kalimat kinerja tinjauan petugas (antrean, keterlambatan, kecepatan)",
+  "signals": ["sinyal dini kecil yang perlu dipantau"],
+  "recommendations": ["langkah tindak lanjut konkret"]
+}
+issues maksimal 4, regions maksimal 4, signals maksimal 3 (boleh kosong), recommendations 2-4.`;
+
+export function analysisPrompt(input: {
+  facts: DeepFacts;
   excerpts: string[];
   previous: string | null;
 }) {
   return [
-    `Wilayah: ${input.scopeName}. Periode: ${input.weekStart} sampai ${input.weekEnd} (Senin sampai Minggu, WIB).`,
-    `Data agregat (JSON): ${JSON.stringify(input.facts)}`,
+    `Data pekan ${input.facts.week.start} sampai ${input.facts.week.end} (Senin sampai Minggu, WIB) untuk wilayah ${input.facts.scope}, dalam JSON:`,
+    JSON.stringify(input.facts),
     input.excerpts.length
-      ? `Cuplikan laporan dari kategori terbanyak (sudah disamarkan, jangan dikutip):\n${input.excerpts.map((e) => `- ${e}`).join("\n")}`
-      : "Tidak ada cuplikan laporan.",
+      ? `Cuplikan laporan terbaru dari bidang terbanyak (sudah disamarkan, jangan dikutip):\n${input.excerpts.map((e) => `- ${e}`).join("\n")}`
+      : "Tanpa cuplikan laporan (hanya data agregat).",
     input.previous
-      ? `Ringkasan minggu lalu (hanya untuk kesinambungan, jangan diulang): ${input.previous}`
-      : "Belum ada ringkasan minggu lalu.",
+      ? `Ringkasan pekan lalu (untuk kesinambungan, jangan diulang): ${input.previous}`
+      : "Belum ada ringkasan pekan lalu.",
+    "Tulis analisis dalam JSON sesuai format.",
   ].join("\n\n");
 }
 
-export const SYSTEM_PROMPT = `Kamu analis data Forum Kewaspadaan Dini Masyarakat (FKDM) DKI Jakarta.
-Tulis ringkasan eksekutif 3 sampai 4 kalimat dalam Bahasa Indonesia yang formal tetapi mudah dibaca untuk petugas wilayah.
-Sebutkan tren jumlah laporan (naik atau turun, berapa persen), kategori dan wilayah yang paling menonjol, dan hal yang perlu diperhatikan seperti laporan mendesak.
-Jenis keluhan dari cuplikan boleh disinggung secara umum, tetapi jangan mengutip kata demi kata dan jangan menyebut nama orang atau alamat.
-Jangan menebak makna label yang tidak jelas dan jangan menambah fakta yang tidak ada di data.
-Tulis hanya paragraf ringkasan, tanpa kalimat pembuka, tanpa markdown, tanpa daftar, dan tanpa tanda pisah panjang.`;
+/** The model's JSON as a validated analysis (long dashes and markdown removed), or null. */
+export function parseAnalysis(text: string): WeeklyAnalysis | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  const clean = (v: unknown): unknown =>
+    typeof v === "string"
+      ? cleanSummary(v)
+      : Array.isArray(v)
+        ? v.map(clean)
+        : v && typeof v === "object"
+          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]))
+          : v;
+  const parsed = weeklyAnalysis.safeParse(clean(raw));
+  return parsed.success ? parsed.data : null;
+}
 
 /** Plain text even if the model adds markdown or long dashes anyway. */
 export function cleanSummary(text: string) {

@@ -15,7 +15,9 @@ const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379"
 
 const handlers: Record<string, (data: unknown) => Promise<unknown>> = {
   email: sendEmailJob,
-  "ai-weekly": () => summarizeWeeks([lastWeekStart()]),
+  // force: run again from the settings page, rewriting last week's analysis.
+  "ai-weekly": (data) =>
+    summarizeWeeks([lastWeekStart()], !!(data as { force?: boolean } | undefined)?.force),
   "daily-summary": () => sendDailySummaries(),
 };
 const prefix = process.env.QUEUE_PREFIX ?? "bull";

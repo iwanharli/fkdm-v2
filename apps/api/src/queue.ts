@@ -26,3 +26,8 @@ export async function sendEmail(job: EmailJob) {
     removeOnFail: 5000,
   });
 }
+
+/** Rewrites last week's analysis for every scope (worker job "ai-weekly"). */
+export async function queueAiWeekly() {
+  await getQueue().add("ai-weekly", { force: true }, { attempts: 2, removeOnComplete: 100 });
+}

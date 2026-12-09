@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { PagerBar } from "@/components/ui/pagination";
 import { orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { FactsRow, SourceBadge, weekLabel } from "../insights";
+import { AnalysisDetail, FactsRow, SourceBadge, weekLabel } from "../insights";
 
 /** Every weekly summary of the staff member's own region, newest first. */
 export function SummariesView() {
@@ -55,7 +55,7 @@ export function SummariesView() {
               list.isPlaceholderData && "opacity-60",
             )}
           >
-            {data.items.map((s) => (
+            {data.items.map((s, i) => (
               <li
                 key={s.weekStart}
                 className="rounded-2xl bg-white p-5 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]"
@@ -67,6 +67,18 @@ export function SummariesView() {
                   <SourceBadge provider={s.provider} />
                 </div>
                 <p className="mt-2 max-w-5xl text-sm leading-relaxed text-tinta/85">{s.summary}</p>
+                {s.analysis &&
+                  (i === 0 ? (
+                    <AnalysisDetail a={s.analysis} />
+                  ) : (
+                    <details className="group mt-3">
+                      <summary className="cursor-pointer text-sm font-bold text-[#1d4fd7] marker:content-none hover:underline">
+                        <span className="group-open:hidden">Baca analisis lengkap</span>
+                        <span className="hidden group-open:inline">Tutup analisis</span>
+                      </summary>
+                      <AnalysisDetail a={s.analysis} />
+                    </details>
+                  ))}
                 {s.facts && (
                   <div className="mt-4 space-y-2 border-t border-malam/[0.06] pt-3">
                     <FactsRow facts={s.facts} />

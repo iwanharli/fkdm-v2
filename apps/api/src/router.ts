@@ -2,6 +2,7 @@ import { loadRules, schema } from "@fkdm/db";
 import { contract, isCoordinator, isStaff, seesSensitive, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { getAiSettings, revealAiKey, runAi, saveAi, testAi } from "./ai-settings.ts";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
 import { createAlert, endAlert, listAlerts } from "./area-alerts.ts";
 import { listAudit } from "./audit-log.ts";
@@ -421,6 +422,26 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input, context }) => saveRules(input, context.actor)),
+      ai: os.admin.settings.ai
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getAiSettings()),
+      saveAi: os.admin.settings.saveAi
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveAi(input, context.actor)),
+      revealAiKey: os.admin.settings.revealAiKey
+        .use(authed)
+        .use(superadmin)
+        .handler(({ context }) => revealAiKey(context.actor)),
+      testAi: os.admin.settings.testAi
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input }) => testAi(input.apiKey)),
+      runAi: os.admin.settings.runAi
+        .use(authed)
+        .use(superadmin)
+        .handler(({ context }) => runAi(context.actor)),
     },
     content: {
       pages: os.admin.content.pages
