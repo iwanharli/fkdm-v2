@@ -59,6 +59,7 @@ export function Panel({
   label,
   detail,
   style,
+  accent,
 }: {
   icon: LucideIcon;
   title: string;
@@ -74,6 +75,8 @@ export function Panel({
   detail?: string;
   /** e.g. a fixed height matched to another panel. */
   style?: React.CSSProperties;
+  /** The card's colour: tints its header (light theme) and the line along its top. */
+  accent?: string;
 }) {
   const expand = useContext(ExpandContext);
   return (
@@ -82,7 +85,13 @@ export function Panel({
       className={cn(GLASS, "flex min-h-0 flex-col", className)}
       style={style}
     >
-      <header className="cc-glass-head flex items-center gap-2 rounded-t-2xl px-3.5 py-2.5">
+      <header
+        className={cn(
+          "cc-glass-head flex items-center gap-2 rounded-t-2xl px-3.5 py-2.5",
+          accent && "cc-accent",
+        )}
+        style={accent ? ({ "--cc-accent": accent } as React.CSSProperties) : undefined}
+      >
         <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", tone)}>
           <Icon className="size-3.5" aria-hidden="true" />
         </span>

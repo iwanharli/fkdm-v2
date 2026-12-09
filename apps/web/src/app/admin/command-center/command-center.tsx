@@ -1069,6 +1069,7 @@ function AlertnessPanel({
   return (
     <Panel
       icon={CircleGauge}
+      accent="#3d7bf0"
       title="Kewaspadaan"
       detail="alertness"
       style={height ? { height } : undefined}
@@ -1198,6 +1199,7 @@ function RankingPanel({
   return (
     <Panel
       icon={Trophy}
+      accent="#f5b82e"
       title="Wilayah teratas"
       tone="text-[#8a5a00] bg-emas/20"
       detail="ranking"
@@ -1430,6 +1432,7 @@ function SpotlightPanel({
   return (
     <Panel
       icon={Siren}
+      accent="#d62839"
       title={regionName ? `Mendesak · ${regionName}` : "Sorotan mendesak"}
       detail="spotlight"
       // Same height with or without a report, so the cards beside and below do not jump.
@@ -1580,6 +1583,7 @@ function SummaryPanel({
     <Panel
       icon={PieChart}
       title="Ringkasan laporan"
+      accent="#2a9d6f"
       tone="text-[#1d6b4c] bg-kelapa/12"
       detail="status"
     >
@@ -1748,7 +1752,7 @@ function LiveStrip({
           type="button"
           onClick={() => expand?.("feed")}
           title="Lihat daftar lengkap laporan masuk"
-          className="cc-glass-head group flex w-52 shrink-0 flex-col justify-center gap-1 rounded-none border-r border-b-0 border-malam/[0.08] px-4 text-left whitespace-nowrap transition hover:bg-malam/[0.04]"
+          className="cc-glass-head cc-strip-lead group flex w-52 shrink-0 flex-col justify-center gap-1 rounded-none border-r border-b-0 border-malam/[0.08] px-4 text-left whitespace-nowrap transition hover:bg-malam/[0.04]"
         >
           <span className="flex items-baseline gap-2">
             <span className="text-3xl leading-none font-extrabold text-[#8a5a00] tabular-nums">
