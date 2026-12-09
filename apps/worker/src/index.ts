@@ -5,6 +5,7 @@ import { lastWeekStart, summarizeWeeks } from "./ai/weekly.ts";
 import { escalateLateReports } from "./escalate.ts";
 import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
 import { pushReady, sendPendingPush } from "./push/send.ts";
+import { notifySpikes } from "./spike-alerts.ts";
 
 // Background jobs from the API (apps/api/src/queue.ts). Later: push, AI summaries, exports.
 const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379", {
@@ -61,7 +62,10 @@ function every(ms: number, name: string, task: () => Promise<number>) {
 }
 
 // Plain timers rather than queue schedules: no queue entries every few seconds.
-const timers = [every(5 * 60_000, "escalated", escalateLateReports)];
+const timers = [
+  every(5 * 60_000, "escalated", escalateLateReports),
+  every(60 * 60_000, "spike alerts", notifySpikes),
+];
 if (pushReady) timers.push(every(15_000, "push sent", sendPendingPush));
 else console.log("push: VAPID keys not set, browser push is off");
 

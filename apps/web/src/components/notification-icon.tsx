@@ -8,6 +8,7 @@ import {
   Megaphone,
   MessageSquare,
   Send,
+  TrendingUp,
   UserRoundCheck,
   Zap,
 } from "lucide-react";
@@ -16,6 +17,8 @@ import { cn } from "@/lib/utils";
 /** Icon and colour per notification kind (types are written in apps/api/src/report-notify.ts). */
 function look(n: Notification) {
   switch (n.type) {
+    case "spike":
+      return { Icon: TrendingUp, tone: "bg-emas text-malam" };
     case "report_escalated":
       return { Icon: AlarmClock, tone: "bg-ondel text-white" };
     case "area_alert":

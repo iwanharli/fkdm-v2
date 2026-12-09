@@ -8,4 +8,5 @@ export function createDb(url: string) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+export { type SpikeSignal, spikeSignals } from "./early-warning.ts";
 export { schema };
