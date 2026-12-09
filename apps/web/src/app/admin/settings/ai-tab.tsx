@@ -76,7 +76,7 @@ export function AiTab() {
 
   const [form, setForm] = useState<Pick<
     AiSettingsView,
-    "enabled" | "model" | "includeExcerpts" | "minReports"
+    "enabled" | "model" | "includeExcerpts" | "minReports" | "prices" | "lowBalance"
   > | null>(null);
   const [newKey, setNewKey] = useState("");
   const [shown, setShown] = useState<string | null>(null);
@@ -87,6 +87,8 @@ export function AiTab() {
         model: stored.data.model,
         includeExcerpts: stored.data.includeExcerpts,
         minReports: stored.data.minReports,
+        prices: stored.data.prices,
+        lowBalance: stored.data.lowBalance,
       });
   }, [stored.data, form]);
 
@@ -249,6 +251,79 @@ export function AiTab() {
                 <span className="text-sm text-tinta/70">
                   laporan per pekan per wilayah. Di bawahnya cukup ringkasan templat, tanpa biaya
                   AI.
+                </span>
+              </div>
+            </div>
+            <div>
+              <p className="mb-1.5 text-sm font-bold text-malam">
+                Harga per 1 juta token (USD), untuk perkiraan biaya
+              </p>
+              <div className="overflow-hidden rounded-2xl ring-1 ring-malam/10">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-[#eef1f7] text-left text-xs font-bold text-tinta/70 [&_th]:px-3 [&_th]:py-2">
+                      <th>Model</th>
+                      <th>Input (cache miss)</th>
+                      <th>Input (cache hit)</th>
+                      <th>Output</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {AI_MODELS.map((m) => (
+                      <tr key={m} className="border-t border-malam/[0.06]">
+                        <td className="px-3 py-2 font-semibold text-malam">{m}</td>
+                        {(["inputMiss", "inputHit", "output"] as const).map((k) => (
+                          <td key={k} className="px-3 py-2">
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.001"
+                              aria-label={`${m} ${k}`}
+                              value={form.prices[m]?.[k] ?? 0}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  prices: {
+                                    ...form.prices,
+                                    [m]: {
+                                      inputMiss: form.prices[m]?.inputMiss ?? 0,
+                                      inputHit: form.prices[m]?.inputHit ?? 0,
+                                      output: form.prices[m]?.output ?? 0,
+                                      [k]: Math.max(0, Number(e.target.value) || 0),
+                                    },
+                                  },
+                                })
+                              }
+                              className={cn(inputClass, "w-28 px-3 py-1.5 text-sm tabular-nums")}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-1.5 text-xs text-tinta/60">
+                Bawaan: harga jam sibuk menurut sumber per Desember 2026. Periksa halaman harga
+                resmi DeepSeek bila berubah. Pengeluaran nyata tetap terlihat dari riwayat saldo.
+              </p>
+            </div>
+            <div>
+              <p className="mb-1.5 text-sm font-bold text-malam">Peringatan saldo rendah</p>
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-bold text-tinta/70">USD</span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={form.lowBalance}
+                  onChange={(e) =>
+                    setForm({ ...form, lowBalance: Math.max(0, Number(e.target.value) || 0) })
+                  }
+                  className={cn(inputClass, "w-28 py-2.5 text-sm")}
+                />
+                <span className="text-sm text-tinta/70">
+                  Halaman Penggunaan AI memberi peringatan di bawah saldo ini.
                 </span>
               </div>
             </div>

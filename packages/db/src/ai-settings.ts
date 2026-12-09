@@ -2,7 +2,14 @@
 // (AES-256-GCM) with a key derived from BETTER_AUTH_SECRET, so a database dump alone does not
 // reveal it; the API (settings page) and the worker (analysis) both read it here.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { AI_SETTING, DEFAULT_AI_MIN_REPORTS, DEFAULT_AI_MODEL } from "@fkdm/shared";
+import {
+  AI_SETTING,
+  type AiPriceTable,
+  DEFAULT_AI_LOW_BALANCE,
+  DEFAULT_AI_MIN_REPORTS,
+  DEFAULT_AI_MODEL,
+  DEFAULT_AI_PRICES,
+} from "@fkdm/shared";
 import { eq } from "drizzle-orm";
 import type { Db } from "./index.ts";
 import * as schema from "./schema/index.ts";
@@ -12,6 +19,8 @@ export type StoredAi = {
   model: string;
   includeExcerpts: boolean;
   minReports: number;
+  prices: AiPriceTable;
+  lowBalance: number;
   /** base64(iv | tag | ciphertext) */
   apiKeyEnc: string | null;
   keyTail: string | null;
@@ -23,6 +32,8 @@ const DEFAULTS: StoredAi = {
   model: DEFAULT_AI_MODEL,
   includeExcerpts: false,
   minReports: DEFAULT_AI_MIN_REPORTS,
+  prices: DEFAULT_AI_PRICES,
+  lowBalance: DEFAULT_AI_LOW_BALANCE,
   apiKeyEnc: null,
   keyTail: null,
   lastRun: null,
@@ -58,7 +69,8 @@ export async function loadAiSettings(db: Db): Promise<StoredAi> {
     .select({ value: schema.settings.value })
     .from(schema.settings)
     .where(eq(schema.settings.key, AI_SETTING));
-  return { ...DEFAULTS, ...(row?.value as Partial<StoredAi> | undefined) };
+  const stored = row?.value as Partial<StoredAi> | undefined;
+  return { ...DEFAULTS, ...stored, prices: { ...DEFAULT_AI_PRICES, ...stored?.prices } };
 }
 
 export async function saveAiSettings(db: Db, value: StoredAi) {

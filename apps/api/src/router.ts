@@ -2,7 +2,7 @@ import { loadRules, schema } from "@fkdm/db";
 import { contract, isCoordinator, isStaff, seesSensitive, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { getAiSettings, revealAiKey, runAi, saveAi, testAi } from "./ai-settings.ts";
+import { aiUsageReport, getAiSettings, revealAiKey, runAi, saveAi, testAi } from "./ai-settings.ts";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
 import { createAlert, endAlert, listAlerts } from "./area-alerts.ts";
 import { listAudit } from "./audit-log.ts";
@@ -437,11 +437,15 @@ export const router = os.router({
       testAi: os.admin.settings.testAi
         .use(authed)
         .use(superadmin)
-        .handler(({ input }) => testAi(input.apiKey)),
+        .handler(({ input, context }) => testAi(input.apiKey, context.actor)),
       runAi: os.admin.settings.runAi
         .use(authed)
         .use(superadmin)
         .handler(({ context }) => runAi(context.actor)),
+      aiUsage: os.admin.settings.aiUsage
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input }) => aiUsageReport(input.page, input.pageSize)),
     },
     content: {
       pages: os.admin.content.pages

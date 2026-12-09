@@ -3,7 +3,7 @@
 
 import { oc } from "@orpc/contract";
 import { z } from "zod";
-import { aiSettingsInput, aiSettingsView, weeklyAnalysis } from "./ai.ts";
+import { aiSettingsInput, aiSettingsView, aiUsageReport, weeklyAnalysis } from "./ai.ts";
 import { biodata, biodataInput } from "./biodata.ts";
 import { contentPage, faqList, pageInput, release, releaseInput } from "./content.ts";
 import {
@@ -1038,6 +1038,15 @@ export const contract = {
         .output(z.object({ ok: z.boolean(), message: z.string() })),
       /** Queue the analysis of last week again for every scope. */
       runAi: oc.output(z.object({ ok: z.literal(true) })),
+      /** AI calls, costs and the provider balance (reads the balance live). */
+      aiUsage: oc
+        .input(
+          z.object({
+            page: z.number().int().min(1).default(1),
+            pageSize: z.number().int().min(10).max(100).default(20),
+          }),
+        )
+        .output(aiUsageReport),
     },
     /** Superadmin only: static pages and the FAQ. */
     content: {

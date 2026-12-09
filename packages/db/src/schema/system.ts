@@ -1,7 +1,9 @@
 import {
   boolean,
   date,
+  doublePrecision,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -50,6 +52,48 @@ export const aiSummaries = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [unique().on(t.regionCode, t.weekStart).nullsNotDistinct()],
+);
+
+/** Every call to the AI provider: tokens, estimated cost, how long, whether it worked. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    /** "weekly" (analysis) or "test" (settings page). */
+    purpose: text().notNull(),
+    model: text().notNull(),
+    regionCode: text(),
+    weekStart: date(),
+    promptTokens: integer().notNull().default(0),
+    cacheHitTokens: integer().notNull().default(0),
+    cacheMissTokens: integer().notNull().default(0),
+    completionTokens: integer().notNull().default(0),
+    reasoningTokens: integer().notNull().default(0),
+    /** At the prices set when the call was made (USD). */
+    costUsd: doublePrecision().notNull().default(0),
+    durationMs: integer().notNull().default(0),
+    ok: boolean().notNull(),
+    error: text(),
+    actorId: uuid().references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.createdAt)],
+);
+
+/** The provider account balance over time (USD), read before and after runs and on demand. */
+export const aiBalance = pgTable(
+  "ai_balance",
+  {
+    id: id(),
+    currency: text().notNull(),
+    total: doublePrecision().notNull(),
+    granted: doublePrecision().notNull(),
+    toppedUp: doublePrecision().notNull(),
+    /** What prompted the reading: "run", "test", "page". */
+    reason: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.createdAt)],
 );
 
 /** Static pages such as help and FAQ (v1 t_web_contents). */

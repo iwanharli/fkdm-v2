@@ -15,7 +15,14 @@ export {
   type StoredAi,
   saveAiSettings,
 } from "./ai-settings.ts";
-export { AiError, deepseekChat } from "./deepseek.ts";
+export { recordAiUsage, recordBalance } from "./ai-usage.ts";
+export {
+  type AiBalance,
+  AiError,
+  type AiTokens,
+  deepseekBalance,
+  deepseekChat,
+} from "./deepseek.ts";
 export { type SpikeSignal, spikeSignals } from "./early-warning.ts";
 export { loadRules } from "./rules.ts";
 export { schema };

@@ -11,6 +11,35 @@ export const DEFAULT_AI_MODEL = "deepseek-flash";
 /** Below this many reports in a week the template is enough; no AI call. */
 export const DEFAULT_AI_MIN_REPORTS = 5;
 
+/** USD per 1 million tokens, to estimate each call's cost; check DeepSeek's pricing page. */
+export const aiPrices = z.object({
+  inputMiss: z.number().min(0).max(100),
+  inputHit: z.number().min(0).max(100),
+  output: z.number().min(0).max(100),
+});
+export type AiPrices = z.infer<typeof aiPrices>;
+/** Prices per model; peak-hour list prices as reported in Dec 2026 (off-peak is lower). */
+export const aiPriceTable = z.record(z.string(), aiPrices);
+export type AiPriceTable = z.infer<typeof aiPriceTable>;
+export const DEFAULT_AI_PRICES: AiPriceTable = {
+  "deepseek-flash": { inputMiss: 0.3, inputHit: 0.006, output: 1.2 },
+  "deepseek-v4-pro": { inputMiss: 1.32, inputHit: 0.011, output: 3.96 },
+};
+/** The prices of a model (its default, or Flash's for an unknown model). */
+export const priceOf = (table: AiPriceTable, model: string): AiPrices =>
+  table[model] ?? DEFAULT_AI_PRICES[model] ?? (DEFAULT_AI_PRICES["deepseek-flash"] as AiPrices);
+export const DEFAULT_AI_LOW_BALANCE = 1;
+
+/** Estimated USD cost of one call from its token counts. */
+export const aiCost = (
+  p: AiPrices,
+  t: { cacheHitTokens: number; cacheMissTokens: number; completionTokens: number },
+) =>
+  (t.cacheMissTokens * p.inputMiss +
+    t.cacheHitTokens * p.inputHit +
+    t.completionTokens * p.output) /
+  1e6;
+
 /** What superadmins see of the configuration; the key itself only through `revealAiKey`. */
 export const aiSettingsView = z.object({
   enabled: z.boolean(),
@@ -19,6 +48,9 @@ export const aiSettingsView = z.object({
   includeExcerpts: z.boolean(),
   /** Weeks with fewer reports than this get the template, saving AI calls. */
   minReports: z.number(),
+  prices: aiPriceTable,
+  /** Warn on the usage page below this balance (USD). */
+  lowBalance: z.number(),
   /** A key is stored; its last 4 characters. */
   hasKey: z.boolean(),
   keyTail: z.string().nullable(),
@@ -37,6 +69,8 @@ export const aiSettingsInput = z.object({
   model: z.enum(AI_MODELS),
   includeExcerpts: z.boolean(),
   minReports: z.number().int().min(1).max(500),
+  prices: aiPriceTable,
+  lowBalance: z.number().min(0).max(10000),
   /** A new key; omitted keeps the stored one, "" removes it. */
   apiKey: z.string().trim().max(200).optional(),
 });
@@ -71,3 +105,73 @@ export const weeklyAnalysis = z.object({
   recommendations: z.array(text(300)).min(1).max(5),
 });
 export type WeeklyAnalysis = z.infer<typeof weeklyAnalysis>;
+
+const tokens = {
+  calls: z.number(),
+  ok: z.number(),
+  promptTokens: z.number(),
+  cacheHitTokens: z.number(),
+  completionTokens: z.number(),
+  reasoningTokens: z.number(),
+  costUsd: z.number(),
+};
+
+/** The usage page: balance, totals, trends and every call. */
+export const aiUsageReport = z.object({
+  balance: z
+    .object({
+      currency: z.string(),
+      total: z.number(),
+      granted: z.number(),
+      toppedUp: z.number(),
+      at: z.date(),
+      /** Read from the provider just now (false: the last stored reading). */
+      live: z.boolean(),
+      available: z.boolean(),
+    })
+    .nullable(),
+  /** Why the balance could not be read now, if so. */
+  balanceError: z.string().nullable(),
+  lowBalance: z.number(),
+  prices: aiPriceTable,
+  model: z.string(),
+  thisMonth: z.object(tokens),
+  lastMonth: z.object(tokens),
+  allTime: z.object(tokens),
+  /** Spent according to the balance: the sum of drops between readings this month. */
+  spentThisMonth: z.number(),
+  /** Average cost of one weekly analysis (last 90 days). */
+  avgWeeklyCost: z.number().nullable(),
+  daily: z.array(
+    z.object({ day: z.string(), calls: z.number(), failed: z.number(), costUsd: z.number() }),
+  ),
+  balanceHistory: z.array(z.object({ at: z.date(), total: z.number() })),
+  byScope: z.array(
+    z.object({ name: z.string(), calls: z.number(), costUsd: z.number(), tokens: z.number() }),
+  ),
+  recent: z.object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        at: z.date(),
+        purpose: z.string(),
+        model: z.string(),
+        scope: z.string().nullable(),
+        weekStart: z.string().nullable(),
+        promptTokens: z.number(),
+        cacheHitTokens: z.number(),
+        completionTokens: z.number(),
+        reasoningTokens: z.number(),
+        costUsd: z.number(),
+        durationMs: z.number(),
+        ok: z.boolean(),
+        error: z.string().nullable(),
+        actor: z.string().nullable(),
+      }),
+    ),
+    total: z.number(),
+    page: z.number(),
+    pageSize: z.number(),
+  }),
+});
+export type AiUsageReport = z.infer<typeof aiUsageReport>;

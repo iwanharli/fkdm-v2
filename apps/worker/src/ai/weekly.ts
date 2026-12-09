@@ -2,15 +2,18 @@
 // when a superadmin has set an API key (Pengaturan › AI) and by a template otherwise. Run every
 // Monday for the week that just ended (see ../index.ts) or by hand: pnpm --filter @fkdm/worker ai:weekly.
 import {
+  AiError,
   aiKeyOf,
   deepseekChat,
   loadAiSettings,
   loadRules,
+  recordAiUsage,
+  recordBalance,
   saveAiSettings,
   schema,
   spikeSignals,
 } from "@fkdm/db";
-import { alertness, redactText, topPhrases, type WeeklyAnalysis } from "@fkdm/shared";
+import { alertness, priceOf, redactText, topPhrases, type WeeklyAnalysis } from "@fkdm/shared";
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import { db } from "../db.ts";
 import {
@@ -162,7 +165,15 @@ export async function summarizeWeek(scope: string | null, weekStart: string, for
   // Quiet weeks get the template: an AI call adds little to a handful of reports.
   if (apiKey && facts.total >= ai.minReports) {
     const deep = await deepFacts(scope, weekStart, name, facts);
-    const { text } = await deepseekChat({
+    const started = Date.now();
+    const usage = {
+      purpose: "weekly" as const,
+      model: ai.model,
+      prices: priceOf(ai.prices, ai.model),
+      regionCode: scope,
+      weekStart,
+    };
+    const call = deepseekChat({
       apiKey,
       model: ai.model,
       system: ANALYSIS_SYSTEM_PROMPT,
@@ -174,7 +185,34 @@ export async function summarizeWeek(scope: string | null, weekStart: string, for
       }),
       json: true,
     });
+    // Every call is recorded with its tokens, whether it worked or not.
+    const { text, tokens } = await call.catch(async (error: unknown) => {
+      await recordAiUsage(db, {
+        ...usage,
+        tokens:
+          error instanceof AiError
+            ? error.tokens
+            : {
+                promptTokens: 0,
+                cacheHitTokens: 0,
+                cacheMissTokens: 0,
+                completionTokens: 0,
+                reasoningTokens: 0,
+              },
+        durationMs: Date.now() - started,
+        ok: false,
+        error: (error as Error).message,
+      });
+      throw error;
+    });
     analysis = parseAnalysis(text);
+    await recordAiUsage(db, {
+      ...usage,
+      tokens,
+      durationMs: Date.now() - started,
+      ok: !!analysis,
+      error: analysis ? null : "Jawaban AI tidak sesuai format analisis",
+    });
     if (!analysis) throw new Error("Jawaban AI tidak sesuai format analisis");
     summary = analysis.summary;
     provider = `deepseek:${ai.model}`;
@@ -208,6 +246,10 @@ export async function summarizeWeeks(weekStarts: string[], force = false) {
   const scopes = await summaryScopes();
   let written = 0;
   let failed: string | null = null;
+  // The balance before and after, so the usage page shows what the run really cost.
+  const before = await loadAiSettings(db);
+  const key = before.enabled ? aiKeyOf(before) : null;
+  if (key) await recordBalance(db, key, "run").catch(() => {});
   for (const week of weekStarts)
     for (const scope of scopes) {
       try {
@@ -226,6 +268,7 @@ export async function summarizeWeeks(weekStarts: string[], force = false) {
         await summarizeTemplate(scope, week);
       }
     }
+  if (key) await recordBalance(db, key, "run").catch(() => {});
   const settings = await loadAiSettings(db);
   if (settings.apiKeyEnc)
     await saveAiSettings(db, {
