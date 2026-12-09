@@ -1,26 +1,41 @@
 "use client";
 
-import type { Dashboard, RegionShape, ReportListItem } from "@fkdm/shared";
+import {
+  ALERTNESS_PARTS,
+  alertness,
+  type Dashboard,
+  type RegionShape,
+  type ReportListItem,
+} from "@fkdm/shared";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import {
   Activity,
-  AlarmClock,
   ArrowDownRight,
   ArrowUpRight,
+  Box,
   Building2,
+  ChevronLeft,
   ChevronRight,
-  Clock,
-  FileText,
+  CircleGauge,
+  Flag,
+  Gauge as GaugeIcon,
+  Info,
   Landmark,
+  LocateFixed,
   LogOut,
+  MapPin,
   Maximize,
   Minimize,
+  PieChart,
   Radio,
   ShieldCheck,
   Siren,
+  Tags,
   TriangleAlert,
+  Trophy,
   Volume2,
   VolumeX,
+  Waypoints,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
@@ -35,9 +50,23 @@ import { STATUS_FILTERS } from "@/components/report/status-badge";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
-import { ago, nf, shortRegion } from "@/lib/format";
+import { ago, bucketLabel, nf, shortRegion } from "@/lib/format";
+import { useReviewRules } from "@/lib/rules";
 import { readStored, writeStored } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
+import {
+  Chip,
+  Donut,
+  Figure,
+  Gauge,
+  GLASS,
+  LEVEL_STYLE,
+  Lines,
+  Panel,
+  Scale,
+  TrendChart,
+  WELL,
+} from "./cc-ui";
 import { IssuePanel } from "./issue-panel";
 
 const MapCanvas = dynamic(() => import("./map-canvas"), { ssr: false });
@@ -47,17 +76,28 @@ const LIVE_MS = 15_000;
 /** How long a report that arrived while the page was open stays marked as new. */
 const FRESH_MS = 120_000;
 const ACTORS = ["admin", "superadmin"];
+const live = { refetchInterval: LIVE_MS, refetchIntervalInBackground: true } as const;
 
 const JAKARTA = { code: "31", name: "DKI Jakarta" };
 type Crumb = { code: string; name: string; shape?: RegionShape };
 const parentOf = (code: string) =>
   code.length === 5 ? "31" : code.slice(0, code.length === 8 ? 5 : 8);
+const LEVEL_NAME: Record<string, string> = {
+  kota: "Kota",
+  kecamatan: "Kecamatan",
+  kelurahan: "Kelurahan",
+};
 
-/** Frosted panel over the map; night glass in the dark theme (see .bg-white/85 in globals.css). */
-const GLASS =
-  "rounded-2xl bg-white/85 shadow-[0_24px_60px_-28px_rgba(11,23,54,0.55)] ring-1 ring-malam/10 backdrop-blur-xl backdrop-saturate-150";
-
-const live = { refetchInterval: LIVE_MS, refetchIntervalInBackground: true } as const;
+type Signal = {
+  districtCode: string;
+  districtName: string;
+  cityName: string | null;
+  fieldName: string;
+  fieldColor: string | null;
+  recent: number;
+  weeklyAverage: number;
+  level: "lonjakan" | "naik";
+};
 
 function useNow(ms = 1000) {
   const [now, setNow] = useState(() => Date.now());
@@ -68,16 +108,16 @@ function useNow(ms = 1000) {
   return now;
 }
 
-function useWide() {
-  const [wide, setWide] = useState(true);
+function useMedia(query: string, initial: boolean) {
+  const [match, setMatch] = useState(initial);
   useEffect(() => {
-    const q = window.matchMedia("(min-width: 1024px)");
-    const update = () => setWide(q.matches);
+    const q = window.matchMedia(query);
+    const update = () => setMatch(q.matches);
     update();
     q.addEventListener("change", update);
     return () => q.removeEventListener("change", update);
-  }, []);
-  return wide;
+  }, [query]);
+  return match;
 }
 
 /** Two short rising tones for an urgent report (only after the person turned sound on). */
@@ -102,18 +142,21 @@ function chime() {
 }
 
 /**
- * Live command center: the 3D map of reports fills the screen, with the situation (figures,
- * trend, early warning) on the left and incoming reports and activity on the right. Everything
- * refreshes every 15 seconds; reports that arrive while it is open ripple on the map, and urgent
- * ones raise an alert (and a chime when sound is on).
+ * Live command center. The 3D map of reports fills the screen; around it: the alertness index
+ * and the busiest regions (left), urgent reports, trend and status mix (right), and incoming
+ * reports, fields, review performance and activity (bottom). Everything refreshes every 15
+ * seconds; reports that arrive while it is open ripple on the map, and urgent ones raise an alert.
  */
 export function CommandCenter() {
   const filters = useGlobalFilters();
   const me = useStaff();
-  const wide = useWide();
+  const rules = useReviewRules();
+  // Same breakpoints as the .command-center layout variables in globals.css.
+  const wide = useMedia("(min-width: 1024px)", true);
+  const bottom = useMedia("(min-width: 1280px) and (min-height: 860px)", true);
   const now = useNow();
 
-  // Region trail, as on the reports map: Jakarta › Kota › Kecamatan › Kelurahan.
+  // Region trail: Jakarta › Kota › Kecamatan › Kelurahan.
   const region = filters.shownRegion;
   const levels = [5, 8, 13].filter((l) => region.length >= l).map((l) => region.slice(0, l));
   const ancestorShapes = useQueries({
@@ -137,6 +180,8 @@ export function CommandCenter() {
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [openCode, setOpenCode] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ lng: number; lat: number; key: number } | null>(null);
+  const [layers, setLayers] = useState({ regions: true, points: true, tilt: true });
+  const [recenter, setRecenter] = useState(0);
 
   const shapes = useQuery({
     ...orpc.regions.shapes.queryOptions({ input: { parentCode: shapesParent } }),
@@ -169,6 +214,26 @@ export function CommandCenter() {
     placeholderData: keepPreviousData,
     ...live,
   });
+  const urgentWaiting = useQuery({
+    ...orpc.admin.reports.list.queryOptions({
+      input: {
+        ...filters.query,
+        status: "submitted",
+        urgency: "high",
+        sort: "createdAt",
+        desc: false,
+        page: 1,
+        pageSize: 10,
+      },
+    }),
+    placeholderData: keepPreviousData,
+    ...live,
+  });
+  const perf = useQuery({
+    ...orpc.admin.performance.queryOptions({ input: filters.query }),
+    placeholderData: keepPreviousData,
+    ...live,
+  });
   const queue = useQuery({
     ...orpc.admin.queue.queryOptions(),
     enabled: ACTORS.includes(me.role),
@@ -179,6 +244,21 @@ export function CommandCenter() {
     refetchInterval: 60_000,
     refetchIntervalInBackground: true,
   });
+
+  const index = useMemo(() => {
+    const t = dash.data?.totals;
+    if (!t || !early.data) return null;
+    const signals = early.data.signals;
+    return alertness({
+      urgentPending: t.urgentPending,
+      waiting: queue.data ? queue.data.counts.urgent + queue.data.counts.normal : t.submitted,
+      late: queue.data?.counts.late ?? 0,
+      spikes: signals.filter((s) => s.level === "lonjakan").length,
+      rises: signals.filter((s) => s.level === "naik").length,
+      total: t.total,
+      previousTotal: dash.data?.previous?.total ?? null,
+    });
+  }, [dash.data, early.data, queue.data]);
 
   // New arrivals: anything in the feed that was not there on the first load.
   const seen = useRef<Set<string> | null>(null);
@@ -223,18 +303,48 @@ export function CommandCenter() {
     const p = points.data?.find((x) => x.code === code);
     if (p) setFocus({ lng: p.lng, lat: p.lat, key: Date.now() });
   }
+  function pickRegion(code: string) {
+    setOpenCode(null);
+    filters.setRegion(code);
+  }
 
   const sources = [points, dash, feed];
   const offline = sources.some((q) => q.isError);
   const updatedAt = Math.max(...sources.map((q) => q.dataUpdatedAt));
   const syncing = sources.some((q) => q.isFetching);
+  // Keep in step with the panel sizes below (--cc-left, --cc-right, --cc-bottom).
   const padding = wide
-    ? { top: 150, right: 380, bottom: 40, left: 340 }
-    : { top: 150, right: 20, bottom: 150, left: 20 };
+    ? { top: 190, right: 470, bottom: bottom ? 400 : 120, left: 400 }
+    : { top: 190, right: 20, bottom: 150, left: 20 };
+  const scopeName = dash.data ? shortRegion(dash.data.scope.name) : "Jakarta";
+
+  const ticker: TickerItem[] = [];
+  for (const r of urgentWaiting.data?.items ?? [])
+    ticker.push({
+      id: r.code,
+      tone: "bg-ondel",
+      text: `Mendesak: ${r.title} (${shortRegion(r.districtName ?? r.regionName)})`,
+      onClick: () => openReport(r.code),
+    });
+  for (const s of early.data?.signals ?? [])
+    ticker.push({
+      id: `${s.districtCode}-${s.fieldName}`,
+      tone: s.level === "lonjakan" ? "bg-[#f97316]" : "bg-emas",
+      text: `${s.level === "lonjakan" ? "Lonjakan" : "Kenaikan"} ${s.fieldName} di ${shortRegion(s.districtName)}`,
+      onClick: () => pickRegion(s.districtCode),
+    });
+  const latest = feed.data?.items[0];
+  if (!ticker.length && latest)
+    ticker.push({
+      id: latest.code,
+      tone: "bg-kelapa",
+      text: `Terbaru: ${latest.title}`,
+      onClick: () => openReport(latest.code),
+    });
 
   return (
     <div className="command-center fixed inset-0 overflow-hidden bg-krem text-tinta">
-      <h1 className="sr-only">Command Center FKDM</h1>
+      <h1 className="sr-only">Command Center FKDM Jakarta</h1>
       <div className="absolute inset-0">
         <MapCanvas
           shapes={shapes.data ?? []}
@@ -245,39 +355,39 @@ export function CommandCenter() {
           padding={padding}
           focus={focus}
           fresh={freshCodes}
-          onRegionClick={(shape) => {
-            setOpenCode(null);
-            filters.setRegion(shape.code);
-          }}
+          layers={layers}
+          recenter={recenter}
+          onRegionClick={(shape) => pickRegion(shape.code)}
           onPointClick={openReport}
         />
       </div>
-      {/* Soft fade at the top and bottom so the panels read over any part of the map. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-krem/70 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-krem/50 to-transparent" />
+      {/* Fades at the edges so the panels read over any part of the map. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-krem/80 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-krem/70 to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-krem/60 to-transparent max-lg:hidden" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-krem/60 to-transparent max-lg:hidden" />
 
-      {/* Top bar */}
+      {/* ------------------------------------------------ top bar */}
       <header
         className={cn(
           GLASS,
-          "absolute inset-x-3 top-3 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5",
+          "absolute inset-x-3 top-3 z-20 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5",
         )}
       >
         <Link href="/admin" className="flex items-center gap-3" aria-label="Kembali ke dasbor">
-          <FkdmLogo className="h-10 shrink-0" />
+          <span className="grid size-11 place-items-center rounded-xl bg-[#0b1736] ring-1 ring-emas/40">
+            <FkdmLogo className="h-8" />
+          </span>
           <span className="leading-tight">
-            <span className="flex items-center gap-2 text-[15px] font-extrabold tracking-tight text-malam">
-              Command Center
+            <span className="block text-lg font-extrabold tracking-[0.18em] text-malam">
+              FKDM <span className="text-[#d62839] dark:text-emas">JAKARTA</span>
             </span>
-            <span className="block text-xs text-tinta/70">
-              FKDM Jakarta · {dash.data ? shortRegion(dash.data.scope.name) : "Memuat…"}
+            <span className="block text-xs font-bold tracking-[0.22em] text-[#8a5a00]">
+              COMMAND CENTER
             </span>
           </span>
         </Link>
-        <span className="hidden h-8 w-px bg-malam/10 xl:block" />
-        <div className="order-last w-full xl:order-none xl:w-auto">
-          <GlobalFilters />
-        </div>
+        <Ticker items={ticker} />
         <div className="ml-auto flex items-center gap-2.5">
           <LiveBadge offline={offline} syncing={syncing} updatedAt={updatedAt} now={now} />
           <WibClock now={now} />
@@ -306,62 +416,111 @@ export function CommandCenter() {
         </div>
       </header>
 
-      {/* Map trail and map filters, centred over the open map */}
-      <div className="absolute top-[88px] right-3 left-3 z-10 flex flex-wrap items-center justify-center gap-2 max-xl:top-[136px] max-lg:top-[226px] lg:right-[380px] lg:left-[340px]">
-        <nav
-          aria-label="Wilayah"
-          className={cn(GLASS, "flex flex-wrap items-center gap-1 px-1.5 py-1")}
-        >
-          {trail.map((c, i) => {
-            const last = i === trail.length - 1;
-            const Icon = i === 0 ? Landmark : Building2;
-            return (
-              <span key={c.code} className="flex items-center gap-1">
-                {i > 0 && <ChevronRight className="size-3.5 text-tinta/70" aria-hidden="true" />}
-                <button
-                  type="button"
-                  disabled={last}
-                  onClick={() => {
-                    setOpenCode(null);
-                    filters.setRegion(i === 0 ? "" : c.code);
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition",
-                    last ? "bg-malam text-white" : "text-malam hover:bg-malam/5",
-                  )}
-                >
-                  <Icon className="size-3.5" aria-hidden="true" /> {shortRegion(c.name)}
-                </button>
-              </span>
-            );
-          })}
-        </nav>
-        <Select
-          aria-label="Status di peta"
-          className={cn(GLASS, "w-auto border-0 py-2 pl-3 text-sm")}
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          {STATUS_FILTERS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.value ? s.label : "Semua status"}
-            </option>
-          ))}
-        </Select>
-        <button
-          type="button"
-          aria-pressed={urgentOnly}
-          onClick={() => setUrgentOnly((u) => !u)}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-sm font-bold ring-1 transition",
-            urgentOnly
-              ? "bg-ondel text-white shadow-lg ring-ondel"
-              : cn(GLASS, "text-malam hover:text-ondel"),
-          )}
-        >
-          <Siren className="size-4" aria-hidden="true" /> Mendesak saja
-        </button>
+      {/* ------------------------------------------------ over the map */}
+      <div className="cc-center absolute top-[88px] right-3 left-3 z-10 flex flex-col items-center gap-2 max-lg:top-[150px]">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <GlobalFilters />
+        </div>
+        {index && <StatusPill score={index.score} level={index.level} scope={scopeName} />}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <nav
+            aria-label="Wilayah"
+            className={cn(GLASS, "flex flex-wrap items-center gap-1 px-1.5 py-1")}
+          >
+            {trail.map((c, i) => {
+              const last = i === trail.length - 1;
+              const Icon = i === 0 ? Landmark : Building2;
+              return (
+                <span key={c.code} className="flex items-center gap-1">
+                  {i > 0 && <ChevronRight className="size-3.5 text-tinta/70" aria-hidden="true" />}
+                  <button
+                    type="button"
+                    disabled={last}
+                    onClick={() => pickRegion(i === 0 ? "" : c.code)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition",
+                      last ? "bg-malam text-white" : "text-malam hover:bg-malam/5",
+                    )}
+                  >
+                    <Icon className="size-3.5" aria-hidden="true" /> {shortRegion(c.name)}
+                  </button>
+                </span>
+              );
+            })}
+          </nav>
+          <Select
+            aria-label="Status di peta"
+            className={cn(GLASS, "w-auto border-0 py-2 pl-3 text-sm")}
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {STATUS_FILTERS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.value ? s.label : "Semua status"}
+              </option>
+            ))}
+          </Select>
+          <button
+            type="button"
+            aria-pressed={urgentOnly}
+            onClick={() => setUrgentOnly((u) => !u)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-sm font-bold ring-1 transition",
+              urgentOnly
+                ? "bg-ondel text-white shadow-lg ring-ondel"
+                : cn(GLASS, "text-malam hover:text-ondel"),
+            )}
+          >
+            <Siren className="size-4" aria-hidden="true" /> Mendesak saja
+          </button>
+        </div>
       </div>
+
+      {/* Map layers */}
+      <div
+        className={cn(
+          GLASS,
+          "cc-layers absolute top-[88px] z-10 hidden flex-col gap-1 p-1.5 lg:flex",
+        )}
+        role="toolbar"
+        aria-label="Lapisan peta"
+        aria-orientation="vertical"
+      >
+        <LayerButton
+          label="Batas wilayah"
+          on={layers.regions}
+          onClick={() => setLayers((l) => ({ ...l, regions: !l.regions }))}
+        >
+          <Waypoints className="size-[18px]" />
+        </LayerButton>
+        <LayerButton
+          label="Titik laporan"
+          on={layers.points}
+          onClick={() => setLayers((l) => ({ ...l, points: !l.points }))}
+        >
+          <MapPin className="size-[18px]" />
+        </LayerButton>
+        <LayerButton
+          label="Tampilan 3D"
+          on={layers.tilt}
+          onClick={() => setLayers((l) => ({ ...l, tilt: !l.tilt }))}
+        >
+          <Box className="size-[18px]" />
+        </LayerButton>
+        <span className="mx-2 my-0.5 h-px bg-malam/10" />
+        <LayerButton label="Pusatkan wilayah" onClick={() => setRecenter((n) => n + 1)}>
+          <LocateFixed className="size-[18px]" />
+        </LayerButton>
+      </div>
+
+      {/* Alertness scale along the bottom of the open map */}
+      {index && (
+        <div className="cc-scale absolute z-10 hidden lg:block">
+          <div className={cn(GLASS, "mx-auto max-w-2xl px-5 py-2")}>
+            <Scale score={index.score} level={index.level} />
+          </div>
+        </div>
+      )}
 
       {/* Urgent arrival */}
       <AnimatePresence>
@@ -376,7 +535,7 @@ export function CommandCenter() {
               openReport(alert.code);
               setAlert(null);
             }}
-            className="absolute top-[140px] left-1/2 z-30 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-2xl bg-ondel p-3 pr-4 text-left text-white shadow-[0_20px_50px_-12px_rgba(214,40,57,0.7)] ring-4 ring-ondel/25 max-xl:top-[188px] max-lg:top-[280px]"
+            className="absolute top-[260px] left-1/2 z-30 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-2xl bg-ondel p-3 pr-4 text-left text-white shadow-[0_20px_50px_-12px_rgba(214,40,57,0.7)] ring-4 ring-ondel/25"
           >
             <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-white/15">
               <span className="absolute inset-0 animate-ping rounded-xl bg-white/20" />
@@ -395,49 +554,56 @@ export function CommandCenter() {
         )}
       </AnimatePresence>
 
-      {/* Left: the situation */}
+      {/* ------------------------------------------------ left column */}
       <aside
-        aria-label="Situasi"
-        className="scroll-quiet absolute top-[88px] bottom-3 left-3 z-10 hidden w-[316px] flex-col gap-3 overflow-y-auto pb-1 lg:flex max-xl:top-[136px]"
+        aria-label="Kewaspadaan"
+        className="cc-left scroll-quiet absolute top-[88px] left-3 z-10 hidden flex-col gap-3 overflow-y-auto lg:flex [&>section]:shrink-0"
       >
-        <Situation dash={dash.data} late={queue.data?.counts.late} />
-        <TrendCard dash={dash.data} />
-        <SignalsCard
-          signals={early.data?.signals}
-          onPick={(code) => {
-            setOpenCode(null);
-            filters.setRegion(code);
-          }}
-        />
+        <AlertnessPanel index={index} dash={dash.data} />
+        <RankingPanel rows={perf.data?.rows} level={perf.data?.level} onPick={pickRegion} />
+        <SignalsPanel signals={early.data?.signals} onPick={pickRegion} />
       </aside>
 
-      {/* Right: incoming reports and activity */}
+      {/* ------------------------------------------------ right column */}
       <aside
-        aria-label="Laporan masuk"
-        className="absolute top-[88px] right-3 bottom-3 z-10 hidden w-[364px] flex-col gap-3 lg:flex max-xl:top-[136px]"
+        aria-label="Sorotan"
+        className="cc-right scroll-quiet absolute top-[88px] right-3 z-10 hidden flex-col gap-3 overflow-y-auto lg:flex [&>section]:shrink-0"
       >
-        <Feed
-          items={feed.data?.items}
-          total={feed.data?.total}
-          fresh={freshCodes}
-          activeCode={openCode}
+        <SpotlightPanel
+          items={urgentWaiting.data?.items}
+          total={urgentWaiting.data?.total}
           onPick={openReport}
         />
-        <section className={cn(GLASS, "flex max-h-[34%] min-h-0 flex-col")}>
-          <PanelTitle
-            icon={Activity}
-            tone="text-[#6a35c9] bg-[#efe7ff]"
-            title="Aktivitas petugas"
-          />
-          <div className="scroll-quiet min-h-0 overflow-y-auto px-4 pt-1 pb-4">
-            {dash.data ? <ActivityList items={dash.data.activity} /> : <Lines n={3} />}
-          </div>
-        </section>
+        <TrendPanel dash={dash.data} />
+        <StatusPanel dash={dash.data} />
       </aside>
+
+      {/* ------------------------------------------------ bottom row */}
+      {bottom && (
+        <div className="cc-bottom absolute inset-x-3 bottom-3 z-10 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.15fr)] gap-3">
+          <FeedPanel
+            items={feed.data?.items}
+            total={feed.data?.total}
+            fresh={freshCodes}
+            activeCode={openCode}
+            onPick={openReport}
+          />
+          <FieldsPanel dash={dash.data} />
+          <ReviewPanel dash={dash.data} queue={queue.data?.counts} sla={rules?.sla} />
+          <Panel
+            icon={Activity}
+            title="Aktivitas petugas"
+            tone="text-[#6a35c9] bg-[#efe7ff]"
+            bodyClassName="scroll-quiet overflow-y-auto"
+          >
+            {dash.data ? <ActivityList items={dash.data.activity} /> : <Lines n={3} />}
+          </Panel>
+        </div>
+      )}
 
       {/* Narrow screens: the figures along the bottom */}
       <div className="absolute inset-x-3 bottom-3 z-10 lg:hidden">
-        <MobileStrip dash={dash.data} late={queue.data?.counts.late} />
+        <MobileStrip dash={dash.data} score={index?.score} />
       </div>
 
       <AnimatePresence>
@@ -447,7 +613,64 @@ export function CommandCenter() {
   );
 }
 
-/* ---------------------------------------------------------------- top bar */
+/* ================================================================ top bar */
+
+type TickerItem = { id: string; tone: string; text: string; onClick: () => void };
+
+function Ticker({ items }: { items: TickerItem[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (items.length < 2) return;
+    const t = setInterval(() => setI((n) => (n + 1) % items.length), 6000);
+    return () => clearInterval(t);
+  }, [items.length]);
+  const at = items.length ? i % items.length : 0;
+  const item = items[at];
+  return (
+    <div className="hidden min-w-0 flex-1 items-center gap-3 rounded-xl bg-malam/[0.03] px-3 py-2 ring-1 ring-malam/10 2xl:flex">
+      <span className="flex shrink-0 items-center gap-1.5 text-xs font-extrabold tracking-[0.16em] text-ondel">
+        <Flag className="size-3.5" aria-hidden="true" /> ISU TERKINI
+      </span>
+      <span className="h-5 w-px bg-malam/10" />
+      <div className="relative h-6 min-w-0 flex-1 overflow-hidden" aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
+          {item ? (
+            <motion.button
+              type="button"
+              key={item.id}
+              onClick={item.onClick}
+              initial={{ y: 14, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -14, opacity: 0 }}
+              transition={{ duration: 0.35 }}
+              className="absolute inset-0 flex items-center gap-2 text-left text-sm font-bold text-malam hover:text-ondel"
+            >
+              <span className={cn("size-2 shrink-0 rounded-full", item.tone)} />
+              <span className="truncate">{item.text}</span>
+            </motion.button>
+          ) : (
+            <span className="absolute inset-0 flex items-center text-sm text-tinta/70">
+              Tidak ada isu menonjol.
+            </span>
+          )}
+        </AnimatePresence>
+      </div>
+      {items.length > 1 && (
+        <span className="flex shrink-0 gap-1" aria-hidden="true">
+          {items.slice(0, 8).map((it, n) => (
+            <span
+              key={it.id}
+              className={cn(
+                "h-1.5 rounded-full transition-all",
+                n === at ? "w-5 bg-[#1d4fd7]" : "w-1.5 bg-malam/20",
+              )}
+            />
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
 
 function LiveBadge({
   offline,
@@ -493,15 +716,12 @@ function LiveBadge({
   );
 }
 
-const TIME = new Intl.DateTimeFormat("id-ID", {
+const CLOCK = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
   hour12: false,
-});
-const DAY = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
   weekday: "long",
   day: "numeric",
   month: "short",
@@ -509,12 +729,18 @@ const DAY = new Intl.DateTimeFormat("id-ID", {
 });
 
 function WibClock({ now }: { now: number }) {
+  const p = Object.fromEntries(CLOCK.formatToParts(now).map((x) => [x.type, x.value]));
   return (
-    <span className="hidden text-right leading-tight md:block">
-      <span className="block font-mono text-lg font-bold tracking-tight text-malam tabular-nums">
-        {TIME.format(now).replace(/\./g, ":")} <span className="text-xs text-tinta/70">WIB</span>
+    <span className="hidden items-center gap-3 md:flex">
+      <span className="text-right text-xs leading-tight text-tinta/70">
+        <span className="block font-semibold text-malam">{p.weekday}</span>
+        {p.day} {p.month} {p.year}
       </span>
-      <span className="block text-xs text-tinta/70">{DAY.format(now)}</span>
+      <span className="font-mono text-[1.6rem] leading-none font-bold tracking-tight text-malam tabular-nums">
+        {p.hour}:{p.minute}
+        <span className="text-base text-tinta/70">:{p.second}</span>
+        <span className="ml-1 text-xs font-extrabold tracking-wider text-[#8a5a00]">WIB</span>
+      </span>
     </span>
   );
 }
@@ -547,6 +773,38 @@ function IconToggle({
   );
 }
 
+function LayerButton({
+  label,
+  on,
+  onClick,
+  children,
+}: {
+  label: string;
+  on?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "grid size-10 place-items-center rounded-xl transition",
+        on === undefined
+          ? "text-malam hover:bg-malam/5"
+          : on
+            ? "bg-malam text-white shadow"
+            : "text-tinta/70 hover:bg-malam/5",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 function FullscreenButton() {
   const [full, setFull] = useState(false);
   useEffect(() => {
@@ -567,334 +825,526 @@ function FullscreenButton() {
   );
 }
 
-/* ---------------------------------------------------------------- panels */
-
-function PanelTitle({
-  icon: Icon,
-  tone,
-  title,
-  aside,
+function StatusPill({
+  score,
+  level,
+  scope,
 }: {
-  icon: typeof Activity;
-  tone: string;
-  title: string;
-  aside?: ReactNode;
+  score: number;
+  level: keyof typeof LEVEL_STYLE;
+  scope: string;
 }) {
+  const style = LEVEL_STYLE[level];
   return (
-    <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2.5">
-      <span className={cn("grid size-7 place-items-center rounded-lg", tone)}>
-        <Icon className="size-4" aria-hidden="true" />
+    <div
+      className={cn(GLASS, "flex items-center gap-4 rounded-full py-2 pr-2 pl-5")}
+      style={{ boxShadow: `0 0 0 2px ${style.color}66, 0 18px 50px -20px ${style.color}` }}
+    >
+      <span className="relative flex size-3">
+        <span
+          className="absolute inset-0 animate-ping rounded-full opacity-60"
+          style={{ background: style.color }}
+        />
+        <span className="relative size-3 rounded-full" style={{ background: style.color }} />
       </span>
-      <h2 className="flex-1 text-sm font-extrabold tracking-tight text-malam">{title}</h2>
-      {aside}
-    </div>
-  );
-}
-
-function Lines({ n }: { n: number }) {
-  return (
-    <div className="space-y-2.5 py-2">
-      {Array.from({ length: n }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed placeholder rows
-        <div key={i} className="skeleton h-9 w-full" />
-      ))}
-    </div>
-  );
-}
-
-/** A figure that slides in again when it changes. */
-function Figure({ value, className }: { value: number; className?: string }) {
-  return (
-    <span className={cn("relative inline-flex overflow-hidden", className)}>
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={value}
-          initial={{ y: "-60%", opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: "60%", opacity: 0 }}
-          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-          className="tabular-nums"
+      <span className="leading-tight">
+        <span className="block text-xs font-bold tracking-[0.2em] text-tinta/70 uppercase">
+          Status {scope}
+        </span>
+        <span
+          className={cn("block text-xl font-extrabold tracking-[0.12em] uppercase", style.text)}
         >
-          {nf.format(value)}
-        </motion.span>
-      </AnimatePresence>
-    </span>
+          {style.label}
+        </span>
+      </span>
+      <span className="flex items-baseline gap-1.5 rounded-full bg-malam/[0.06] px-3.5 py-1.5 ring-1 ring-malam/10">
+        <span className="text-xs font-bold tracking-[0.14em] text-tinta/70">IKW</span>
+        <span className="text-2xl font-extrabold text-malam">
+          <Figure value={score} />
+        </span>
+      </span>
+    </div>
   );
 }
+
+/* ================================================================ left */
 
 function Delta({ now, before }: { now: number; before: number | undefined }) {
   if (before === undefined) return null;
   const diff = now - before;
-  if (!diff) return <span className="text-xs font-semibold text-tinta/70">sama</span>;
+  if (!diff) return <span className="text-xs font-semibold text-tinta/70">tetap</span>;
   const Icon = diff > 0 ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className="inline-flex items-center text-xs font-bold text-tinta/70">
+    <span
+      className={cn(
+        "inline-flex items-center text-xs font-bold",
+        diff > 0 ? "text-ondel" : "text-[#1d6b4c]",
+      )}
+    >
       <Icon className="size-3.5" aria-hidden="true" />
       {nf.format(Math.abs(diff))}
     </span>
   );
 }
 
-function Situation({ dash, late }: { dash: Dashboard | undefined; late: number | undefined }) {
+function AlertnessPanel({
+  index,
+  dash,
+}: {
+  index: ReturnType<typeof alertness> | null;
+  dash: Dashboard | undefined;
+}) {
+  const [explain, setExplain] = useState(false);
   const t = dash?.totals;
   const p = dash?.previous ?? undefined;
-  const tiles = [
-    {
-      label: "Masuk",
-      icon: FileText,
-      value: t?.total,
-      before: p?.total,
-      tone: "text-[#1d4fd7] bg-[#eaf1ff]",
-    },
-    {
-      label: "Mendesak",
-      icon: Siren,
-      value: t?.urgentPending,
-      before: p?.urgentPending,
-      tone: "text-ondel bg-ondel/10",
-      alarm: !!t?.urgentPending,
-    },
-    {
-      label: "Menunggu",
-      icon: Clock,
-      value: t?.submitted,
-      before: p?.submitted,
-      tone: "text-[#8a5a00] bg-emas/20",
-    },
-    {
-      label: "Lewat tenggat",
-      icon: AlarmClock,
-      value: late,
-      tone: "text-ondel-2 bg-ondel/10",
-      alarm: !!late,
-    },
-  ];
   return (
-    <section className={GLASS}>
-      <PanelTitle icon={Radio} tone="text-[#8a5a00] bg-emas/20" title="Situasi" />
-      <div className="grid grid-cols-2 gap-2 px-3 pb-3">
-        {tiles.map((tile) => (
-          <div
-            key={tile.label}
-            className={cn(
-              "relative overflow-hidden rounded-xl bg-malam/[0.035] p-3 ring-1 ring-malam/[0.06]",
-              tile.alarm && "ring-ondel/30",
-            )}
-          >
-            {tile.alarm && (
-              <span className="absolute top-3 right-3 flex size-2">
-                <span className="absolute inset-0 animate-ping rounded-full bg-ondel opacity-70" />
-                <span className="relative size-2 rounded-full bg-ondel" />
-              </span>
-            )}
-            <span className={cn("grid size-7 place-items-center rounded-lg", tile.tone)}>
-              <tile.icon className="size-4" aria-hidden="true" />
-            </span>
-            <p className="mt-2 text-[1.7rem] leading-none font-extrabold tracking-tight text-malam">
-              {tile.value === undefined ? (
-                <span className="text-tinta/65">-</span>
-              ) : (
-                <Figure value={tile.value} />
+    <Panel
+      icon={CircleGauge}
+      title="Indeks kewaspadaan"
+      tone="text-[#1d4fd7] bg-[#eaf1ff]"
+      aside={
+        <button
+          type="button"
+          onClick={() => setExplain((e) => !e)}
+          aria-expanded={explain}
+          aria-label="Cara hitung indeks"
+          title="Cara hitung indeks"
+          className="grid size-7 place-items-center rounded-lg text-tinta/70 ring-1 ring-malam/15 hover:text-malam"
+        >
+          <Info className="size-4" aria-hidden="true" />
+        </button>
+      }
+    >
+      {!index ? (
+        <Lines n={4} />
+      ) : (
+        <>
+          <div className="relative flex flex-col items-center">
+            <Gauge score={index.score} level={index.level} />
+            <span
+              className={cn(
+                "-mt-6 rounded-lg px-4 py-1 text-sm font-extrabold tracking-[0.2em] uppercase ring-2",
+                LEVEL_STYLE[index.level].pill,
               )}
-            </p>
-            <p className="mt-1.5 flex items-center justify-between gap-1 text-xs font-semibold text-tinta/70">
-              <span className="truncate">{tile.label}</span>
-              {tile.value !== undefined && <Delta now={tile.value} before={tile.before} />}
-            </p>
+            >
+              {LEVEL_STYLE[index.level].label}
+            </span>
           </div>
-        ))}
-      </div>
-    </section>
+          <AnimatePresence initial={false}>
+            {explain && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="overflow-hidden"
+              >
+                <ul className={cn(WELL, "mt-3 space-y-1.5 p-3 text-xs")}>
+                  {ALERTNESS_PARTS.map((part) => (
+                    <li key={part.key} className="flex items-center justify-between gap-2">
+                      <span className="text-tinta/70">{part.label}</span>
+                      <span className="font-bold text-malam tabular-nums">
+                        {Math.round(index.parts[part.key])}/{part.max}
+                      </span>
+                    </li>
+                  ))}
+                  <li className="border-t border-malam/10 pt-1.5 text-tinta/70">
+                    Normal di bawah 25 · Waspada 25 · Siaga 50 · Awas 75
+                  </li>
+                </ul>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[
+              { label: "Masuk", value: t?.total, before: p?.total },
+              { label: "Mendesak", value: t?.urgentPending, before: p?.urgentPending, red: true },
+              { label: "Menunggu", value: t?.submitted, before: p?.submitted },
+            ].map((s) => (
+              <div key={s.label} className={cn(WELL, "px-3 py-2.5")}>
+                <p className="text-xs font-bold tracking-[0.1em] text-tinta/70 uppercase">
+                  {s.label}
+                </p>
+                <p
+                  className={cn(
+                    "mt-1 text-2xl leading-none font-extrabold",
+                    s.red && s.value ? "text-ondel" : "text-malam",
+                  )}
+                >
+                  {s.value === undefined ? "-" : <Figure value={s.value} />}
+                </p>
+                <div className="mt-1 h-4">
+                  {s.value !== undefined && <Delta now={s.value} before={s.before} />}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function RankingPanel({
+  rows,
+  level,
+  onPick,
+}: {
+  rows: { code: string; name: string; total: number; waiting: number }[] | undefined;
+  level: string | undefined;
+  onPick: (code: string) => void;
+}) {
+  const top = [...(rows ?? [])]
+    .filter((r) => r.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 5);
+  const max = Math.max(1, ...top.map((r) => r.total));
+  return (
+    <Panel
+      icon={Trophy}
+      title="Wilayah teratas"
+      tone="text-[#8a5a00] bg-emas/20"
+      aside={
+        level && (
+          <span className="text-xs font-bold tracking-[0.1em] text-tinta/70 uppercase">
+            {LEVEL_NAME[level] ?? level}
+          </span>
+        )
+      }
+    >
+      {!rows ? (
+        <Lines n={3} />
+      ) : !top.length ? (
+        <p className="py-3 text-center text-sm text-tinta/70">Belum ada laporan di periode ini.</p>
+      ) : (
+        <ol className="space-y-1">
+          {top.map((r, i) => (
+            <li key={r.code}>
+              <button
+                type="button"
+                onClick={() => onPick(r.code)}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-malam/[0.04]",
+                  i === 0 && "bg-emas/[0.1] ring-1 ring-emas/30",
+                )}
+              >
+                <span
+                  className={cn(
+                    "grid size-7 shrink-0 place-items-center rounded-lg text-sm font-extrabold",
+                    i === 0 ? "bg-emas text-[#0b1736]" : "bg-malam/[0.06] text-malam",
+                  )}
+                >
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-malam">
+                    {shortRegion(r.name)}
+                  </span>
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-malam/[0.06]">
+                    <motion.span
+                      className="block h-full rounded-full bg-gradient-to-r from-emas to-[#f97316]"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(r.total / max) * 100}%` }}
+                    />
+                  </span>
+                </span>
+                <span className="text-right">
+                  <span className="block text-lg leading-none font-extrabold text-[#8a5a00] tabular-nums">
+                    {nf.format(r.total)}
+                  </span>
+                  <span className="text-xs text-tinta/70">
+                    {r.waiting ? `${nf.format(r.waiting)} menunggu` : "tuntas"}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
+  );
+}
+
+function SignalsPanel({
+  signals,
+  onPick,
+}: {
+  signals: Signal[] | undefined;
+  onPick: (code: string) => void;
+}) {
+  return (
+    <Panel
+      icon={TriangleAlert}
+      title="Peringatan dini"
+      tone="text-ondel bg-ondel/10"
+      aside={
+        signals?.length ? (
+          <Chip className="bg-ondel/10 text-ondel ring-ondel/30">{signals.length} sinyal</Chip>
+        ) : (
+          <span className="text-xs font-semibold text-tinta/70">7 hari</span>
+        )
+      }
+    >
+      {!signals ? (
+        <Lines n={2} />
+      ) : !signals.length ? (
+        <div className={cn(WELL, "flex items-center gap-3 p-3")}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-kelapa/10 text-[#1d6b4c]">
+            <ShieldCheck className="size-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block text-sm font-bold text-malam">Situasi normal</span>
+            <span className="text-xs text-tinta/70">
+              Tidak ada bidang yang melonjak dalam 7 hari.
+            </span>
+          </span>
+        </div>
+      ) : (
+        <ul className="space-y-1.5">
+          {signals.slice(0, 6).map((s) => {
+            const usual = Math.max(s.weeklyAverage, 0.5);
+            return (
+              <li key={`${s.districtCode}-${s.fieldName}`}>
+                <button
+                  type="button"
+                  onClick={() => onPick(s.districtCode)}
+                  className={cn(WELL, "flex w-full items-center gap-3 p-2.5 text-left transition")}
+                >
+                  <span
+                    className="h-9 w-1 shrink-0 rounded-full"
+                    style={{ background: s.fieldColor ?? "#64748b" }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-malam">
+                      {s.fieldName}
+                    </span>
+                    <span className="block truncate text-xs text-tinta/70">
+                      {shortRegion(s.districtName)}
+                      {s.cityName ? ` · ${shortRegion(s.cityName)}` : ""}
+                    </span>
+                  </span>
+                  <Chip
+                    className={
+                      s.level === "lonjakan"
+                        ? "bg-ondel text-white ring-ondel"
+                        : "bg-emas/20 text-[#8a5a00] ring-emas/40"
+                    }
+                  >
+                    {s.weeklyAverage
+                      ? `${(s.recent / usual).toFixed(1).replace(".", ",")}×`
+                      : "baru"}
+                  </Chip>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+/* ================================================================ right */
+
+function SpotlightPanel({
+  items,
+  total,
+  onPick,
+}: {
+  items: ReportListItem[] | undefined;
+  total: number | undefined;
+  onPick: (code: string) => void;
+}) {
+  const [i, setI] = useState(0);
+  const count = items?.length ?? 0;
+  useEffect(() => {
+    if (count < 2) return;
+    const t = setInterval(() => setI((n) => (n + 1) % count), 9000);
+    return () => clearInterval(t);
+  }, [count]);
+  const at = count ? i % count : 0;
+  const r = items?.[at];
+  return (
+    <Panel
+      icon={Siren}
+      title="Sorotan mendesak"
+      tone="text-ondel bg-ondel/10"
+      aside={
+        count > 1 && (
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Sebelumnya"
+              onClick={() => setI((n) => (n - 1 + count) % count)}
+              className="grid size-7 place-items-center rounded-lg text-malam ring-1 ring-malam/15 hover:bg-malam/5"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="w-10 text-center text-xs font-bold text-tinta/70 tabular-nums">
+              {at + 1}/{count}
+            </span>
+            <button
+              type="button"
+              aria-label="Berikutnya"
+              onClick={() => setI((n) => (n + 1) % count)}
+              className="grid size-7 place-items-center rounded-lg text-malam ring-1 ring-malam/15 hover:bg-malam/5"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </span>
+        )
+      }
+    >
+      {!items ? (
+        <Lines n={2} />
+      ) : !r ? (
+        <div className={cn(WELL, "flex items-center gap-3 p-3")}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-kelapa/10 text-[#1d6b4c]">
+            <ShieldCheck className="size-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block text-sm font-bold text-malam">Tidak ada yang menunggu</span>
+            <span className="text-xs text-tinta/70">Semua laporan mendesak sudah diputuskan.</span>
+          </span>
+        </div>
+      ) : (
+        <AnimatePresence mode="wait">
+          <motion.button
+            type="button"
+            key={r.code}
+            onClick={() => onPick(r.code)}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -16 }}
+            className="block w-full text-left"
+          >
+            <span className="flex flex-wrap items-center gap-2">
+              <Chip className="bg-ondel/10 text-ondel ring-ondel/30">Mendesak</Chip>
+              <span className="inline-flex items-center gap-1 text-sm font-bold text-[#6a35c9]">
+                <MapPin className="size-3.5" aria-hidden="true" />
+                {shortRegion(r.districtName ?? r.regionName)}
+              </span>
+              <span className="ml-auto text-xs font-semibold text-tinta/70">
+                {ago(r.createdAt)}
+              </span>
+            </span>
+            <span className="mt-2 line-clamp-2 block text-lg leading-snug font-extrabold text-malam">
+              {r.title}
+            </span>
+            <span className="mt-1 line-clamp-2 block text-sm text-tinta/70">{r.excerpt}</span>
+            <span className="mt-3 block h-1 overflow-hidden rounded-full bg-malam/[0.06]">
+              <motion.span
+                className="block h-full bg-gradient-to-r from-ondel to-emas"
+                initial={{ width: "0%" }}
+                animate={{ width: "100%" }}
+                transition={{ duration: count > 1 ? 9 : 0, ease: "linear" }}
+              />
+            </span>
+          </motion.button>
+        </AnimatePresence>
+      )}
+      {total !== undefined && total > count && (
+        <p className="mt-2 text-xs text-tinta/70">
+          dan {nf.format(total - count)} lainnya menunggu
+        </p>
+      )}
+    </Panel>
   );
 }
 
 const BUCKET = { day: "per hari", week: "per minggu", month: "per bulan" } as const;
 
-function TrendCard({ dash }: { dash: Dashboard | undefined }) {
+function TrendPanel({ dash }: { dash: Dashboard | undefined }) {
   const pts = dash?.trend.points ?? [];
-  const max = Math.max(1, ...pts.map((p) => p.count));
-  const W = 280;
-  const H = 64;
-  const xy = pts.map((p, i) => [
-    pts.length > 1 ? (i / (pts.length - 1)) * W : W / 2,
-    H - (p.count / max) * (H - 6) - 2,
-  ]);
-  const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x?.toFixed(1)} ${y?.toFixed(1)}`).join("");
-  const fields = (dash?.byField ?? []).slice(0, 4);
-  const fieldMax = Math.max(1, ...fields.map((f) => f.count));
+  const idx = pts.length ? [0, Math.floor((pts.length - 1) / 2), pts.length - 1] : [];
   return (
-    <section className={GLASS}>
-      <PanelTitle
-        icon={Activity}
-        tone="text-[#1d4fd7] bg-[#eaf1ff]"
-        title="Tren laporan"
-        aside={
-          dash && (
-            <span className="text-xs font-semibold text-tinta/70">{BUCKET[dash.trend.bucket]}</span>
-          )
-        }
-      />
-      <div className="px-4 pb-4">
-        {!dash ? (
-          <Lines n={2} />
-        ) : (
-          <>
-            <svg
-              viewBox={`0 0 ${W} ${H}`}
-              className="h-16 w-full overflow-visible"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="cc-trend" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="var(--chart-ink)" stopOpacity="0.28" />
-                  <stop offset="1" stopColor="var(--chart-ink)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              {pts.length > 1 && (
-                <>
-                  <path d={`${line}L${W} ${H}L0 ${H}Z`} fill="url(#cc-trend)" />
-                  <path
-                    d={line}
-                    fill="none"
-                    stroke="var(--chart-ink)"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                  />
-                  <circle
-                    cx={xy[xy.length - 1]?.[0]}
-                    cy={xy[xy.length - 1]?.[1]}
-                    r="3.5"
-                    fill="var(--chart-ink)"
-                    stroke="var(--chart-gap)"
-                    strokeWidth="2"
-                  />
-                </>
-              )}
-            </svg>
-            <span className="sr-only">
-              Tren {pts.map((p) => `${p.start}: ${p.count}`).join(", ")}
+    <Panel
+      icon={Activity}
+      title="Tren laporan"
+      tone="text-[#1d4fd7] bg-[#eaf1ff]"
+      aside={
+        <span className="flex items-center gap-3 text-xs font-semibold text-tinta/70">
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-3 rounded bg-[var(--chart-ink)]" /> Masuk
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-3 rounded bg-emas" /> Diterima
+          </span>
+        </span>
+      }
+    >
+      {!dash ? (
+        <Lines n={2} />
+      ) : (
+        <>
+          <p className="mb-2 flex items-baseline gap-2">
+            <span className="text-3xl font-extrabold text-[#8a5a00]">
+              <Figure value={dash.totals.total} />
             </span>
-            {fields.length > 0 && (
-              <ul className="mt-3 space-y-2 border-t border-malam/[0.07] pt-3">
-                {fields.map((f) => (
-                  <li key={f.code} className="text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-semibold text-malam">{f.name}</span>
-                      <span className="font-bold text-malam tabular-nums">
-                        {nf.format(f.count)}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-malam/[0.06]">
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{ background: f.color ?? "#64748b" }}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${(f.count / fieldMax) * 100}%` }}
-                        transition={{ type: "spring", stiffness: 120, damping: 20 }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </div>
-    </section>
+            <span className="text-sm text-tinta/70">laporan · {BUCKET[dash.trend.bucket]}</span>
+          </p>
+          <TrendChart
+            points={pts}
+            labels={idx.map((n) => {
+              const p = pts[n];
+              return p ? bucketLabel(p.start, dash.trend.bucket) : "";
+            })}
+          />
+        </>
+      )}
+    </Panel>
   );
 }
 
-type Signal = {
-  districtCode: string;
-  districtName: string;
-  cityName: string | null;
-  fieldName: string;
-  fieldColor: string | null;
-  recent: number;
-  weeklyAverage: number;
-  level: "lonjakan" | "naik";
-};
-
-function SignalsCard({
-  signals,
-  onPick,
-}: {
-  signals: Signal[] | undefined;
-  onPick: (districtCode: string) => void;
-}) {
+function StatusPanel({ dash }: { dash: Dashboard | undefined }) {
+  const t = dash?.totals;
+  const parts = t
+    ? [
+        { label: "Menunggu", value: t.submitted, color: "#f5b82e" },
+        { label: "Diterima", value: t.accepted, color: "#22a06b" },
+        { label: "Ditolak", value: t.rejected, color: "#dc2626" },
+      ]
+    : [];
   return (
-    <section className={cn(GLASS, "flex min-h-[180px] flex-1 flex-col")}>
-      <PanelTitle
-        icon={TriangleAlert}
-        tone="text-ondel bg-ondel/10"
-        title="Peringatan dini"
-        aside={<span className="text-xs font-semibold text-tinta/70">7 hari</span>}
-      />
-      <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        {!signals ? (
-          <Lines n={3} />
-        ) : !signals.length ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 py-6 text-center">
-            <span className="grid size-11 place-items-center rounded-2xl bg-kelapa/10 text-[#1d6b4c]">
-              <ShieldCheck className="size-5" aria-hidden="true" />
-            </span>
-            <p className="text-sm font-bold text-malam">Situasi normal</p>
-            <p className="text-xs text-tinta/70">Tidak ada bidang yang melonjak.</p>
-          </div>
-        ) : (
-          <ul className="space-y-1.5">
-            {signals.slice(0, 8).map((s) => {
-              const usual = Math.max(s.weeklyAverage, 0.5);
+    <Panel icon={PieChart} title="Status laporan" tone="text-[#1d6b4c] bg-kelapa/12">
+      {!t ? (
+        <Lines n={2} />
+      ) : (
+        <div className="flex items-center gap-4">
+          <Donut parts={parts} total={t.total} caption="Laporan" />
+          <ul className="min-w-0 flex-1 space-y-2.5">
+            {parts.map((p) => {
+              const pct = t.total ? (p.value / t.total) * 100 : 0;
               return (
-                <li key={`${s.districtCode}-${s.fieldName}`}>
-                  <button
-                    type="button"
-                    onClick={() => onPick(s.districtCode)}
-                    className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-malam/[0.04]"
-                  >
-                    <span
-                      className="h-9 w-1 shrink-0 rounded-full"
-                      style={{ background: s.fieldColor ?? "#64748b" }}
+                <li key={p.label} className="text-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="size-2.5 rounded-sm" style={{ background: p.color }} />
+                    <span className="flex-1 font-semibold text-malam">{p.label}</span>
+                    <span className="text-tinta/70 tabular-nums">{nf.format(p.value)}</span>
+                    <span className="w-11 text-right font-extrabold text-malam tabular-nums">
+                      {pct.toFixed(0)}%
+                    </span>
+                  </div>
+                  <div className="mt-1 ml-[18px] h-1 overflow-hidden rounded-full bg-malam/[0.06]">
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: p.color }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
                     />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold text-malam">
-                        {s.fieldName}
-                      </span>
-                      <span className="block truncate text-xs text-tinta/70">
-                        {shortRegion(s.districtName)}
-                        {s.cityName ? ` · ${shortRegion(s.cityName)}` : ""}
-                      </span>
-                    </span>
-                    <span className="text-right">
-                      <span
-                        className={cn(
-                          "inline-block rounded-full px-2 py-0.5 text-xs font-bold",
-                          s.level === "lonjakan"
-                            ? "bg-ondel text-white"
-                            : "bg-emas/25 text-[#8a5a00]",
-                        )}
-                      >
-                        {s.weeklyAverage
-                          ? `${(s.recent / usual).toFixed(1).replace(".", ",")}×`
-                          : "baru"}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-tinta/70 tabular-nums">
-                        {nf.format(s.recent)} laporan
-                      </span>
-                    </span>
-                  </button>
+                  </div>
                 </li>
               );
             })}
           </ul>
-        )}
-      </div>
-    </section>
+        </div>
+      )}
+    </Panel>
   );
 }
 
-function Feed({
+/* ================================================================ bottom */
+
+function FeedPanel({
   items,
   total,
   fresh,
@@ -907,108 +1357,230 @@ function Feed({
   activeCode: string | null;
   onPick: (code: string) => void;
 }) {
-  // Re-rendered every second with the page clock, so "x menit yang lalu" stays current.
   return (
-    <section className={cn(GLASS, "flex min-h-0 flex-1 flex-col")}>
-      <PanelTitle
-        icon={Radio}
-        tone="text-[#1d4fd7] bg-[#eaf1ff]"
-        title="Laporan masuk"
-        aside={
-          total !== undefined && (
-            <span className="rounded-full bg-malam/[0.06] px-2 py-0.5 text-xs font-bold text-malam tabular-nums">
-              {nf.format(total)}
-            </span>
-          )
-        }
-      />
-      <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-        {!items ? (
-          <div className="px-2">
-            <Lines n={6} />
-          </div>
-        ) : !items.length ? (
-          <p className="px-3 py-8 text-center text-sm text-tinta/70">
-            Belum ada laporan di wilayah dan periode ini.
-          </p>
-        ) : (
-          <ul>
-            <AnimatePresence initial={false}>
-              {items.map((r) => {
-                const isNew = fresh.has(r.code);
-                return (
-                  <motion.li
-                    key={r.code}
-                    layout
-                    initial={{ opacity: 0, x: 24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ type: "spring", stiffness: 380, damping: 34 }}
+    <Panel
+      icon={Radio}
+      title="Laporan masuk"
+      tone="text-[#1d4fd7] bg-[#eaf1ff]"
+      bodyClassName="scroll-quiet overflow-y-auto px-2 pb-2"
+      aside={
+        <Link
+          href="/admin/reports"
+          className="inline-flex items-center gap-0.5 text-xs font-bold text-tinta/70 hover:text-malam"
+        >
+          {total !== undefined && `${nf.format(total)} · `}Semua
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      }
+    >
+      {!items ? (
+        <Lines n={4} className="px-2" />
+      ) : !items.length ? (
+        <p className="px-3 py-6 text-center text-sm text-tinta/70">
+          Belum ada laporan di wilayah dan periode ini.
+        </p>
+      ) : (
+        <ul>
+          <AnimatePresence initial={false}>
+            {items.map((r) => {
+              const isNew = fresh.has(r.code);
+              return (
+                <motion.li
+                  key={r.code}
+                  layout
+                  initial={{ opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onPick(r.code)}
+                    className={cn(
+                      "group relative flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-malam/[0.04]",
+                      activeCode === r.code && "bg-malam/[0.06]",
+                      isNew && "bg-emas/[0.12]",
+                    )}
                   >
-                    <button
-                      type="button"
-                      onClick={() => onPick(r.code)}
-                      className={cn(
-                        "group relative flex w-full items-start gap-3 rounded-xl p-2.5 text-left transition hover:bg-malam/[0.04]",
-                        activeCode === r.code && "bg-malam/[0.06]",
-                        isNew && "bg-emas/[0.12]",
-                      )}
-                    >
-                      {r.urgency === "high" && (
-                        <span className="absolute inset-y-2.5 left-0 w-1 rounded-full bg-ondel" />
-                      )}
-                      <CategoryIcon field={r.categoryField} color={r.categoryColor} />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
-                          {isNew && (
-                            <span className="rounded bg-emas px-1.5 text-xs leading-4 font-extrabold text-[#0b1736]">
-                              BARU
-                            </span>
-                          )}
-                          <span className="truncate text-sm font-bold text-malam group-hover:text-ondel">
-                            {r.title}
-                          </span>
-                        </span>
-                        <span className="mt-0.5 block truncate text-xs text-tinta/70">
-                          {shortRegion(r.districtName ?? r.regionName)}
-                          {r.categoryName ? ` · ${r.categoryName}` : ""}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-xs font-semibold text-tinta/70">
-                          {ago(r.createdAt)}
-                        </span>
-                        {r.urgency === "high" && (
-                          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-ondel/10 px-1.5 py-0.5 text-xs font-bold text-ondel">
-                            <Siren className="size-3" aria-hidden="true" /> Mendesak
+                    {r.urgency === "high" && (
+                      <span className="absolute inset-y-2 left-0 w-1 rounded-full bg-ondel" />
+                    )}
+                    <CategoryIcon field={r.categoryField} color={r.categoryColor} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        {isNew && (
+                          <span className="rounded bg-emas px-1.5 text-xs leading-4 font-extrabold text-[#0b1736]">
+                            BARU
                           </span>
                         )}
+                        <span className="truncate text-sm font-bold text-malam group-hover:text-ondel">
+                          {r.title}
+                        </span>
                       </span>
-                    </button>
-                  </motion.li>
-                );
-              })}
-            </AnimatePresence>
-          </ul>
-        )}
-      </div>
-      <Link
-        href="/admin/reports"
-        className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-malam ring-1 ring-malam/10 transition hover:bg-malam/[0.04]"
-      >
-        Semua laporan <ChevronRight className="size-4" aria-hidden="true" />
-      </Link>
-    </section>
+                      <span className="mt-0.5 block truncate text-xs text-tinta/70">
+                        {shortRegion(r.districtName ?? r.regionName)}
+                        {r.categoryName ? ` · ${r.categoryName}` : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right text-xs">
+                      <span className="block font-semibold text-tinta/70">{ago(r.createdAt)}</span>
+                      {r.urgency === "high" && (
+                        <span className="font-bold text-ondel">Mendesak</span>
+                      )}
+                    </span>
+                  </button>
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
+        </ul>
+      )}
+    </Panel>
   );
 }
 
-function MobileStrip({ dash, late }: { dash: Dashboard | undefined; late: number | undefined }) {
+function FieldsPanel({ dash }: { dash: Dashboard | undefined }) {
+  const fields = dash?.byField ?? [];
+  const sum = fields.reduce((n, f) => n + f.count, 0);
+  return (
+    <Panel
+      icon={Tags}
+      title="Bidang laporan"
+      tone="text-[#6a35c9] bg-[#efe7ff]"
+      bodyClassName="scroll-quiet overflow-y-auto"
+    >
+      {!dash ? (
+        <Lines n={3} />
+      ) : !fields.length ? (
+        <p className="py-6 text-center text-sm text-tinta/70">Belum ada laporan.</p>
+      ) : (
+        <ul className="space-y-3">
+          {fields.map((f) => {
+            const pct = sum ? (f.count / sum) * 100 : 0;
+            return (
+              <li key={f.code} className="flex items-center gap-3">
+                <CategoryIcon field={f.code} color={f.color} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate font-bold text-malam">{f.name}</span>
+                    <span className="font-extrabold text-malam tabular-nums">
+                      {nf.format(f.count)}{" "}
+                      <span className="text-xs font-semibold text-tinta/70">{pct.toFixed(0)}%</span>
+                    </span>
+                  </span>
+                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-malam/[0.06]">
+                    <motion.span
+                      className="block h-full rounded-full"
+                      style={{ background: f.color ?? "#64748b" }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                    />
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function ReviewPanel({
+  dash,
+  queue,
+  sla,
+}: {
+  dash: Dashboard | undefined;
+  queue: { urgent: number; normal: number; late: number } | undefined;
+  sla: { high: number; normal: number } | undefined;
+}) {
+  const t = dash?.totals;
+  const decided = t ? t.accepted + t.rejected : 0;
+  const pct = t?.total ? Math.round((decided / t.total) * 100) : 0;
+  const tiles = t
+    ? [
+        { label: "Mendesak menunggu", value: queue?.urgent ?? t.urgentPending, red: true },
+        {
+          label: "Biasa menunggu",
+          value: queue?.normal ?? Math.max(t.submitted - t.urgentPending, 0),
+        },
+        { label: "Lewat tenggat", value: queue?.late, red: true },
+      ]
+    : [];
+  return (
+    <Panel
+      icon={GaugeIcon}
+      title="Kinerja tinjau"
+      tone="text-[#1d6b4c] bg-kelapa/12"
+      aside={
+        queue && (
+          <span
+            className="text-xs font-semibold text-tinta/70"
+            title="Kotak bawah: antrean sekarang, tanpa filter periode"
+          >
+            Antrean saat ini
+          </span>
+        )
+      }
+    >
+      {!t ? (
+        <Lines n={3} />
+      ) : (
+        <div className="flex h-full flex-col gap-3">
+          <div className={cn(WELL, "p-3")}>
+            <p className="flex items-center justify-between gap-2 text-xs font-bold tracking-[0.12em] text-tinta/70 uppercase">
+              Sudah diputuskan
+              {sla && (
+                <span className="font-semibold tracking-normal normal-case">
+                  Tenggat {sla.high}/{sla.normal} jam
+                </span>
+              )}
+            </p>
+            <p className="mt-1 flex items-baseline gap-2">
+              <span className="text-4xl leading-none font-extrabold text-malam">
+                <Figure value={pct} />
+                <span className="text-xl">%</span>
+              </span>
+              <span className="text-sm text-tinta/70">
+                {nf.format(decided)} dari {nf.format(t.total)}
+              </span>
+            </p>
+            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-malam/[0.06]">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-kelapa to-emas"
+                initial={{ width: 0 }}
+                animate={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+          <div className="grid flex-1 grid-cols-3 gap-2">
+            {tiles.map((s) => (
+              <div key={s.label} className={cn(WELL, "flex flex-col justify-center px-3 py-2")}>
+                <p
+                  className={cn(
+                    "text-2xl leading-none font-extrabold tabular-nums",
+                    s.red && s.value ? "text-ondel" : "text-malam",
+                  )}
+                >
+                  {s.value === undefined ? "-" : nf.format(s.value)}
+                </p>
+                <p className="mt-1 text-xs leading-tight text-tinta/70">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function MobileStrip({ dash, score }: { dash: Dashboard | undefined; score: number | undefined }) {
   const t = dash?.totals;
   const items = [
+    { label: "IKW", value: score },
     { label: "Masuk", value: t?.total },
     { label: "Mendesak", value: t?.urgentPending, red: true },
     { label: "Menunggu", value: t?.submitted },
-    { label: "Lewat tenggat", value: late, red: true },
   ];
   return (
     <div className={cn(GLASS, "grid grid-cols-4 divide-x divide-malam/10 py-2.5")}>

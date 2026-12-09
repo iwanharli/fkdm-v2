@@ -791,16 +791,65 @@ body.app-theme {
   color: rgb(255 255 255 / 0.75);
 }
 
-/* Command center: map controls sit beside the right panel (lg) or above the figures strip. */
-.command-center :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right) {
-  bottom: 88px;
+/* Command center layout: side columns, bottom row and what sits over the open map share these
+   sizes (the page's JS map padding follows the same breakpoints). */
+.command-center {
+  --cc-left: 336px;
+  --cc-right: 380px;
+  --cc-bottom: 0px;
+  --cc-gap: 12px;
+}
+@media (min-width: 1536px) {
+  .command-center {
+    --cc-left: 368px;
+    --cc-right: 420px;
+  }
+}
+@media (min-width: 1280px) and (min-height: 860px) {
+  .command-center {
+    --cc-bottom: 240px;
+    --cc-gap: 24px;
+  }
+}
+@media (min-width: 1280px) and (min-height: 1000px) {
+  .command-center {
+    --cc-bottom: 286px;
+  }
 }
 @media (min-width: 1024px) {
+  .command-center .cc-left {
+    width: var(--cc-left);
+    bottom: calc(var(--cc-bottom) + var(--cc-gap));
+  }
+  .command-center .cc-right {
+    width: var(--cc-right);
+    bottom: calc(var(--cc-bottom) + var(--cc-gap));
+  }
+  .command-center .cc-bottom {
+    height: var(--cc-bottom);
+  }
+  .command-center .cc-center,
+  .command-center .cc-scale {
+    left: calc(var(--cc-left) + 24px);
+    right: calc(var(--cc-right) + 80px);
+  }
+  .command-center .cc-scale {
+    bottom: calc(var(--cc-bottom) + var(--cc-gap));
+  }
+  .command-center .cc-layers {
+    right: calc(var(--cc-right) + 24px);
+  }
   .command-center :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right) {
-    right: 376px;
-    bottom: 4px;
+    right: calc(var(--cc-right) + 16px);
+    bottom: calc(var(--cc-bottom) + var(--cc-gap) + 96px);
   }
   .command-center :is(.mapboxgl-ctrl-bottom-left, .maplibregl-ctrl-bottom-left) {
-    left: 332px;
+    left: calc(var(--cc-left) + 16px);
+    bottom: calc(var(--cc-bottom) + var(--cc-gap) + 96px);
+  }
+}
+@media (max-width: 1023px) {
+  .command-center :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right) {
+    bottom: 88px;
   }
 }

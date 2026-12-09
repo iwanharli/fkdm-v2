@@ -85,6 +85,21 @@ function bounds(geometry: RegionShape["geometry"]): [[number, number], [number, 
   ];
 }
 
+type Padding = { top: number; right: number; bottom: number; left: number };
+
+/** Region bounds, or Jakarta when no region is chosen, inside the open part of the map. */
+function frame(m: MapRef, fitTo: RegionShape | null, padding: Padding) {
+  const pad = { ...padding };
+  if (fitTo) m.fitBounds(bounds(fitTo.geometry), { padding: pad, duration: 900 });
+  else
+    m.flyTo({
+      center: [JAKARTA_VIEW.longitude, JAKARTA_VIEW.latitude],
+      zoom: JAKARTA_VIEW.zoom,
+      padding: pad,
+      duration: 900,
+    });
+}
+
 export default function MapCanvas({
   shapes,
   selectedCode,
@@ -94,6 +109,8 @@ export default function MapCanvas({
   padding,
   focus,
   fresh,
+  layers = { regions: true, points: true, tilt: true },
+  recenter = 0,
   onRegionClick,
   onPointClick,
 }: {
@@ -105,11 +122,15 @@ export default function MapCanvas({
   /** Region to frame; null frames all of Jakarta. */
   fitTo: RegionShape | null;
   /** Space the floating panels cover, so framing and flights centre in the open map. */
-  padding: { top: number; right: number; bottom: number; left: number };
+  padding: Padding;
   /** A point to fly to; a new `key` flies again to the same place. */
   focus: { lng: number; lat: number; key: number } | null;
   /** Reports that arrived while the page was open: their markers ripple. */
   fresh: ReadonlySet<string>;
+  /** What the map shows: region shapes, report markers, the tilted 3D view. */
+  layers?: { regions: boolean; points: boolean; tilt: boolean };
+  /** Bump to frame the current region again. */
+  recenter?: number;
   onRegionClick: (shape: RegionShape) => void;
   onPointClick: (code: string) => void;
 }) {
@@ -189,20 +210,20 @@ export default function MapCanvas({
     setView({ bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: m.getZoom() });
   }, []);
 
-  // Frame the chosen region (or Jakarta) whenever it changes.
+  // Frame the chosen region (or Jakarta) whenever it changes, or on request (recenter).
+  const fitToRef = useRef(fitTo);
+  fitToRef.current = fitTo;
   useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    const pad = { ...paddingRef.current };
-    if (fitTo) m.fitBounds(bounds(fitTo.geometry), { padding: pad, duration: 900 });
-    else
-      m.flyTo({
-        center: [JAKARTA_VIEW.longitude, JAKARTA_VIEW.latitude],
-        zoom: JAKARTA_VIEW.zoom,
-        padding: pad,
-        duration: 900,
-      });
+    if (map.current) frame(map.current, fitTo, paddingRef.current);
   }, [fitTo]);
+  useEffect(() => {
+    if (recenter && map.current) frame(map.current, fitToRef.current, paddingRef.current);
+  }, [recenter]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    map.current?.easeTo({ pitch: layers.tilt && MAPBOX_TOKEN ? 50 : 0, duration: 800 });
+  }, [layers.tilt, loaded]);
 
   useEffect(() => {
     if (!focus) return;
@@ -257,91 +278,101 @@ export default function MapCanvas({
         {/* The compass resets the tilt and turn of the 3D view. */}
         <NavigationControl position="bottom-right" showCompass={!!MAPBOX_TOKEN} visualizePitch />
         {!MAPBOX_TOKEN && <MapTheme />}
-        <Source id="regions" type="geojson" data={collection}>
-          <Layer
-            {...UNDER_3D}
-            id="regions-fill"
-            type="fill"
-            paint={{
-              "fill-color": style.color,
-              // Fades when zoomed in, so streets and 3D buildings stay clear under the tint.
-              "fill-opacity": [
-                "interpolate",
-                ["linear"],
-                ["zoom"],
-                13,
-                [
-                  "case",
-                  ["boolean", ["feature-state", "hover"], false],
-                  style.fill + 0.15,
-                  style.fill,
+        {layers.regions && (
+          <Source id="regions" type="geojson" data={collection}>
+            <Layer
+              {...UNDER_3D}
+              id="regions-fill"
+              type="fill"
+              paint={{
+                "fill-color": style.color,
+                // Fades when zoomed in, so streets and 3D buildings stay clear under the tint.
+                "fill-opacity": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  13,
+                  [
+                    "case",
+                    ["boolean", ["feature-state", "hover"], false],
+                    style.fill + 0.15,
+                    style.fill,
+                  ],
+                  15.5,
+                  ["case", ["boolean", ["feature-state", "hover"], false], 0.12, 0.04],
                 ],
-                15.5,
-                ["case", ["boolean", ["feature-state", "hover"], false], 0.12, 0.04],
-              ],
-            }}
-          />
-          <Layer
-            {...UNDER_3D}
-            id="regions-line"
-            type="line"
-            paint={{
-              "line-color": style.color,
-              "line-width": ["case", ["==", ["get", "selected"], 1], style.line + 2.5, style.line],
-            }}
-          />
-        </Source>
+              }}
+            />
+            <Layer
+              {...UNDER_3D}
+              id="regions-line"
+              type="line"
+              paint={{
+                "line-color": style.color,
+                "line-width": [
+                  "case",
+                  ["==", ["get", "selected"], 1],
+                  style.line + 2.5,
+                  style.line,
+                ],
+              }}
+            />
+          </Source>
+        )}
 
-        {clusters.map((c) => {
-          const [lng, lat] = c.geometry.coordinates as [number, number];
-          if ("cluster" in c.properties && c.properties.cluster) {
-            const props = c.properties as ClusterProperties & ClusterProps;
-            const size = props.point_count < 10 ? 38 : props.point_count < 100 ? 44 : 52;
+        {layers.points &&
+          clusters.map((c) => {
+            const [lng, lat] = c.geometry.coordinates as [number, number];
+            if ("cluster" in c.properties && c.properties.cluster) {
+              const props = c.properties as ClusterProperties & ClusterProps;
+              const size = props.point_count < 10 ? 38 : props.point_count < 100 ? 44 : 52;
+              return (
+                <Marker key={`c${c.id}`} latitude={lat} longitude={lng}>
+                  <button
+                    type="button"
+                    aria-label={`${props.point_count} laporan${props.urgent ? `, ${props.urgent} mendesak` : ""}. Perbesar`}
+                    onClick={() => {
+                      const zoom = index.getClusterExpansionZoom(Number(c.id));
+                      map.current?.easeTo({
+                        center: [lng, lat],
+                        zoom: Math.min(zoom, 18),
+                        duration: 600,
+                      });
+                    }}
+                    className={cn("map-cluster", props.urgent > 0 && "urgent")}
+                    style={{ width: size, height: size }}
+                  >
+                    {props.point_count}
+                    {props.urgent > 0 && <span className="map-cluster-warn">⚠</span>}
+                  </button>
+                </Marker>
+              );
+            }
+            const p = c.properties as PointProps;
             return (
-              <Marker key={`c${c.id}`} latitude={lat} longitude={lng}>
+              <Marker key={p.code} latitude={lat} longitude={lng}>
                 <button
                   type="button"
-                  aria-label={`${props.point_count} laporan${props.urgent ? `, ${props.urgent} mendesak` : ""}. Perbesar`}
-                  onClick={() => {
-                    const zoom = index.getClusterExpansionZoom(Number(c.id));
-                    map.current?.easeTo({
-                      center: [lng, lat],
-                      zoom: Math.min(zoom, 18),
-                      duration: 600,
-                    });
+                  aria-label={`Laporan ${p.code}${p.urgent ? ", mendesak" : ""}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPointClick(p.code);
                   }}
-                  className={cn("map-cluster", props.urgent > 0 && "urgent")}
-                  style={{ width: size, height: size }}
+                  className={cn(
+                    "map-point",
+                    p.urgent ? "urgent" : undefined,
+                    activeCode === p.code && "active",
+                    fresh.has(p.code) && "fresh",
+                  )}
+                  style={
+                    { "--marker-color": p.urgent ? "#dc2626" : p.color } as React.CSSProperties
+                  }
                 >
-                  {props.point_count}
-                  {props.urgent > 0 && <span className="map-cluster-warn">⚠</span>}
+                  {p.urgent ? "⚠" : null}
                 </button>
               </Marker>
             );
-          }
-          const p = c.properties as PointProps;
-          return (
-            <Marker key={p.code} latitude={lat} longitude={lng}>
-              <button
-                type="button"
-                aria-label={`Laporan ${p.code}${p.urgent ? ", mendesak" : ""}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPointClick(p.code);
-                }}
-                className={cn(
-                  "map-point",
-                  p.urgent ? "urgent" : undefined,
-                  activeCode === p.code && "active",
-                  fresh.has(p.code) && "fresh",
-                )}
-                style={{ "--marker-color": p.urgent ? "#dc2626" : p.color } as React.CSSProperties}
-              >
-                {p.urgent ? "⚠" : null}
-              </button>
-            </Marker>
-          );
-        })}
+          })}
       </MapView>
 
       {hover && (
