@@ -234,6 +234,7 @@ function Sidebar({
   const svgId = `sb${useId().replace(/:/g, "")}`;
   const chatUnread = useChatStatus().data?.unread ?? 0;
   const allowed = (i: NavItem) => !i.roles || i.roles.includes(user.role);
+  const hasChat = (i: NavItem) => i.tabs?.some((t) => t.href === "/admin/chat");
   // One lit entry: the longest matching path (Analisis vs. its Ringkasan Mingguan sub-page).
   const current = activeHref(
     pathname,
@@ -319,7 +320,7 @@ function Sidebar({
                           className={cn("size-5", active ? "text-emas" : "text-white/60")}
                           aria-hidden="true"
                         />
-                        {item.href === "/admin/chat" && chatUnread > 0 && (
+                        {hasChat(item) && chatUnread > 0 && (
                           <span
                             className={cn(
                               "absolute -top-1 -right-1 size-2.5 rounded-full bg-ondel opacity-0 ring-2 ring-[#0b1736] transition-opacity duration-200",
@@ -336,7 +337,7 @@ function Sidebar({
                         )}
                       >
                         <span className="flex-1">{item.label}</span>
-                        {item.href === "/admin/chat" && chatUnread > 0 && (
+                        {hasChat(item) && chatUnread > 0 && (
                           <span className="rounded-full bg-ondel px-1.5 py-0.5 text-xs leading-none font-bold text-white tabular-nums">
                             {chatUnread > 99 ? "99+" : chatUnread}
                             <span className="sr-only"> pesan belum dibaca</span>

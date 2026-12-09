@@ -13,7 +13,7 @@ export default function SettingsPage() {
   return (
     <Suspense>
       <SuperadminOnly title="Pengaturan sistem" what="Pengaturan sistem">
-        <SettingsView />
+        <SettingsView section="halaman" />
       </SuperadminOnly>
     </Suspense>
   );
