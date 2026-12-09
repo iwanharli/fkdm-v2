@@ -346,7 +346,9 @@ export const router = os.router({
     analysis: os.admin.analysis
       .use(authed)
       .use(staff)
-      .handler(({ input, context }) => getAnalysis(context.scopeCode, input)),
+      .handler(({ input, context }) =>
+        getAnalysis({ scopeCode: context.scopeCode, seesSensitive: context.seesSensitive }, input),
+      ),
     performance: os.admin.performance
       .use(authed)
       .use(staff)

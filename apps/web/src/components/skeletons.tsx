@@ -269,6 +269,18 @@ export function ReportDetailSkeleton() {
 export function AnalysisSkeleton() {
   return (
     <Loading label="analisis" className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {rows(5).map((i) => (
+          <div key={i} className={cn(card, "h-36 space-y-3 rounded-3xl p-5")}>
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="size-9 rounded-xl" />
+              <Skeleton className="h-3.5 w-24" />
+            </div>
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-3 w-32" />
+          </div>
+        ))}
+      </div>
       <div className="grid gap-6 xl:grid-cols-3">
         <div className={cn(card, "space-y-4 p-6 xl:col-span-2")}>
           <div className="flex justify-between">
@@ -287,8 +299,8 @@ export function AnalysisSkeleton() {
           ))}
         </div>
       </div>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-        {rows(4).map((i) => (
+      <div className="grid gap-6 md:grid-cols-3">
+        {rows(3).map((i) => (
           <div key={i} className={cn(card, "space-y-4 p-6")}>
             <Skeleton className="h-4 w-32" />
             <Skeleton className="h-10 rounded-lg" />

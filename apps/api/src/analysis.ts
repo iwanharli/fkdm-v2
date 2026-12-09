@@ -3,36 +3,118 @@ import { schema } from "@fkdm/db";
 import {
   type Analysis,
   type analysisInput,
+  regionWithin,
   topPhrases,
   type WeeklySummary,
   weeklySummary,
   type z,
 } from "@fkdm/shared";
-import { sql } from "drizzle-orm";
-import { reportFilters } from "./reports.ts";
-import { rows, scopeLabel, trendPoints } from "./sql.ts";
+import { type SQL, sql } from "drizzle-orm";
+import { reporterVisible, reportFilters } from "./reports.ts";
+import { periodDays, rows, scopeLabel, TZ, trendPoints } from "./sql.ts";
+
+// Region codes by depth: 31 (province) > 31.71 (city) > 31.71.01 (district) > 31.71.01.1001.
+const LEVELS = [
+  { length: 5, level: "kota" },
+  { length: 8, level: "kecamatan" },
+  { length: 13, level: "kelurahan" },
+] as const;
+
+/**
+ * CTEs after `base`: `b` = the base reports with their field (bidang), the child of the IA/LK
+ * root for the current taxonomy, or the root itself for retired v1 categories.
+ */
+const withFields = (base: SQL) => sql`
+  with recursive base as (${base}),
+  tree as (
+    select id, id as root_id, null::uuid as field_id, 1 as depth from ${schema.categories} where parent_id is null
+    union all
+    select c.id, t.root_id, case when t.depth = 1 then c.id else t.field_id end, t.depth + 1
+    from ${schema.categories} c join tree t on c.parent_id = t.id
+  ),
+  field_of as (
+    select t.id as category_id,
+      case when root.code in ('IA', 'LK') then coalesce(t.field_id, t.id) else t.root_id end as field_id
+    from tree t join ${schema.categories} root on root.id = t.root_id
+  ),
+  b as (
+    select base.*, coalesce(f.code, '-') as field_code, coalesce(f.name, 'Tanpa kategori') as field_name,
+      f.color as field_color
+    from base
+    left join field_of fo on fo.category_id = base.category_id
+    left join ${schema.categories} f on f.id = fo.field_id
+  )`;
+
+/** Median hours from report to decision, over the decided reports of `b`. */
+const MEDIAN_HOURS = sql`percentile_cont(0.5) within group (order by extract(epoch from reviewed_at - created_at) / 3600)
+  filter (where reviewed_at is not null)`;
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 export async function getAnalysis(
-  scopeCode: string | null,
+  access: { scopeCode: string | null; seesSensitive: boolean },
   input: z.output<typeof analysisInput>,
 ): Promise<Analysis> {
-  const where = reportFilters(
+  const { scopeCode } = access;
+  const region = regionWithin(input.regionCode, scopeCode);
+  const issue = {
+    regionCode: input.regionCode,
+    categoryId: input.categoryId,
+    urgency: input.urgency,
+  };
+  const status = input.status ? sql` and r.status = ${input.status}` : sql``;
+  const where = sql`${reportFilters(
     { scopeCode },
-    { days: input.days, from: input.from, to: input.to, regionCode: input.regionCode },
-  );
-  const base = sql`select r.* from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code where ${where}`;
+    { days: input.days, from: input.from, to: input.to, ...issue },
+  )}${status}`;
+  const from = sql`from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code`;
+  const base = sql`select r.* ${from} where ${where}`;
 
-  const [points, [summary], reportType, [gender], subCategories, districts, [ai], scope, texts] =
-    await Promise.all([
-      trendPoints(base, input.granularity, input),
-      rows<{
-        total: number;
-        submitted: number;
-        accepted: number;
-        rejected: number;
-        normal: number;
-        high: number;
-      }>(sql`
+  // The equally long period just before (as on the dashboard), with the same issue filters.
+  const days = periodDays(input);
+  const window = input.from
+    ? sql`r.created_at >= (${input.from}::date - ${days ?? 0}::int)::timestamp at time zone ${TZ}
+        and r.created_at < (${input.from}::date)::timestamp at time zone ${TZ}`
+    : sql`r.created_at >= now() - make_interval(days => ${(days ?? 0) * 2})
+        and r.created_at < now() - make_interval(days => ${days ?? 0})`;
+  const before = sql`select r.* ${from}
+    where ${reportFilters({ scopeCode }, { days: null, ...issue })}${status} and ${window}`;
+
+  const next = LEVELS.find((l) => l.length > (region?.length ?? 2)) ?? LEVELS[2];
+  const len = sql`${next.length}::int`;
+  const unit = sql.raw(`'${input.granularity}'`);
+  // Older reports may only be placed at a higher level; they count as "-" (no detail).
+  const regionOf = (col: SQL) =>
+    sql`case when length(${col}) >= ${len} then left(${col}, ${len}) else '-' end`;
+
+  const [
+    points,
+    [summary],
+    reportType,
+    [gender],
+    subCategories,
+    [ai],
+    scope,
+    texts,
+    [kpis],
+    previousRows,
+    rhythm,
+    fields,
+    previousFields,
+    fieldTrend,
+    regions,
+    previousRegions,
+    matrix,
+    topReporters,
+  ] = await Promise.all([
+    trendPoints(base, input.granularity, input),
+    rows<{
+      total: number;
+      submitted: number;
+      accepted: number;
+      rejected: number;
+      normal: number;
+      high: number;
+    }>(sql`
       with base as (${base})
       select count(*)::int as total,
         count(*) filter (where status = 'submitted')::int as submitted,
@@ -42,7 +124,7 @@ export async function getAnalysis(
         count(*) filter (where urgency = 'high')::int as high
       from base
     `),
-      rows<{ code: string; name: string; count: number }>(sql`
+    rows<{ code: string; name: string; count: number }>(sql`
       with recursive base as (${base}),
       tree as (
         select id, id as root_id from ${schema.categories} where parent_id is null
@@ -52,41 +134,128 @@ export async function getAnalysis(
       from base b left join tree t on t.id = b.category_id left join ${schema.categories} root on root.id = t.root_id
       group by root.code, root.name order by count desc
     `),
-      rows<{ male: number; female: number; unknown: number }>(sql`
+    rows<{ male: number; female: number; unknown: number }>(sql`
       with base as (${base})
       select count(*) filter (where p.gender = 'male')::int as male,
         count(*) filter (where p.gender = 'female')::int as female,
         count(*) filter (where p.gender is null)::int as unknown
       from base b left join ${schema.memberProfiles} p on p.user_id = b.reporter_id
     `),
-      rows<{ code: string; name: string; color: string | null; count: number }>(sql`
+    rows<{ code: string; name: string; color: string | null; count: number }>(sql`
       with base as (${base})
       select coalesce(c.code, '-') as code, coalesce(c.name, 'Tanpa kategori') as name, c.color, count(*)::int as count
       from base b left join ${schema.categories} c on c.id = b.category_id
       group by c.code, c.name, c.color order by count desc, name limit 10
     `),
-      rows<{ code: string; name: string; count: number }>(sql`
-      with base as (${base})
-      select d.code, d.name, count(*)::int as count
-      from base b join ${schema.regions} d on d.code = left(b.region_code, 8) and d.level = 3
-      group by d.code, d.name order by count desc, d.name limit 10
-    `),
-      rows<SummaryRow>(sql`
+    rows<SummaryRow>(sql`
       ${summarySelect} where status = 'ready' and summary is not null and region_code is not distinct from ${scopeCode}
       order by week_start desc limit 1
     `),
-      scopeLabel(input.regionCode ?? scopeCode),
-      // Newest 500 reports are plenty for the phrase cloud (v1 used the same sample).
-      rows<{ text: string; color: string | null }>(sql`
+    scopeLabel(region ?? scopeCode),
+    // Newest 500 reports are plenty for the phrase cloud (v1 used the same sample).
+    rows<{ text: string; color: string | null }>(sql`
       with base as (${base})
       select b.title || ' ' || b.description as text, coalesce(c.color, p.color) as color
       from base b left join ${schema.categories} c on c.id = b.category_id
       left join ${schema.categories} p on p.id = c.parent_id
       order by b.created_at desc limit 500
     `),
-    ]);
+    rows<{ reporters: number; newReporters: number; medianHours: unknown }>(sql`
+      with base as (${base})
+      select count(distinct b.reporter_id)::int as reporters,
+        -- A reporter is new when one of these reports is their first report ever.
+        count(distinct b.reporter_id) filter (where not exists (
+          select 1 from ${schema.reports} e
+          where e.reporter_id = b.reporter_id and e.deleted_at is null and e.created_at < b.created_at
+        ))::int as "newReporters",
+        ${MEDIAN_HOURS} as "medianHours"
+      from base b
+    `),
+    days
+      ? rows<{
+          total: number;
+          accepted: number;
+          rejected: number;
+          high: number;
+          reporters: number;
+          medianHours: unknown;
+        }>(sql`
+          with base as (${before})
+          select count(*)::int as total,
+            count(*) filter (where status = 'accepted')::int as accepted,
+            count(*) filter (where status = 'rejected')::int as rejected,
+            count(*) filter (where urgency = 'high')::int as high,
+            count(distinct reporter_id)::int as reporters,
+            ${MEDIAN_HOURS} as "medianHours"
+          from base`)
+      : Promise.resolve([]),
+    rows<{ dow: number; hour: number; count: number }>(sql`
+      with base as (${base})
+      select extract(isodow from occurred_at at time zone ${TZ})::int as dow,
+        extract(hour from occurred_at at time zone ${TZ})::int as hour, count(*)::int as count
+      from base group by 1, 2
+    `),
+    rows<{
+      code: string;
+      name: string;
+      color: string | null;
+      count: number;
+      accepted: number;
+      rejected: number;
+      high: number;
+      medianHours: unknown;
+    }>(sql`
+      ${withFields(base)}
+      select field_code as code, field_name as name, field_color as color, count(*)::int as count,
+        count(*) filter (where status = 'accepted')::int as accepted,
+        count(*) filter (where status = 'rejected')::int as rejected,
+        count(*) filter (where urgency = 'high')::int as high,
+        ${MEDIAN_HOURS} as "medianHours"
+      from b group by 1, 2, 3 order by count desc, name
+    `),
+    days
+      ? rows<{ code: string; count: number }>(sql`
+          ${withFields(before)}
+          select field_code as code, count(*)::int as count from b group by 1`)
+      : Promise.resolve([]),
+    rows<{ start: string; code: string; count: number }>(sql`
+      ${withFields(base)}
+      select to_char(date_trunc(${unit}, created_at at time zone ${TZ}), 'YYYY-MM-DD') as start,
+        field_code as code, count(*)::int as count
+      from b group by 1, 2
+    `),
+    rows<{ code: string; name: string; count: number; high: number }>(sql`
+      with base as (${base})
+      select ${regionOf(sql`b.region_code`)} as code, coalesce(c.name, ${`Tanpa rincian ${next.level}`}) as name,
+        count(*)::int as count, count(*) filter (where b.urgency = 'high')::int as high
+      from base b left join ${schema.regions} c
+        on c.code = left(b.region_code, ${len}) and length(b.region_code) >= ${len}
+      group by 1, 2
+    `),
+    days
+      ? rows<{ code: string; count: number }>(sql`
+          with base as (${before})
+          select ${regionOf(sql`region_code`)} as code, count(*)::int as count from base group by 1`)
+      : Promise.resolve([]),
+    rows<{ region: string; field: string; count: number }>(sql`
+      ${withFields(base)}
+      select ${regionOf(sql`region_code`)} as region, field_code as field, count(*)::int as count
+      from b group by 1, 2
+    `),
+    // Who sent a sensitive report stays hidden from staff who may not see it.
+    rows<{ code: string; name: string; count: number; accepted: number }>(sql`
+      select u.code, u.name, count(*)::int as count,
+        count(*) filter (where r.status = 'accepted')::int as accepted
+      ${from} join ${schema.users} u on u.id = r.reporter_id
+      where ${where} and ${reporterVisible(access)}
+      group by u.id, u.code, u.name order by count desc, u.name limit 5
+    `),
+  ]);
 
   const s = summary ?? { total: 0, submitted: 0, accepted: 0, rejected: 0, normal: 0, high: 0 };
+  const prev = previousRows[0];
+  const prevField = new Map(previousFields.map((f) => [f.code, f.count]));
+  const prevRegion = new Map(previousRegions.map((r) => [r.code, r.count]));
   return {
     scope,
     total: s.total,
@@ -96,7 +265,37 @@ export async function getAnalysis(
     reportType,
     gender: gender ?? { male: 0, female: 0, unknown: 0 },
     subCategories,
-    districts,
+    kpis: {
+      reporters: kpis?.reporters ?? 0,
+      newReporters: kpis?.newReporters ?? 0,
+      medianHours: num(kpis?.medianHours),
+    },
+    previous: days
+      ? {
+          total: prev?.total ?? 0,
+          accepted: prev?.accepted ?? 0,
+          rejected: prev?.rejected ?? 0,
+          high: prev?.high ?? 0,
+          reporters: prev?.reporters ?? 0,
+          medianHours: num(prev?.medianHours),
+        }
+      : null,
+    rhythm,
+    fields: fields.map((f) => ({
+      ...f,
+      medianHours: num(f.medianHours),
+      previous: days ? (prevField.get(f.code) ?? 0) : null,
+    })),
+    fieldTrend,
+    regions: {
+      level: next.level,
+      // Most reports first; the "no detail" row last.
+      rows: regions
+        .sort((x, y) => Number(x.code === "-") - Number(y.code === "-") || y.count - x.count)
+        .map((r) => ({ ...r, previous: days ? (prevRegion.get(r.code) ?? 0) : null })),
+    },
+    matrix,
+    topReporters,
     keywords: topPhrases(
       texts.map((t) => ({ text: t.text, tag: t.color })),
       40,

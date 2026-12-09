@@ -534,6 +534,10 @@ export const analysisInput = z.object({
   to: isoDate.optional(),
   regionCode: regionCode.optional(),
   granularity: z.enum(["day", "week", "month", "year"]).default("day"),
+  /** Narrow the whole analysis to one issue: a category (or field) and everything under it. */
+  categoryId: z.uuid().optional(),
+  status: z.enum(reportStatuses).optional(),
+  urgency: z.enum(reportUrgencies).optional(),
 });
 
 const named = z.object({ code: z.string(), name: z.string(), count: z.number() });
@@ -577,7 +581,52 @@ export const analysis = z.object({
   /** Reporter gender from member profiles; unknown when not filled in. */
   gender: z.object({ male: z.number(), female: z.number(), unknown: z.number() }),
   subCategories: z.array(named.extend({ color: z.string().nullable() })),
-  districts: z.array(named),
+  /** Headline numbers beyond the status split. */
+  kpis: z.object({
+    /** Distinct pelapor with a report in the period. */
+    reporters: z.number(),
+    /** Of them, those whose first report ever falls in the period. */
+    newReporters: z.number(),
+    /** Median hours from report to decision, for decided reports. */
+    medianHours: z.number().nullable(),
+  }),
+  /** The same numbers for the equally long period just before; null for "all time". */
+  previous: z
+    .object({
+      total: z.number(),
+      accepted: z.number(),
+      rejected: z.number(),
+      high: z.number(),
+      reporters: z.number(),
+      medianHours: z.number().nullable(),
+    })
+    .nullable(),
+  /** Incidents by weekday (1 = Monday) and hour (0-23) of when they happened, WIB. */
+  rhythm: z.array(z.object({ dow: z.number(), hour: z.number(), count: z.number() })),
+  /** Per field (bidang): volume, change, outcome and review speed. */
+  fields: z.array(
+    named.extend({
+      color: z.string().nullable(),
+      previous: z.number().nullable(),
+      accepted: z.number(),
+      rejected: z.number(),
+      high: z.number(),
+      medianHours: z.number().nullable(),
+    }),
+  ),
+  /** Reports per trend bucket and field, for the per-field trend (missing = 0). */
+  fieldTrend: z.array(z.object({ start: z.string(), code: z.string(), count: z.number() })),
+  /** Every region one level below the analysed one, with its change. */
+  regions: z.object({
+    level: z.enum(["kota", "kecamatan", "kelurahan"]),
+    rows: z.array(named.extend({ previous: z.number().nullable(), high: z.number() })),
+  }),
+  /** Reports per region (as in `regions`) and field. */
+  matrix: z.array(z.object({ region: z.string(), field: z.string(), count: z.number() })),
+  /** Most active pelapor (sensitive reports only counted where the viewer may see who sent them). */
+  topReporters: z.array(
+    z.object({ code: z.string(), name: z.string(), count: z.number(), accepted: z.number() }),
+  ),
   /** Frequent two-word phrases in the reports' text, coloured by their usual category. */
   keywords: z.array(
     z.object({ phrase: z.string(), count: z.number(), color: z.string().nullable() }),
