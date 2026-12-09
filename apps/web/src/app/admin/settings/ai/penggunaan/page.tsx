@@ -6,7 +6,7 @@ import { ListSkeleton } from "@/components/skeletons";
 import { SettingsView } from "../../settings-view";
 
 export const metadata: Metadata = {
-  title: "Penggunaan AI | Pengaturan Sistem | Panel Petugas FKDM",
+  title: "Biaya AI | Pengaturan Sistem | Panel Petugas FKDM",
 };
 
 // The page renders only after AdminShell has loaded the signed-in account, so Next.js cannot

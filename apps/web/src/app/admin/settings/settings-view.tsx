@@ -12,30 +12,48 @@ import { PagesTab } from "./pages-tab";
 import { RulesTab } from "./rules-tab";
 
 const SECTIONS = {
-  halaman: { subtitle: "Halaman publik seperti Tentang dan Kebijakan Privasi", view: PagesTab },
-  bantuan: { subtitle: "Pertanyaan yang sering diajukan di halaman Bantuan", view: FaqTab },
+  halaman: {
+    title: "Halaman Publik",
+    subtitle: "Halaman publik seperti Tentang dan Kebijakan Privasi",
+    view: PagesTab,
+  },
+  bantuan: {
+    title: "Tanya Jawab",
+    subtitle: "Pertanyaan yang sering diajukan di halaman Bantuan",
+    view: FaqTab,
+  },
   notifikasi: {
+    title: "Penerima Laporan Mendesak",
     subtitle: "Siapa saja yang menerima email laporan mendesak",
     view: NotificationsTab,
   },
-  aturan: { subtitle: "Tenggat tinjau dan ambang peringatan dini", view: RulesTab },
+  aturan: {
+    title: "Tenggat & Peringatan Dini",
+    subtitle: "Tenggat tinjau dan ambang peringatan dini",
+    view: RulesTab,
+  },
   email: {
+    title: "Server Email",
     subtitle: "Server SMTP dan alamat pengirim untuk semua email aplikasi",
     view: MailTab,
   },
   chat: {
+    title: "Chat Matrix",
     subtitle: "Chat wilayah Matrix: homeserver, token admin, klien chat, dan ruang wilayah",
     view: ChatTab,
   },
   lokasi: {
+    title: "Nama Jalan Otomatis",
     subtitle: "Nama jalan otomatis di form laporan: kunci LocationIQ dan pemakaiannya",
     view: GeocodeTab,
   },
   "ai-penggunaan": {
+    title: "Biaya AI",
     subtitle: "Saldo DeepSeek, biaya, token, dan riwayat setiap panggilan AI",
     view: AiUsageTab,
   },
   ai: {
+    title: "Analisis AI",
     subtitle: "Analisis mingguan dengan AI: kunci API, model, dan data yang dikirim",
     view: AiTab,
   },
@@ -43,10 +61,10 @@ const SECTIONS = {
 
 /** Superadmin settings, one section per route; the menu shows them as tabs. */
 export function SettingsView({ section }: { section: keyof typeof SECTIONS }) {
-  const { subtitle, view: View } = SECTIONS[section];
+  const { title, subtitle, view: View } = SECTIONS[section];
   return (
     <>
-      <PageHeader title="Pengaturan sistem" subtitle={subtitle} />
+      <PageHeader title={title} subtitle={subtitle} />
       <View />
     </>
   );

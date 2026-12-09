@@ -760,7 +760,8 @@ export function PrefsForm({ userRole: role, part }: { userRole: string; part: "e
             )}
             {staff && role === "superadmin" && (
               <p className="rounded-xl bg-[#eaf1ff] px-4 py-3 text-xs text-malam/75">
-                Alamat email jaga untuk laporan mendesak diatur di Pengaturan › Notifikasi.
+                Alamat email jaga untuk laporan mendesak diatur di Pengaturan sistem › Penerima
+                Laporan Mendesak.
               </p>
             )}
           </div>

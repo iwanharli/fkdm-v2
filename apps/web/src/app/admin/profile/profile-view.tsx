@@ -21,7 +21,7 @@ const BASE = "/admin/profile";
 const TABS = [
   { href: BASE, label: "Profil" },
   { href: `${BASE}/aktivitas`, label: "Aktivitas" },
-  { href: `${BASE}/pengaturan`, label: "Pengaturan" },
+  { href: `${BASE}/pengaturan`, label: "Pengaturan Akun" },
 ];
 
 const subtitleFor = (pathname: string) =>

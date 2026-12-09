@@ -81,7 +81,7 @@ export async function testMail(input: z.output<typeof mailTestInput>, actor: Act
       from: t.from,
       to: input.to,
       subject: "Email uji FKDM Jakarta",
-      text: "Email ini dikirim dari Pengaturan › Email untuk memastikan server SMTP bekerja. Tidak perlu dibalas.",
+      text: "Email ini dikirim dari Pengaturan sistem › Server Email untuk memastikan server SMTP bekerja. Tidak perlu dibalas.",
     });
     await audit(actor, "settings.mail_test", "setting", MAIL_SETTING, { to: input.to, ok: true });
     const via = t.source === "settings" ? "pengaturan ini" : "SMTP_URL di server";

@@ -323,7 +323,7 @@ export function AiTab() {
                   className={cn(inputClass, "w-28 py-2.5 text-sm")}
                 />
                 <span className="text-sm text-tinta/70">
-                  Halaman Penggunaan AI memberi peringatan di bawah saldo ini.
+                  Halaman Biaya AI memberi peringatan di bawah saldo ini.
                 </span>
               </div>
             </div>
