@@ -2,18 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { BiodataForm } from "@/components/account/biodata-form";
 import { ChangePasswordCard } from "@/components/account/change-password";
 import { EmailChangeCard } from "@/components/account/email-change";
 import { IdentityCard } from "@/components/account/identity-card";
-import {
-  ActivityTimeline,
-  MyReportsStats,
-  PrefsForm,
-  SecurityOverview,
-} from "@/components/account/profile-sections";
+import { MyReportsStats, PrefsForm } from "@/components/account/profile-sections";
 import { SessionsCard } from "@/components/account/sessions";
-import { SettingsLayout, type SettingsSlug } from "@/components/account/settings-menu";
 import { TwoFactorCard } from "@/components/account/two-factor";
 import { GOOGLE_ENABLED } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -25,13 +20,13 @@ const TABS = [
   { href: `${BASE}/pengaturan`, label: "Pengaturan" },
 ];
 
-export type ProfileTab = "profil" | "aktivitas" | "pengaturan" | SettingsSlug;
-
-/** The pelapor's own account: identity and report numbers, then one tab per route. */
-export function ProfileView({ tab = "profil" }: { tab?: ProfileTab }) {
+/**
+ * The pelapor's own account: identity, report numbers and the tabs. Rendered by the
+ * `(frame)/layout.tsx`, so it stays mounted while the tabs and settings sections (child routes)
+ * change; only the part below the tabs is swapped.
+ */
+export function ProfileFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const section: SettingsSlug | null =
-    tab === "pengaturan" ? "data-diri" : tab === "profil" || tab === "aktivitas" ? null : tab;
   return (
     <>
       <h1 className="mb-5 text-2xl font-extrabold tracking-tight text-malam sm:text-3xl">Profil</h1>
@@ -49,6 +44,7 @@ export function ProfileView({ tab = "profil" }: { tab?: ProfileTab }) {
             <Link
               key={t.href}
               href={t.href}
+              scroll={false}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative shrink-0 rounded-xl px-4 py-2 text-sm font-bold whitespace-nowrap transition",
@@ -68,30 +64,31 @@ export function ProfileView({ tab = "profil" }: { tab?: ProfileTab }) {
           );
         })}
       </nav>
-
-      {tab === "profil" && <SecurityOverview />}
-      {tab === "aktivitas" && <ActivityTimeline />}
-      {section && (
-        <SettingsLayout base={BASE} userRole="member" slug={section}>
-          {section === "data-diri" && (
-            <div className="space-y-6">
-              <BiodataForm />
-              {!GOOGLE_ENABLED && <EmailChangeCard hideWhenUnset />}
-            </div>
-          )}
-          {section === "keamanan" && (
-            <div className="space-y-6">
-              <div className="grid items-start gap-6 lg:grid-cols-2">
-                <ChangePasswordCard />
-                <TwoFactorCard />
-              </div>
-              <SessionsCard />
-            </div>
-          )}
-          {section === "email" && <PrefsForm userRole="member" part="email" />}
-          {section === "jam-tenang" && <PrefsForm userRole="member" part="quiet" />}
-        </SettingsLayout>
-      )}
+      {children}
     </>
   );
 }
+
+export function DataDiriSection() {
+  return (
+    <div className="space-y-6">
+      <BiodataForm />
+      {!GOOGLE_ENABLED && <EmailChangeCard hideWhenUnset />}
+    </div>
+  );
+}
+
+export function SecuritySection() {
+  return (
+    <div className="space-y-6">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <ChangePasswordCard />
+        <TwoFactorCard />
+      </div>
+      <SessionsCard />
+    </div>
+  );
+}
+
+export const EmailPrefsSection = () => <PrefsForm userRole="member" part="email" />;
+export const QuietPrefsSection = () => <PrefsForm userRole="member" part="quiet" />;

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, KeyRound, Mail, Moon, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
 import { orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -100,12 +101,16 @@ export function SettingsLayout({
   const nav = useRef<HTMLElement>(null);
   // On phones the menu is a scrolling row: bring the current section into view (each section is
   // its own route, so this runs once per section).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-centre when the section changes
   useEffect(() => {
     const el = nav.current;
     const active = el?.querySelector<HTMLElement>("[aria-current=page]");
     if (el && active && el.scrollWidth > el.clientWidth)
-      el.scrollLeft = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
-  }, []);
+      el.scrollTo({
+        left: active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2,
+        behavior: "smooth",
+      });
+  }, [slug]);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[18.5rem_minmax(0,1fr)]">
       <nav
@@ -120,6 +125,8 @@ export function SettingsLayout({
             <Link
               key={s.slug}
               href={`${base}/pengaturan/${s.slug}`}
+              // Stay where the menu is; only the section on the right changes.
+              scroll={false}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "group relative flex shrink-0 items-center gap-3 rounded-2xl px-3 py-2.5 transition",
@@ -168,13 +175,40 @@ export function SettingsLayout({
       </nav>
       <motion.div
         key={slug}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
         className="min-w-0"
       >
         {children}
       </motion.div>
     </div>
+  );
+}
+
+/** The section from the address: `<base>/pengaturan` itself shows "Data diri". */
+function slugFrom(pathname: string): SettingsSlug {
+  const last = pathname.split("/").pop();
+  return SETTINGS.find((s) => s.slug === last)?.slug ?? "data-diri";
+}
+
+/**
+ * Settings frame for a `pengaturan/layout.tsx`: it stays mounted while the sections (child
+ * routes) change, so the menu does not flash or jump on every click.
+ */
+export function SettingsFrame({
+  base,
+  userRole,
+  children,
+}: {
+  base: string;
+  userRole: string;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  return (
+    <SettingsLayout base={base} userRole={userRole} slug={slugFrom(pathname)}>
+      {children}
+    </SettingsLayout>
   );
 }

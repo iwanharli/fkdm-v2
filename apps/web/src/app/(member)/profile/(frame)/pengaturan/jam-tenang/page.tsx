@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../../profile-view";
+import { QuietPrefsSection } from "../../../profile-view";
 
 export const metadata: Metadata = { title: "Jam tenang | Pengaturan | Profil | FKDM Jakarta" };
 
@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Jam tenang | Pengaturan | Profil | F
 export const instant = false;
 
 export default function ProfilePengaturanJamTenangPage() {
-  return <ProfileView tab="jam-tenang" />;
+  return <QuietPrefsSection />;
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "./profile-view";
+import { ProfileOverview } from "./profile-view";
 
 export const metadata: Metadata = { title: "Profil | Panel Petugas FKDM" };
 
@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Profil | Panel Petugas FKDM" };
 export const instant = false;
 
 export default function AdminProfilePage() {
-  return <ProfileView />;
+  return <ProfileOverview />;
 }

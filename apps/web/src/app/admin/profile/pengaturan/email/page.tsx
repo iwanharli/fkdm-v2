@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../../profile-view";
+import { EmailPrefsSection } from "../../profile-view";
 
 export const metadata: Metadata = {
   title: "Notifikasi email | Pengaturan | Profil | Panel Petugas FKDM",
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default function AdminProfilePengaturanEmailPage() {
-  return <ProfileView tab="email" />;
+  return <EmailPrefsSection />;
 }

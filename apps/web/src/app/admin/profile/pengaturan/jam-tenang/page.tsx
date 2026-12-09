@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../../profile-view";
+import { QuietPrefsSection } from "../../profile-view";
 
 export const metadata: Metadata = {
   title: "Jam tenang | Pengaturan | Profil | Panel Petugas FKDM",
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default function AdminProfilePengaturanJamTenangPage() {
-  return <ProfileView tab="jam-tenang" />;
+  return <QuietPrefsSection />;
 }

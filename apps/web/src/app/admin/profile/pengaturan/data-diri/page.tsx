@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../../profile-view";
+import { DataDiriSection } from "../../profile-view";
 
 export const metadata: Metadata = { title: "Data diri | Pengaturan | Profil | Panel Petugas FKDM" };
 
@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Data diri | Pengaturan | Profil | Pa
 export const instant = false;
 
 export default function AdminProfilePengaturanDataDiriPage() {
-  return <ProfileView tab="data-diri" />;
+  return <DataDiriSection />;
 }

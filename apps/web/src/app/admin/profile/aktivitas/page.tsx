@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../profile-view";
+import { ActivityTimeline } from "@/components/account/profile-sections";
 
 export const metadata: Metadata = { title: "Aktivitas | Profil | Panel Petugas FKDM" };
 
@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Aktivitas | Profil | Panel Petugas F
 export const instant = false;
 
 export default function AdminProfileAktivitasPage() {
-  return <ProfileView tab="aktivitas" />;
+  return <ActivityTimeline />;
 }

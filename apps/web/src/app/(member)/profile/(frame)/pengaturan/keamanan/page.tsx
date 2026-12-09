@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../../profile-view";
+import { SecuritySection } from "../../../profile-view";
 
 export const metadata: Metadata = {
   title: "Login dan keamanan | Pengaturan | Profil | FKDM Jakarta",
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default function ProfilePengaturanKeamananPage() {
-  return <ProfileView tab="keamanan" />;
+  return <SecuritySection />;
 }
