@@ -9,9 +9,12 @@ import { IncidentPin, MAP_STYLE, MapTheme, PersonDot, RadiusCircle } from "./bas
 export default function ReportMap({
   incident,
   reporter,
+  overlay = false,
 }: {
   incident: LatLng;
   reporter: LatLng | null;
+  /** A panel floats over the top: center the pin below it and keep the credits small. */
+  overlay?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapRef>(null);
@@ -27,7 +30,13 @@ export default function ReportMap({
     <div ref={box} className="size-full">
       <MapView
         ref={map}
-        initialViewState={{ latitude: incident.lat, longitude: incident.lng, zoom: 17.5 }}
+        initialViewState={{
+          latitude: incident.lat,
+          longitude: incident.lng,
+          zoom: 17.5,
+          ...(overlay && { padding: { top: 140, bottom: 40, left: 0, right: 0 } }),
+        }}
+        attributionControl={overlay ? { compact: true } : undefined}
         mapStyle={MAP_STYLE}
         style={{ width: "100%", height: "100%" }}
         cooperativeGestures

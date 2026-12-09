@@ -85,62 +85,95 @@ export function LocationCard({ report: r }: { report: ReportDetail }) {
   const [mapOpen, setMapOpen] = useState(false);
   return (
     <>
-      <Card title="Lokasi kejadian" icon={MapPin} flush>
-        {r.location ? (
-          <div className="relative h-64 overflow-hidden">
-            <ReportMap incident={r.location} reporter={r.reporterLocation} />
-            <button
-              type="button"
-              onClick={() => setMapOpen(true)}
-              className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-malam shadow-md ring-1 ring-malam/10 transition hover:bg-krem"
-            >
-              <Maximize2 className="size-3.5" aria-hidden="true" /> Perbesar
-            </button>
-          </div>
-        ) : (
-          <p className="px-6 pt-5 text-sm text-tinta/70">
-            Laporan v1 ini tidak memiliki titik GPS.
-          </p>
-        )}
-        <div className="space-y-3 p-6 pt-4 text-sm">
-          <p className="flex gap-2 text-malam">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
-            <span>
-              <b>{r.locationText}</b>
-              <br />
-              <span className="text-tinta/70">
-                {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
-              </span>
-            </span>
-          </p>
-          {r.locationQuality && (
-            <p className="flex gap-2 rounded-xl bg-emas/15 px-3 py-2 text-malam">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
-              <span>{LOCATION_NOTE[r.locationQuality]}</span>
-            </p>
-          )}
-          {r.distanceM !== null && (
-            <p className="rounded-xl bg-krem px-3 py-2 text-tinta/70">
-              Titik kejadian <b className="text-malam">{Math.round(r.distanceM)} m</b> dari posisi
-              pelapor
-              {r.reporterLocation?.accuracy != null && (
-                <> (akurasi GPS ±{Math.round(r.reporterLocation.accuracy)} m)</>
+      {r.location ? (
+        // The map is the card; address, distance and actions float over it.
+        <section
+          aria-label="Lokasi kejadian"
+          className="appear relative h-[30rem] overflow-hidden rounded-3xl sm:h-[26rem] shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]"
+        >
+          <ReportMap incident={r.location} reporter={r.reporterLocation} overlay />
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-start pr-12">
+            <div className="pointer-events-auto max-w-md space-y-2 rounded-2xl bg-white/95 px-4 py-3 text-sm shadow-xl ring-1 ring-malam/10 backdrop-blur">
+              <p className="flex gap-2.5 text-malam">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-malam text-emas">
+                  <MapPin className="size-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <b className="block leading-snug">{r.locationText}</b>
+                  <span className="text-xs text-tinta/70">
+                    {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
+                  </span>
+                </span>
+              </p>
+              {r.locationQuality && (
+                <p className="flex gap-2 rounded-xl bg-emas/15 px-3 py-2 text-xs text-malam">
+                  <TriangleAlert
+                    className="mt-0.5 size-3.5 shrink-0 text-ondel"
+                    aria-hidden="true"
+                  />
+                  <span>{LOCATION_NOTE[r.locationQuality]}</span>
+                </p>
               )}
-              .
-            </p>
-          )}
-          {r.location && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-malam/[0.08] pt-2.5 text-xs text-tinta/75">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-ondel ring-2 ring-ondel/25" /> Titik
+                  kejadian
+                </span>
+                {r.reporterLocation && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#3b82f6] ring-2 ring-[#3b82f6]/25" />{" "}
+                    Posisi pelapor
+                  </span>
+                )}
+                {r.distanceM !== null && (
+                  <span>
+                    berjarak <b className="text-malam">{Math.round(r.distanceM)} m</b>
+                    {r.reporterLocation?.accuracy != null && (
+                      <> (GPS ±{Math.round(r.reporterLocation.accuracy)} m)</>
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          {/* Under MapLibre's zoom buttons (10 px margin, two 29 px buttons), same look. */}
+          <button
+            type="button"
+            onClick={() => setMapOpen(true)}
+            aria-label="Perbesar peta"
+            title="Perbesar peta"
+            className="absolute top-[78px] right-[10px] z-10 grid size-[29px] place-items-center rounded-md bg-white text-malam shadow-[0_0_0_2px_rgba(0,0,0,0.1)] transition hover:bg-krem"
+          >
+            <Maximize2 className="size-4" aria-hidden="true" />
+          </button>
+          <div className="absolute bottom-3 left-3 z-10 flex flex-wrap gap-2">
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${r.location.lat},${r.location.lng}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold text-malam hover:text-ondel"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-xs font-bold text-malam shadow-lg ring-1 ring-malam/10 backdrop-blur transition hover:bg-white"
             >
-              Buka di Google Maps <ExternalLink className="size-3.5" aria-hidden="true" />
+              Google Maps <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
-          )}
-        </div>
-      </Card>
+          </div>
+        </section>
+      ) : (
+        <Card title="Lokasi kejadian" icon={MapPin}>
+          <div className="space-y-3 text-sm">
+            <p className="flex gap-2 text-malam">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+              <span>
+                <b>{r.locationText}</b>
+                <br />
+                <span className="text-tinta/70">
+                  {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
+                </span>
+              </span>
+            </p>
+            <p className="text-tinta/70">Laporan v1 ini tidak memiliki titik GPS.</p>
+          </div>
+        </Card>
+      )}
       {r.location && (
         <Lightbox open={mapOpen} onClose={() => setMapOpen(false)} label="Peta lokasi kejadian">
           <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 pt-16 sm:p-8 sm:pt-16">
