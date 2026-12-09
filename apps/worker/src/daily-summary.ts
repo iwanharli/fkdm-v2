@@ -1,6 +1,5 @@
 // Morning email for pemantau: yesterday (WIB) in their region, what still waits, what spikes.
-import { spikeSignals } from "@fkdm/db";
-import { REVIEW_SLA_HOURS } from "@fkdm/shared";
+import { loadRules, spikeSignals } from "@fkdm/db";
 import { sql } from "drizzle-orm";
 import { db } from "./db.ts";
 import { sendEmailJob } from "./mail/send.ts";
@@ -18,6 +17,7 @@ type Figures = {
 
 /** Sends the summary to every active pemantau with a real email; returns how many were sent. */
 export async function sendDailySummaries(): Promise<number> {
+  const { sla } = await loadRules(db);
   const viewers = (await db.execute(sql`
     select u.name, u.email, u.region_code as "regionCode",
       case when length(coalesce(u.region_code, '')) <= 2 then 'DKI Jakarta' else g.name end as region
@@ -55,7 +55,7 @@ export async function sendDailySummaries(): Promise<number> {
           and r.status = 'rejected')::int as rejected,
         count(*) filter (where r.status = 'submitted')::int as waiting,
         count(*) filter (where r.status = 'submitted' and r.created_at < now() - make_interval(hours =>
-          case when r.urgency = 'high' then ${REVIEW_SLA_HOURS.high}::int else ${REVIEW_SLA_HOURS.normal}::int end))::int as late
+          case when r.urgency = 'high' then ${sla.high}::int else ${sla.normal}::int end))::int as late
       from reports r join regions g on g.code = r.region_code cross join day
       where r.deleted_at is null and ${scope}`)) as unknown as Figures[];
     const topFields = (await db.execute(sql`

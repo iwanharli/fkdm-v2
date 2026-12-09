@@ -1,5 +1,5 @@
 // Reports: create, list, detail and review. Staff see their region; reporters see their own reports.
-import { schema } from "@fkdm/db";
+import { loadRules, schema } from "@fkdm/db";
 import type {
   createReportInput,
   ReportDetail,
@@ -14,7 +14,6 @@ import {
   isStaff,
   locationIssues,
   needsOnSite,
-  REVIEW_SLA_HOURS,
   reliability,
   seesSensitive,
 } from "@fkdm/shared";
@@ -325,6 +324,7 @@ export async function reviewQueue(access: Access) {
     days: null,
     dateField: "created" as const,
   };
+  const { sla } = await loadRules(db);
   const [urgent, normal, [late]] = await Promise.all([
     listReports(access, { ...waiting, urgency: "high" }),
     listReports(access, { ...waiting, urgency: "normal" }),
@@ -333,7 +333,7 @@ export async function reviewQueue(access: Access) {
       from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code
       where ${reportFilters(access, {})} and r.status = 'submitted'
         and r.created_at < now() - make_interval(hours => case when r.urgency = 'high'
-          then ${REVIEW_SLA_HOURS.high}::int else ${REVIEW_SLA_HOURS.normal}::int end)`),
+          then ${sla.high}::int else ${sla.normal}::int end)`),
   ]);
   return {
     urgent: urgent.items,

@@ -1,6 +1,5 @@
 "use client";
 
-import { REVIEW_SLA_HOURS } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Gauge } from "lucide-react";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
@@ -9,6 +8,7 @@ import { TableSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { nf, shortRegion } from "@/lib/format";
+import { useReviewRules } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
@@ -46,13 +46,18 @@ export function PerformanceView() {
     placeholderData: keepPreviousData,
   });
   const d = data.data;
+  const rules = useReviewRules();
   const deeper = d && d.level !== "kelurahan";
 
   return (
     <>
       <PageHeader
         title="Kinerja wilayah"
-        subtitle={`Tepat waktu: diputuskan dalam ${REVIEW_SLA_HOURS.high} jam (mendesak) atau ${REVIEW_SLA_HOURS.normal} jam (biasa)`}
+        subtitle={
+          rules
+            ? `Tepat waktu: diputuskan dalam ${rules.sla.high} jam (mendesak) atau ${rules.sla.normal} jam (biasa)`
+            : "Penanganan laporan per wilayah"
+        }
         actions={<GlobalFilters />}
       />
       {data.isError ? (

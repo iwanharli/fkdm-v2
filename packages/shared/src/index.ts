@@ -14,5 +14,6 @@ export * from "./password.ts";
 export * from "./photo-check.ts";
 export * from "./regions-id.ts";
 export * from "./reliability.ts";
+export * from "./rules.ts";
 export * from "./scope.ts";
 export * from "./sla.ts";

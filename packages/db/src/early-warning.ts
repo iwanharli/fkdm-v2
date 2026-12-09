@@ -3,6 +3,7 @@
 import { SPIKE_BASELINE_WEEKS, SPIKE_WINDOW_DAYS, type SpikeLevel, spikeLevel } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
 import type { Db } from "./index.ts";
+import { loadRules } from "./rules.ts";
 import * as schema from "./schema/index.ts";
 
 export type SpikeSignal = {
@@ -20,6 +21,7 @@ export type SpikeSignal = {
 
 /** Districts and fields reported more than usual, strongest first; `scope` limits the region. */
 export async function spikeSignals(db: Db, scope: string | null): Promise<SpikeSignal[]> {
+  const rules = await loadRules(db);
   const days = SPIKE_WINDOW_DAYS;
   const history = SPIKE_BASELINE_WEEKS * 7;
   const found = (await db.execute(sql`
@@ -46,13 +48,13 @@ export async function spikeSignals(db: Db, scope: string | null): Promise<SpikeS
     left join ${schema.regions} city on city.code = left(b.district, 5)
     join ${schema.categories} f on f.id = b.field_id
     group by 1, 2, 3, 4, 5, 6, 7
-    having count(*) filter (where b.created_at >= now() - make_interval(days => ${days}::int)) >= 2`)) as unknown as Omit<
+    having count(*) filter (where b.created_at >= now() - make_interval(days => ${days}::int)) >= ${rules.rise.min}::int`)) as unknown as Omit<
     SpikeSignal,
     "level"
   >[];
   const usual = (s: { weeklyAverage: number }) => Math.max(s.weeklyAverage, 0.5);
   return found
-    .map((r) => ({ ...r, level: spikeLevel(r.recent, r.weeklyAverage) }))
+    .map((r) => ({ ...r, level: spikeLevel(r.recent, r.weeklyAverage, rules) }))
     .filter((r): r is SpikeSignal => r.level !== null)
     .sort(
       (a, b) =>

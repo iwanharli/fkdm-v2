@@ -29,6 +29,7 @@ import {
   usersList,
   usersListInput,
 } from "./management.ts";
+import { reviewRules } from "./rules.ts";
 
 export const currentUser = z.object({
   id: z.uuid(),
@@ -959,7 +960,7 @@ export const contract = {
       save: oc.input(releaseInput).output(z.object({ id: z.uuid() })),
       delete: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
     },
-    /** Superadmin only: system settings. */
+    /** System settings: superadmin only, except `rules`. */
     settings: {
       get: oc.output(z.object({ urgentEmails: z.array(z.string()), faqs: faqList })),
       saveUrgentEmails: oc
@@ -967,6 +968,9 @@ export const contract = {
           z.object({ emails: z.array(z.email("Email tidak valid").trim().toLowerCase()).max(20) }),
         )
         .output(z.object({ ok: z.literal(true) })),
+      /** Any staff: review deadlines and early-warning thresholds in force. */
+      rules: oc.output(reviewRules),
+      saveRules: oc.input(reviewRules).output(z.object({ ok: z.literal(true) })),
     },
     /** Superadmin only: static pages and the FAQ. */
     content: {

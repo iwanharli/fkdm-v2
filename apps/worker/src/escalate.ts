@@ -1,6 +1,6 @@
 // Escalation: an urgent report nobody decided on within its deadline is raised to the province
 // officers (admins without a region or with the province, and superadmins), once.
-import { REVIEW_SLA_HOURS } from "@fkdm/shared";
+import { loadRules } from "@fkdm/db";
 import { sql } from "drizzle-orm";
 import { db } from "./db.ts";
 
@@ -10,7 +10,7 @@ import { db } from "./db.ts";
  * Returns how many notifications were written; push picks them up like any other.
  */
 export async function escalateLateReports(): Promise<number> {
-  const hours = REVIEW_SLA_HOURS.high;
+  const hours = (await loadRules(db)).sla.high;
   const sent = (await db.execute(sql`
     with late as (
       update reports r set escalated_at = now()

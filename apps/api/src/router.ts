@@ -1,4 +1,4 @@
-import { schema } from "@fkdm/db";
+import { loadRules, schema } from "@fkdm/db";
 import { contract, isCoordinator, isStaff, seesSensitive, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
@@ -18,6 +18,7 @@ import {
   saveFaq,
   savePage,
   saveRelease,
+  saveRules,
   saveUrgentEmails,
 } from "./content.ts";
 import { getDashboard } from "./dashboard.ts";
@@ -409,6 +410,14 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input, context }) => saveUrgentEmails(input.emails, context.actor)),
+      rules: os.admin.settings.rules
+        .use(authed)
+        .use(staff)
+        .handler(() => loadRules(db)),
+      saveRules: os.admin.settings.saveRules
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveRules(input, context.actor)),
     },
     content: {
       pages: os.admin.content.pages

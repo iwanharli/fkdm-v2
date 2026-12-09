@@ -37,6 +37,7 @@ const ACTION_LABEL: Record<string, string> = {
   "area_alert.create": "Mengirim imbauan wilayah",
   "area_alert.end": "Mengakhiri imbauan wilayah",
   "settings.urgent_emails": "Mengubah email laporan mendesak",
+  "settings.rules": "Mengubah tenggat & ambang peringatan",
   "release.create": "Menambah catatan rilis",
   "release.update": "Mengubah catatan rilis",
   "release.delete": "Menghapus catatan rilis",

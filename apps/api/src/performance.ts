@@ -1,8 +1,9 @@
 // Regional performance: how each region below the chosen one handles its reports in the period
 // (decided, on time against the review deadline, still waiting, late, active reporters).
-import { schema } from "@fkdm/db";
-import { type dashboardInput, REVIEW_SLA_HOURS, regionWithin, type z } from "@fkdm/shared";
+import { loadRules, schema } from "@fkdm/db";
+import { type dashboardInput, regionWithin, type z } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
+import { db } from "./db.ts";
 import { reportFilters } from "./reports.ts";
 import { rows } from "./sql.ts";
 
@@ -31,8 +32,9 @@ export async function regionPerformance(
 ) {
   const region = regionWithin(input.regionCode, scope);
   const next = LEVELS.find((l) => l.length > (region?.length ?? 2)) ?? LEVELS[2];
+  const { sla: hours } = await loadRules(db);
   const sla = sql`make_interval(hours => case when r.urgency = 'high'
-    then ${REVIEW_SLA_HOURS.high}::int else ${REVIEW_SLA_HOURS.normal}::int end)`;
+    then ${hours.high}::int else ${hours.normal}::int end)`;
   const found = await rows<Row>(sql`
     select left(r.region_code, ${next.length}::int) as code, c.name,
       count(*)::int as total,

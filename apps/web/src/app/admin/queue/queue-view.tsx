@@ -1,6 +1,6 @@
 "use client";
 
-import { REVIEW_SLA_HOURS, type ReportListItem, reviewSla } from "@fkdm/shared";
+import { type ReportListItem, reviewSla } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import { AlarmClock, ArrowRight, CircleCheckBig, Clock, Siren } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { orpc } from "@/lib/api";
 import { nf, shortRegion } from "@/lib/format";
+import { useReviewRules } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
 /** "40 menit", "3 jam", "2 hari": rough, for deadlines. */
@@ -26,12 +27,13 @@ function span(ms: number) {
 export function QueueView() {
   const queue = useQuery({ ...orpc.admin.queue.queryOptions(), refetchInterval: 60_000 });
   const d = queue.data;
+  const rules = useReviewRules();
 
   return (
     <>
       <PageHeader
         title="Perlu tindakan"
-        subtitle={`Laporan menunggu tinjauan di wilayah Anda. Tenggat: mendesak ${REVIEW_SLA_HOURS.high} jam, biasa ${REVIEW_SLA_HOURS.normal} jam.`}
+        subtitle={`Laporan menunggu tinjauan di wilayah Anda.${rules ? ` Tenggat: mendesak ${rules.sla.high} jam, biasa ${rules.sla.normal} jam.` : ""}`}
       />
       {queue.isError ? (
         <ErrorState error={queue.error} onRetry={() => queue.refetch()} />
@@ -142,7 +144,8 @@ function QueueList({
 }
 
 function QueueRow({ r }: { r: ReportListItem }) {
-  const sla = reviewSla(r.createdAt, r.urgency);
+  const rules = useReviewRules();
+  const sla = reviewSla(r.createdAt, r.urgency, new Date(), rules?.sla);
   const left = sla.dueAt.getTime() - Date.now();
   const tone = sla.state === "late" ? "bg-ondel" : sla.state === "soon" ? "bg-emas" : "bg-kelapa";
   const place = [r.districtName, r.cityName].filter(Boolean).map((n) => shortRegion(n as string));

@@ -6,6 +6,8 @@ import {
   type FaqItem,
   faqList,
   type pageInput,
+  type ReviewRules,
+  RULES_SETTING,
   type releaseInput,
   type z,
 } from "@fkdm/shared";
@@ -173,6 +175,15 @@ export async function saveUrgentEmails(emails: string[], actor: Actor) {
   await audit(actor, "settings.urgent_emails", "setting", URGENT_EMAILS_SETTING, {
     count: unique.length,
   });
+  return { ok: true as const };
+}
+
+export async function saveRules(rules: ReviewRules, actor: Actor) {
+  await db
+    .insert(schema.settings)
+    .values({ key: RULES_SETTING, value: rules })
+    .onConflictDoUpdate({ target: schema.settings.key, set: { value: rules } });
+  await audit(actor, "settings.rules", "setting", RULES_SETTING, rules);
   return { ok: true as const };
 }
 
