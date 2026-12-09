@@ -297,7 +297,7 @@ export function SecurityOverview() {
       label: "Verifikasi dua langkah aktif",
       hint: d.twoFactor
         ? "Kode dari aplikasi autentikator diminta saat masuk."
-        : "Aktifkan di bawah untuk perlindungan terbaik.",
+        : "Aktifkan di Pengaturan › Login dan keamanan.",
       weight: 45,
     },
     {
@@ -697,7 +697,7 @@ function Toggle({
 }
 
 /** Which emails to receive and when push stays quiet; fields depend on the role. */
-export function PrefsForm({ userRole: role }: { userRole: string }) {
+export function PrefsForm({ userRole: role, part }: { userRole: string; part: "email" | "quiet" }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const q = useQuery(orpc.profile.prefs.queryOptions());
@@ -714,100 +714,108 @@ export function PrefsForm({ userRole: role }: { userRole: string }) {
     try {
       const next = await save.mutateAsync(p);
       queryClient.setQueryData(orpc.profile.prefs.queryKey(), next);
-      toast.show("Preferensi notifikasi disimpan.");
+      toast.show(part === "email" ? "Pengaturan email disimpan." : "Jam tenang disimpan.");
     } catch (e) {
       toast.show(apiErrorMessage(e));
     }
   }
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-2">
-      <Card icon={Mail} title="Email" subtitle="Notifikasi di aplikasi tetap selalu muncul">
-        <div className="space-y-3">
-          {staff && role !== "viewer" && (
-            <Toggle
-              icon={BellRing}
-              checked={p.emailUrgent}
-              onChange={(emailUrgent) => setP({ ...p, emailUrgent })}
-              label="Laporan mendesak"
-              hint="Email setiap ada laporan mendesak baru di wilayah Anda."
-            />
-          )}
-          {role === "viewer" && (
-            <Toggle
-              icon={Sparkles}
-              checked={p.emailDaily}
-              onChange={(emailDaily) => setP({ ...p, emailDaily })}
-              label="Ringkasan harian"
-              hint="Email ringkasan laporan kemarin setiap pagi pukul 06.30 WIB."
-            />
-          )}
-          {!staff && (
-            <Toggle
-              icon={ClipboardCheck}
-              checked={p.emailReviewed}
-              onChange={(emailReviewed) => setP({ ...p, emailReviewed })}
-              label="Keputusan laporan"
-              hint="Email ketika laporan Anda diterima atau ditolak petugas."
-            />
-          )}
-          {staff && role === "superadmin" && (
-            <p className="rounded-xl bg-[#eaf1ff] px-4 py-3 text-xs text-malam/75">
-              Alamat email jaga untuk laporan mendesak diatur di Pengaturan › Notifikasi.
-            </p>
-          )}
-        </div>
-      </Card>
-      <Card icon={Moon} title="Jam tenang" subtitle="Tanpa notifikasi push di ponsel atau peramban">
-        <div className="space-y-4">
-          <Toggle
-            icon={Moon}
-            checked={p.quiet.enabled}
-            onChange={(enabled) => setP({ ...p, quiet: { ...p.quiet, enabled } })}
-            label="Aktifkan jam tenang"
-            hint="Push tidak dikirim pada jam ini (WIB). Notifikasinya tetap ada di aplikasi."
-          />
-          <div
-            className={cn(
-              "grid grid-cols-2 gap-3 transition-opacity",
-              !p.quiet.enabled && "pointer-events-none opacity-50",
+    <div className="max-w-3xl space-y-4">
+      {part === "email" && (
+        <Card icon={Mail} title="Email" subtitle="Notifikasi di aplikasi tetap selalu muncul">
+          <div className="space-y-3">
+            {staff && role !== "viewer" && (
+              <Toggle
+                icon={BellRing}
+                checked={p.emailUrgent}
+                onChange={(emailUrgent) => setP({ ...p, emailUrgent })}
+                label="Laporan mendesak"
+                hint="Email setiap ada laporan mendesak baru di wilayah Anda."
+              />
             )}
-          >
-            <label className="text-sm font-bold text-malam">
-              Mulai
-              <input
-                type="time"
-                value={p.quiet.start}
-                onChange={(e) =>
-                  setP({
-                    ...p,
-                    quiet: { ...p.quiet, start: e.target.value || DEFAULT_PREFS.quiet.start },
-                  })
-                }
-                className={cn(inputClass, "mt-1.5 py-2.5 text-sm")}
+            {role === "viewer" && (
+              <Toggle
+                icon={Sparkles}
+                checked={p.emailDaily}
+                onChange={(emailDaily) => setP({ ...p, emailDaily })}
+                label="Ringkasan harian"
+                hint="Email ringkasan laporan kemarin setiap pagi pukul 06.30 WIB."
               />
-            </label>
-            <label className="text-sm font-bold text-malam">
-              Selesai
-              <input
-                type="time"
-                value={p.quiet.end}
-                onChange={(e) =>
-                  setP({
-                    ...p,
-                    quiet: { ...p.quiet, end: e.target.value || DEFAULT_PREFS.quiet.end },
-                  })
-                }
-                className={cn(inputClass, "mt-1.5 py-2.5 text-sm")}
+            )}
+            {!staff && (
+              <Toggle
+                icon={ClipboardCheck}
+                checked={p.emailReviewed}
+                onChange={(emailReviewed) => setP({ ...p, emailReviewed })}
+                label="Keputusan laporan"
+                hint="Email ketika laporan Anda diterima atau ditolak petugas."
               />
-            </label>
+            )}
+            {staff && role === "superadmin" && (
+              <p className="rounded-xl bg-[#eaf1ff] px-4 py-3 text-xs text-malam/75">
+                Alamat email jaga untuk laporan mendesak diatur di Pengaturan › Notifikasi.
+              </p>
+            )}
           </div>
-          <p className="text-xs text-tinta/60">
-            Push per perangkat diaktifkan dari halaman Notifikasi pada perangkat itu.
-          </p>
-        </div>
-      </Card>
-      <div className="flex justify-end xl:col-span-2">
+        </Card>
+      )}
+      {part === "quiet" && (
+        <Card
+          icon={Moon}
+          title="Jam tenang"
+          subtitle="Tanpa notifikasi push di ponsel atau peramban"
+        >
+          <div className="space-y-4">
+            <Toggle
+              icon={Moon}
+              checked={p.quiet.enabled}
+              onChange={(enabled) => setP({ ...p, quiet: { ...p.quiet, enabled } })}
+              label="Aktifkan jam tenang"
+              hint="Push tidak dikirim pada jam ini (WIB). Notifikasinya tetap ada di aplikasi."
+            />
+            <div
+              className={cn(
+                "grid grid-cols-2 gap-3 transition-opacity",
+                !p.quiet.enabled && "pointer-events-none opacity-50",
+              )}
+            >
+              <label className="text-sm font-bold text-malam">
+                Mulai
+                <input
+                  type="time"
+                  value={p.quiet.start}
+                  onChange={(e) =>
+                    setP({
+                      ...p,
+                      quiet: { ...p.quiet, start: e.target.value || DEFAULT_PREFS.quiet.start },
+                    })
+                  }
+                  className={cn(inputClass, "mt-1.5 py-2.5 text-sm")}
+                />
+              </label>
+              <label className="text-sm font-bold text-malam">
+                Selesai
+                <input
+                  type="time"
+                  value={p.quiet.end}
+                  onChange={(e) =>
+                    setP({
+                      ...p,
+                      quiet: { ...p.quiet, end: e.target.value || DEFAULT_PREFS.quiet.end },
+                    })
+                  }
+                  className={cn(inputClass, "mt-1.5 py-2.5 text-sm")}
+                />
+              </label>
+            </div>
+            <p className="text-xs text-tinta/60">
+              Push per perangkat diaktifkan dari halaman Notifikasi pada perangkat itu.
+            </p>
+          </div>
+        </Card>
+      )}
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={submit}
@@ -819,7 +827,7 @@ export function PrefsForm({ userRole: role }: { userRole: string }) {
           ) : (
             <Save className="size-4" aria-hidden="true" />
           )}
-          Simpan preferensi
+          Simpan
         </button>
       </div>
       <Toast message={toast.message} />

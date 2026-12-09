@@ -12,19 +12,24 @@ import {
   SecurityOverview,
 } from "@/components/account/profile-sections";
 import { SessionsCard } from "@/components/account/sessions";
+import { SettingsLayout, type SettingsSlug } from "@/components/account/settings-menu";
 import { TwoFactorCard } from "@/components/account/two-factor";
 import { cn } from "@/lib/utils";
 
+const BASE = "/profile";
 const TABS = [
-  { href: "/profile", label: "Profil", tab: "profil" },
-  { href: "/profile/keamanan", label: "Keamanan", tab: "keamanan" },
-  { href: "/profile/aktivitas", label: "Aktivitas", tab: "aktivitas" },
-  { href: "/profile/notifikasi", label: "Notifikasi", tab: "notifikasi" },
-] as const;
+  { href: BASE, label: "Profil" },
+  { href: `${BASE}/aktivitas`, label: "Aktivitas" },
+  { href: `${BASE}/pengaturan`, label: "Pengaturan" },
+];
+
+export type ProfileTab = "profil" | "aktivitas" | "pengaturan" | SettingsSlug;
 
 /** The pelapor's own account: identity and report numbers, then one tab per route. */
-export function ProfileView({ tab = "profil" }: { tab?: (typeof TABS)[number]["tab"] }) {
+export function ProfileView({ tab = "profil" }: { tab?: ProfileTab }) {
   const pathname = usePathname();
+  const section: SettingsSlug | null =
+    tab === "pengaturan" ? "data-diri" : tab === "profil" || tab === "aktivitas" ? null : tab;
   return (
     <>
       <h1 className="mb-5 text-2xl font-extrabold tracking-tight text-malam sm:text-3xl">Profil</h1>
@@ -37,7 +42,7 @@ export function ProfileView({ tab = "profil" }: { tab?: (typeof TABS)[number]["t
         className="scroll-quiet my-6 flex gap-1 overflow-x-auto rounded-2xl bg-[#eef1f7] p-1.5 ring-1 ring-malam/[0.06]"
       >
         {TABS.map((t) => {
-          const active = t.href === pathname;
+          const active = t.href === BASE ? pathname === BASE : pathname.startsWith(t.href);
           return (
             <Link
               key={t.href}
@@ -62,19 +67,24 @@ export function ProfileView({ tab = "profil" }: { tab?: (typeof TABS)[number]["t
         })}
       </nav>
 
-      {tab === "profil" && <BiodataForm />}
-      {tab === "keamanan" && (
-        <div className="space-y-6">
-          <SecurityOverview />
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <ChangePasswordCard />
-            <TwoFactorCard />
-          </div>
-          <SessionsCard />
-        </div>
-      )}
+      {tab === "profil" && <SecurityOverview />}
       {tab === "aktivitas" && <ActivityTimeline />}
-      {tab === "notifikasi" && <PrefsForm userRole="member" />}
+      {section && (
+        <SettingsLayout base={BASE} userRole="member" slug={section}>
+          {section === "data-diri" && <BiodataForm />}
+          {section === "keamanan" && (
+            <div className="space-y-6">
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <ChangePasswordCard />
+                <TwoFactorCard />
+              </div>
+              <SessionsCard />
+            </div>
+          )}
+          {section === "email" && <PrefsForm userRole="member" part="email" />}
+          {section === "jam-tenang" && <PrefsForm userRole="member" part="quiet" />}
+        </SettingsLayout>
+      )}
     </>
   );
 }

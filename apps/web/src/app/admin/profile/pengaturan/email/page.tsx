@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../profile-view";
+import { ProfileView } from "../../profile-view";
 
-export const metadata: Metadata = { title: "Notifikasi | Profil | Panel Petugas FKDM" };
+export const metadata: Metadata = { title: "Email | Pengaturan | Profil | Panel Petugas FKDM" };
 
 // The page renders only after AdminShell has loaded the signed-in account, so Next.js cannot
 // render it while prerendering to check instant navigation; skip that check here.
 export const instant = false;
 
-export default function AdminProfileNotifikasiPage() {
-  return <ProfileView tab="notifikasi" />;
+export default function AdminProfilePengaturanEmailPage() {
+  return <ProfileView tab="email" />;
 }
