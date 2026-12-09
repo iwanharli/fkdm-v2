@@ -40,13 +40,14 @@ const SUPERADMIN = ["superadmin"];
  * entry and are reached by tabs, so the sidebar stays short.
  */
 export const NAV: {
-  title: string /** Group colour on the navy sidebar. */;
-  accent: string;
+  title: string;
+  /** Group colour on the white (day) and navy (night) sidebar. */
+  accent: { day: string; night: string };
   items: NavItem[];
 }[] = [
   {
     title: "Utama",
-    accent: "#f5b82e",
+    accent: { day: "#b87a00", night: "#f5b82e" },
     items: [
       { href: "/admin", label: "Dasbor", icon: LayoutDashboard },
       { href: "/admin/queue", label: "Perlu Tindakan", icon: ClipboardCheck, roles: ACTORS },
@@ -54,7 +55,7 @@ export const NAV: {
   },
   {
     title: "Laporan",
-    accent: "#5eb3ff",
+    accent: { day: "#1f6fd1", night: "#5eb3ff" },
     items: [
       {
         href: "/admin/reports",
@@ -70,7 +71,7 @@ export const NAV: {
   },
   {
     title: "Analitik",
-    accent: "#a78bfa",
+    accent: { day: "#7a4fd6", night: "#a78bfa" },
     items: [
       {
         href: "/admin/analysis",
@@ -86,7 +87,7 @@ export const NAV: {
   },
   {
     title: "Komunitas",
-    accent: "#34c38f",
+    accent: { day: "#13855c", night: "#34c38f" },
     items: [
       { href: "/admin/members", label: "Pelapor", icon: UsersRound },
       { href: "/admin/alerts", label: "Imbauan Wilayah", icon: Megaphone },
@@ -95,7 +96,7 @@ export const NAV: {
   },
   {
     title: "Administrasi",
-    accent: "#ff8a8a",
+    accent: { day: "#d63a4c", night: "#ff8a8a" },
     items: [
       { href: "/admin/users", label: "Pengguna & Akses", icon: UserCog, roles: SUPERADMIN },
       {

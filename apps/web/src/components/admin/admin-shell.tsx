@@ -130,7 +130,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             aria-expanded={!collapsed}
             aria-label={collapsed ? "Lebarkan menu" : "Ciutkan menu"}
             title={collapsed ? "Lebarkan menu" : "Ciutkan menu"}
-            className="absolute top-9 -right-3.5 z-10 flex size-7 items-center justify-center rounded-full bg-emas text-[#0b1736] shadow-[0_4px_12px_-2px_rgba(11,23,54,0.5)] ring-2 ring-[#0b1736] transition hover:scale-110 hover:bg-emas-2"
+            className="absolute top-9 -right-3.5 z-10 flex size-7 items-center justify-center rounded-full bg-emas text-[#0b1736] shadow-[0_4px_12px_-2px_rgba(11,23,54,0.35)] ring-2 ring-[#fff] transition hover:scale-110 hover:bg-emas-2 dark:shadow-[0_4px_12px_-2px_rgba(11,23,54,0.5)] dark:ring-[#0b1736]"
           >
             {collapsed ? (
               <PanelLeftOpen className="size-4" aria-hidden="true" />
@@ -241,7 +241,8 @@ function Sidebar({
   );
 
   return (
-    <div className="relative isolate flex h-full flex-col overflow-hidden bg-[#0b1736] text-white">
+    // Literal colours: white by day, navy at night (the panel's night palette swaps the names).
+    <div className="relative isolate flex h-full flex-col overflow-hidden bg-[#fff] text-[#0b1736] shadow-[1px_0_0_rgba(11,23,54,0.06)] dark:bg-[#0b1736] dark:text-white">
       <span
         className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-emas via-ondel to-emas"
         aria-hidden="true"
@@ -262,16 +263,18 @@ function Sidebar({
             )}
           >
             <span className="block text-lg font-extrabold">
-              FKDM <span className="text-emas">Jakarta</span>
+              FKDM <span className="text-[#d62839] dark:text-emas">Jakarta</span>
             </span>
-            <span className="block text-xs text-white/70">Panel Petugas</span>
+            <span className="block text-xs text-[#0b1736]/65 dark:text-white/70">
+              Panel Petugas
+            </span>
           </span>
         </Link>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-white/70 hover:bg-white/10"
+            className="rounded-lg p-1.5 text-[#0b1736]/65 hover:bg-[#0b1736]/5 dark:text-white/70 dark:hover:bg-white/10"
             aria-label="Tutup menu"
           >
             <X className="size-5" />
@@ -280,16 +283,25 @@ function Sidebar({
       </div>
 
       <nav
-        className="scroll-quiet-dark min-h-0 shrink space-y-5 overflow-x-hidden overflow-y-auto px-3 pb-4"
+        className="scroll-quiet min-h-0 shrink space-y-5 overflow-x-hidden overflow-y-auto px-3 pb-4"
         aria-label="Menu admin"
       >
         {NAV.map((group) => {
           const items = group.items.filter(allowed);
           if (!items.length) return null;
           return (
-            <div key={group.title} style={{ "--accent": group.accent } as CSSProperties}>
+            <div
+              key={group.title}
+              className="[--accent:var(--accent-day)] dark:[--accent:var(--accent-night)]"
+              style={
+                {
+                  "--accent-day": group.accent.day,
+                  "--accent-night": group.accent.night,
+                } as CSSProperties
+              }
+            >
               {/* The group title fades into a short rule under the icon column. */}
-              <p className="relative pl-[18px] text-xs font-bold tracking-[0.2em] whitespace-nowrap text-white/65 uppercase">
+              <p className="relative pl-[18px] text-xs font-bold tracking-[0.2em] whitespace-nowrap text-[#0b1736]/65 uppercase dark:text-white/65">
                 <span
                   className={cn(
                     "inline-flex items-center gap-2 transition-opacity duration-200",
@@ -325,7 +337,7 @@ function Sidebar({
                         className={cn(
                           "relative grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
                           active
-                            ? "bg-(--accent) text-[#0b1736] shadow-[0_4px_14px_-4px_var(--accent)]"
+                            ? "bg-(--accent) text-[#fff] shadow-[0_4px_14px_-4px_var(--accent)] dark:text-[#0b1736]"
                             : "bg-(--accent)/12 text-(--accent) group-hover/item:bg-(--accent)/20",
                         )}
                       >
@@ -333,7 +345,7 @@ function Sidebar({
                         {item.href === "/admin/chat" && chatUnread > 0 && (
                           <span
                             className={cn(
-                              "absolute -top-1 -right-1 size-2.5 rounded-full bg-ondel opacity-0 ring-2 ring-[#0b1736] transition-opacity duration-200",
+                              "absolute -top-1 -right-1 size-2.5 rounded-full bg-ondel opacity-0 ring-2 ring-[#fff] transition-opacity duration-200 dark:ring-[#0b1736]",
                               collapsed && "opacity-100",
                             )}
                           />
@@ -354,7 +366,7 @@ function Sidebar({
                           </span>
                         )}
                         {item.soon && (
-                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold tracking-wide text-white/70 uppercase">
+                          <span className="rounded-full bg-[#0b1736]/[0.06] px-2 py-0.5 text-xs font-bold tracking-wide text-[#0b1736]/70 uppercase dark:bg-white/10 dark:text-white/70">
                             Segera
                           </span>
                         )}
@@ -365,9 +377,11 @@ function Sidebar({
                     // pl 14 px: the 28 px icon tile sits at the centre of the 80 px rail in both widths.
                     "group/item relative flex items-center gap-3 rounded-xl py-1 pr-3 pl-[14px] text-sm font-semibold transition-colors",
                     active
-                      ? "bg-gradient-to-r from-(--accent)/18 to-white/[0.03] text-white"
-                      : "text-white/75",
-                    item.soon ? "cursor-default opacity-60" : "hover:bg-white/5 hover:text-white",
+                      ? "bg-gradient-to-r from-(--accent)/12 to-transparent text-[#0b1736] dark:from-(--accent)/18 dark:to-white/[0.03] dark:text-white"
+                      : "text-[#0b1736]/75 dark:text-white/75",
+                    item.soon
+                      ? "cursor-default opacity-60"
+                      : "hover:bg-[#0b1736]/[0.04] hover:text-[#0b1736] dark:hover:bg-white/5 dark:hover:text-white",
                   );
                   return (
                     <li key={item.href}>
@@ -405,10 +419,17 @@ function Sidebar({
         className="pointer-events-none relative mt-auto max-h-[260px] min-h-0 flex-1 overflow-hidden"
         aria-hidden="true"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_40%_100%,#3a2a6b_0%,transparent_70%)]" />
+        {/* Day: a pale sky glow and hazy blue city; night: violet glow and lit windows. */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_40%_100%,#d7e8f5_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_40%_100%,#3a2a6b_0%,transparent_70%)]" />
+        <Skyline
+          id={`${svgId}-day`}
+          day
+          className="absolute bottom-0 h-1/2 w-full dark:hidden"
+          monasClassName="hidden"
+        />
         <Skyline
           id={`${svgId}-city`}
-          className="absolute bottom-0 h-1/2 w-full"
+          className="absolute bottom-0 hidden h-1/2 w-full dark:block"
           monasClassName="hidden"
         />
         <Monas
