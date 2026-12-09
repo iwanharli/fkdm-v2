@@ -34,7 +34,6 @@ import {
   ShieldCheck,
   Siren,
   Tags,
-  TriangleAlert,
   Trophy,
   Volume2,
   VolumeX,
@@ -94,17 +93,6 @@ const LEVEL_NAME: Record<string, string> = {
   kota: "Kota",
   kecamatan: "Kecamatan",
   kelurahan: "Kelurahan",
-};
-
-type Signal = {
-  districtCode: string;
-  districtName: string;
-  cityName: string | null;
-  fieldName: string;
-  fieldColor: string | null;
-  recent: number;
-  weeklyAverage: number;
-  level: "lonjakan" | "naik";
 };
 
 function useNow(ms = 1000) {
@@ -224,7 +212,7 @@ export function CommandCenter() {
   });
   const feed = useQuery({
     ...orpc.admin.reports.list.queryOptions({
-      input: { ...filters.query, sort: "createdAt", desc: true, page: 1, pageSize: 15 },
+      input: { ...filters.query, sort: "createdAt", desc: true, page: 1, pageSize: 10 },
     }),
     placeholderData: keepPreviousData,
     ...live,
@@ -591,11 +579,17 @@ export function CommandCenter() {
         {/* ------------------------------------------------ left column */}
         <aside
           aria-label="Kewaspadaan"
-          className="cc-left pointer-events-none absolute top-[68px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
+          className="cc-left pointer-events-none absolute top-[68px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:min-h-0 [&>section:last-child]:flex-1"
         >
           <AlertnessPanel index={index} dash={dash.data} />
           <RankingPanel rows={perf.data?.rows} level={perf.data?.level} onPick={pickRegion} />
-          <SignalsPanel signals={early.data?.signals} onPick={pickRegion} />
+          <FeedPanel
+            items={feed.data?.items}
+            total={feed.data?.total}
+            fresh={freshCodes}
+            activeCode={openCode}
+            onPick={openReport}
+          />
         </aside>
 
         {/* ------------------------------------------------ right column */}
@@ -617,14 +611,7 @@ export function CommandCenter() {
 
         {/* ------------------------------------------------ bottom row */}
         {bottom && (
-          <div className="cc-bottom absolute inset-x-3 bottom-3 z-10 grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.15fr)] gap-3">
-            <FeedPanel
-              items={feed.data?.items}
-              total={feed.data?.total}
-              fresh={freshCodes}
-              activeCode={openCode}
-              onPick={openReport}
-            />
+          <div className="cc-bottom absolute inset-x-3 bottom-3 z-10 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-3">
             <FieldsPanel dash={dash.data} />
             <ReviewPanel dash={dash.data} queue={queue.data?.counts} sla={rules?.sla} />
             <Panel
@@ -1159,89 +1146,6 @@ function RankingPanel({
             </li>
           ))}
         </ol>
-      )}
-    </Panel>
-  );
-}
-
-function SignalsPanel({
-  signals,
-  onPick,
-}: {
-  signals: Signal[] | undefined;
-  onPick: (code: string) => void;
-}) {
-  return (
-    <Panel
-      icon={TriangleAlert}
-      title="Peringatan dini"
-      detail="signals"
-      tone="text-ondel bg-ondel/10"
-      aside={
-        signals?.length ? (
-          <Chip className="bg-ondel/10 text-ondel ring-ondel/30">{signals.length} sinyal</Chip>
-        ) : (
-          <span className="text-xs font-semibold text-tinta/70">7 hari</span>
-        )
-      }
-    >
-      {!signals ? (
-        <Lines n={2} />
-      ) : !signals.length ? (
-        <div className={cn(WELL, "flex items-center gap-2.5 px-3 py-2")}>
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-kelapa/10 text-[#1d6b4c]">
-            <ShieldCheck className="size-4" aria-hidden="true" />
-          </span>
-          <span>
-            <span className="block text-sm font-bold text-malam">Situasi normal</span>
-            <span className="text-xs text-tinta/70">
-              Tidak ada bidang yang melonjak dalam 7 hari.
-            </span>
-          </span>
-        </div>
-      ) : (
-        <ul className="space-y-1.5">
-          {signals.slice(0, 5).map((s) => {
-            const usual = Math.max(s.weeklyAverage, 0.5);
-            return (
-              <li key={`${s.districtCode}-${s.fieldName}`}>
-                <button
-                  type="button"
-                  onClick={() => onPick(s.districtCode)}
-                  className={cn(
-                    WELL,
-                    "flex w-full items-center gap-2.5 px-2.5 py-1.5 text-left transition",
-                  )}
-                >
-                  <span
-                    className="h-7 w-1 shrink-0 rounded-full"
-                    style={{ background: s.fieldColor ?? "#64748b" }}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-malam">
-                      {s.fieldName}
-                    </span>
-                    <span className="block truncate text-xs text-tinta/70">
-                      {shortRegion(s.districtName)}
-                      {s.cityName ? ` · ${shortRegion(s.cityName)}` : ""}
-                    </span>
-                  </span>
-                  <Chip
-                    className={
-                      s.level === "lonjakan"
-                        ? "bg-ondel text-white ring-ondel"
-                        : "bg-emas/20 text-[#8a5a00] ring-emas/40"
-                    }
-                  >
-                    {s.weeklyAverage
-                      ? `${(s.recent / usual).toFixed(1).replace(".", ",")}×`
-                      : "baru"}
-                  </Chip>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
       )}
     </Panel>
   );
