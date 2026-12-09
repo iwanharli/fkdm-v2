@@ -4,12 +4,21 @@ import {
   BIODATA_FIELDS,
   biodataInput,
   birthplaceFromNik,
+  isPlaceholderEmail,
   nikInfo,
   searchBirthplaces,
   tidyName,
 } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, CircleAlert, CircleCheck, IdCard, ShieldCheck } from "lucide-react";
+import {
+  BadgeCheck,
+  CircleAlert,
+  CircleCheck,
+  IdCard,
+  MailCheck,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { FormSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
@@ -404,6 +413,18 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sentTo, setSentTo] = useState("");
+  const verify = useMutation(orpc.profile.verifyEmail.mutationOptions());
+  const canMail = !!email && !verified && !isPlaceholderEmail(email);
+
+  async function sendLink() {
+    setError("");
+    try {
+      setSentTo((await verify.mutateAsync({})).newEmail);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    }
+  }
 
   async function link() {
     setBusy(true);
@@ -436,14 +457,39 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
           )
         )}
       </div>
-      <GoogleButton onClick={link} disabled={busy || !GOOGLE_ENABLED} className="mt-2 sm:w-auto">
-        {busy ? "Menunggu Google…" : verified ? "Ganti akun Google" : "Hubungkan dengan Google"}
-      </GoogleButton>
+      <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {canMail && (
+          <button
+            type="button"
+            onClick={sendLink}
+            disabled={verify.isPending}
+            className={`${buttonClass.secondary} bg-white py-3`}
+          >
+            {verify.isPending ? <Spinner /> : <Send className="size-4" aria-hidden="true" />}
+            {sentTo ? "Kirim ulang tautan" : "Kirim tautan verifikasi"}
+          </button>
+        )}
+        <GoogleButton onClick={link} disabled={busy || !GOOGLE_ENABLED} className="sm:w-auto">
+          {busy ? "Menunggu Google…" : verified ? "Ganti akun Google" : "Hubungkan dengan Google"}
+        </GoogleButton>
+      </div>
+      {sentTo && (
+        <p
+          role="status"
+          className="mt-2 flex items-start gap-2 rounded-xl bg-kelapa/10 px-3 py-2 text-sm text-[#1d6b4c]"
+        >
+          <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            Tautan verifikasi dikirim ke <b>{sentTo}</b>. Buka email itu dan klik tautannya dalam 24
+            jam. Tidak ada? Periksa folder spam.
+          </span>
+        </p>
+      )}
       <p className="mt-1.5 text-xs text-tinta/65">
         {GOOGLE_ENABLED
           ? verified
             ? "Email terverifikasi. Anda bisa masuk dengan akun Google beremail sama."
-            : "Hubungkan dengan Google untuk memverifikasi email. Setelah itu Anda bisa masuk dengan Google."
+            : "Verifikasi lewat tautan yang dikirim ke email, atau hubungkan dengan Google. Setelah terverifikasi Anda bisa masuk dengan Google."
           : "Verifikasi Google belum diaktifkan di server ini."}
       </p>
       {error && (
