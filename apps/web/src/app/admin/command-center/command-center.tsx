@@ -388,10 +388,10 @@ export function CommandCenter() {
               </span>
             </span>
           </Link>
-          <Ticker items={ticker} />
           <div className="cc-filters hidden shrink-0 lg:block">
             <GlobalFilters />
           </div>
+          <Ticker items={ticker} />
           <div className="ml-auto flex items-center gap-2">
             <LiveBadge offline={offline} syncing={syncing} updatedAt={updatedAt} />
             <WibClock now={now} />
