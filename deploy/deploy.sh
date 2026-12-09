@@ -60,13 +60,15 @@ echo "$REV" > REVISION
 # memory and the kernel killed PostgreSQL. So: build only with enough free memory, at low
 # priority, inside a memory-capped cgroup: if the build outgrows it, the build is killed, not
 # someone else's database.
-NEED_MB=6000
+# Turbopack's native side uses memory outside the Node heap (a 4.5 GB cap killed it), so the cap
+# is 8 GB, slowed down from 6 GB, and a build only starts with 10 GB free.
+NEED_MB=10000
 AVAIL_MB=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
 [ "$AVAIL_MB" -ge "$NEED_MB" ] || fail "Memori bebas server ${AVAIL_MB} MB, perlu ${NEED_MB} MB untuk build. Coba lagi nanti"
-CAP="systemd-run --scope --quiet -p MemoryMax=4500M -p MemorySwapMax=0 nice -n 15 ionice -c3"
+CAP="systemd-run --scope --quiet -p MemoryHigh=6G -p MemoryMax=8G -p MemorySwapMax=0 nice -n 15 ionice -c3"
 echo "› Memasang paket"
 $CAP $PNPM install --frozen-lockfile $F >/tmp/fkdm-v2-install.log 2>&1 || { tail -20 /tmp/fkdm-v2-install.log; fail "Install gagal"; }
-echo "› Build api, worker, web (memori dibatasi 4,5 GB)"
+echo "› Build api, worker, web (memori dibatasi 8 GB)"
 ( cd apps/api && $CAP $PNPM run build >/dev/null ) || fail "Build api gagal"
 ( cd apps/worker && $CAP $PNPM run build >/dev/null ) || fail "Build worker gagal"
 ( cd apps/web && NODE_OPTIONS=--max-old-space-size=3072 $CAP $PNPM run build >/tmp/fkdm-v2-build.log 2>&1 ) || { tail -30 /tmp/fkdm-v2-build.log; fail "Build web gagal (bila 'Killed': batas memori tercapai)"; }
