@@ -36,8 +36,8 @@ const ACTORS = ["admin", "superadmin"];
 const SUPERADMIN = ["superadmin"];
 
 /**
- * The staff panel menu, by task: overview and what needs doing, the reports themselves, reading
- * the situation, the pelapor community, and administration (superadmin). Related pages share one
+ * The staff panel menu, by task: overview, what needs doing and analytics; the reports
+ * themselves; the pelapor community; and administration (superadmin). Related pages share one
  * entry and are reached by tabs, so the sidebar stays short.
  */
 export const NAV: {
@@ -52,21 +52,6 @@ export const NAV: {
     items: [
       { href: "/admin", label: "Dasbor", icon: LayoutDashboard },
       { href: "/admin/queue", label: "Perlu Tindakan", icon: ClipboardCheck, roles: ACTORS },
-    ],
-  },
-  {
-    title: "Laporan",
-    accent: { day: "#1f6fd1", night: "#5eb3ff" },
-    items: [
-      { href: "/admin/reports", label: "Laporan", icon: FileText },
-      { href: "/admin/early-warning", label: "Peringatan Dini", icon: Activity },
-      { href: "/admin/export", label: "Ekspor Data", icon: FileDown },
-    ],
-  },
-  {
-    title: "Analitik",
-    accent: { day: "#7a4fd6", night: "#a78bfa" },
-    items: [
       {
         href: "/admin/analysis",
         label: "Analitik",
@@ -77,6 +62,15 @@ export const NAV: {
           { href: "/admin/performance", label: "Kinerja Wilayah" },
         ],
       },
+    ],
+  },
+  {
+    title: "Laporan",
+    accent: { day: "#1f6fd1", night: "#5eb3ff" },
+    items: [
+      { href: "/admin/reports", label: "Laporan", icon: FileText },
+      { href: "/admin/early-warning", label: "Peringatan Dini", icon: Activity },
+      { href: "/admin/export", label: "Ekspor Data", icon: FileDown },
     ],
   },
   {

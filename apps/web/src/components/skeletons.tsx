@@ -83,9 +83,8 @@ export function AdminShellSkeleton() {
           {/* Groups of the menu with their usual number of entries. */}
           {(
             [
-              ["utama", 2],
-              ["laporan", 2],
-              ["analitik", 1],
+              ["utama", 3],
+              ["laporan", 3],
               ["komunitas", 3],
               ["administrasi", 2],
             ] as const
