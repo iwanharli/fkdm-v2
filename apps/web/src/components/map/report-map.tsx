@@ -37,6 +37,13 @@ export default function ReportMap({
           ...(overlay && { padding: { top: 140, bottom: 40, left: 0, right: 0 } }),
         }}
         attributionControl={overlay ? { compact: true } : undefined}
+        // MapLibre opens the compact credits on wide maps; start them folded (the "i" opens them).
+        onLoad={(e) => {
+          if (!overlay) return;
+          const el = e.target.getContainer().querySelector(".maplibregl-ctrl-attrib");
+          el?.classList.remove("maplibregl-compact-show");
+          el?.removeAttribute("open");
+        }}
         mapStyle={MAP_STYLE}
         style={{ width: "100%", height: "100%" }}
         cooperativeGestures

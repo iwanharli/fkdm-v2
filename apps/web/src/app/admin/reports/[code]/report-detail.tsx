@@ -133,30 +133,45 @@ export function ReportDetailView() {
       />
 
       {/* Identity: what the report is, its state and when it came in, then the key facts. */}
-      <section className="mb-6 overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
-        <div className="flex flex-wrap items-start gap-5 p-6">
-          <CategoryIcon field={field?.code ?? null} color={color} size="lg" />
+      <section className="mb-6 overflow-hidden rounded-3xl bg-white shadow-[0_24px_60px_-36px_rgba(11,23,54,0.55)] ring-1 ring-malam/[0.07]">
+        {/* Navy band with a glow in the category's color, so the report stands apart from the page. */}
+        <div className="relative isolate flex flex-wrap items-start gap-5 overflow-hidden bg-[linear-gradient(120deg,#0b1736_0%,#16285a_60%,#24346e_100%)] p-6 text-white print:bg-none print:text-malam">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-10 -z-10 size-72 rounded-full opacity-30 blur-3xl"
+            style={{ background: color ?? "#f5b82e" }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(to_left,black,transparent_70%)]"
+          />
+          <span className="hidden rounded-2xl bg-white p-1 shadow-lg sm:block">
+            <CategoryIcon field={field?.code ?? null} color={color} size="lg" />
+          </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={r.status} />
+              {/* On white, so its own colors read on the navy band. */}
+              <span className="rounded-full bg-white p-0.5 shadow-sm">
+                <StatusBadge status={r.status} className="ring-0" />
+              </span>
               {r.urgency === "high" && <UrgentBadge />}
               {r.sensitive && <SensitiveBadge />}
               <button
                 type="button"
                 onClick={() => copy(r.code, `Kode ${r.code} disalin.`)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-malam/[0.05] px-2.5 py-1 font-mono text-xs font-semibold text-malam transition hover:bg-malam/10"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-mono text-xs font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/20"
                 title="Salin kode"
               >
                 {r.code} <Copy className="size-3.5" aria-hidden="true" />
               </button>
               {r.legacyCode && (
-                <span className="font-mono text-xs text-tinta/70">v1: {r.legacyCode}</span>
+                <span className="font-mono text-xs text-white/60">v1: {r.legacyCode}</span>
               )}
             </div>
-            <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-balance text-malam">
+            <h1 className="mt-2.5 text-2xl leading-tight font-extrabold tracking-tight text-balance text-white sm:text-3xl print:text-malam">
               {r.title}
             </h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tinta/70">
+            <p className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-white/70">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="size-4" aria-hidden="true" /> Kejadian{" "}
                 {dateTime(r.occurredAt)}
@@ -170,14 +185,14 @@ export function ReportDetailView() {
             <button
               type="button"
               onClick={() => scrollToReview()}
-              className={cn(buttonClass.primary, "print:hidden")}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emas px-5 py-2.5 text-sm font-extrabold text-malam sm:w-auto shadow-[0_10px_24px_-12px_#f5b82e] transition hover:brightness-105 print:hidden"
             >
               <Pencil className="size-4" aria-hidden="true" /> Ubah status
             </button>
           )}
         </div>
-        <dl className="grid grid-cols-2 border-t border-malam/[0.07] bg-krem/30 lg:grid-cols-4">
-          <Fact icon={MapPin} label="Wilayah">
+        <dl className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Fact icon={MapPin} label="Wilayah" tone="#1f6fd1">
             {r.regionPath.at(-1) ? shortRegion(r.regionPath.at(-1)?.name ?? "") : "-"}
             {r.regionPath.length > 1 && (
               <span className="block truncate text-xs font-normal text-tinta/65">
@@ -185,7 +200,7 @@ export function ReportDetailView() {
               </span>
             )}
           </Fact>
-          <Fact icon={Tags} label="Kategori">
+          <Fact icon={Tags} label="Kategori" tone={color ?? "#7a4fd6"}>
             {r.categoryPath.at(-1)?.name ?? "Tanpa kategori"}
             {/* Ancestors (root › field), and a volunteer's own category if they gave one. */}
             {(r.categoryPath.length > 1 || r.customCategory) && (
@@ -205,6 +220,7 @@ export function ReportDetailView() {
           <Fact
             icon={UserRound}
             label="Pelapor"
+            tone="#2fc28a"
             media={
               r.reporter.code ? (
                 <Avatar
@@ -246,7 +262,7 @@ export function ReportDetailView() {
               )}
             </span>
           </Fact>
-          <Fact icon={Paperclip} label="Bukti">
+          <Fact icon={Paperclip} label="Bukti" tone="#d97706">
             {r.attachments.length} lampiran
             <span className="block truncate text-xs font-normal text-tinta/65">
               {r.distanceM !== null
@@ -396,17 +412,30 @@ function Fact({
   icon: Icon,
   label,
   media,
+  tone,
   children,
 }: {
   icon: LucideIcon;
   label: string;
   /** Shown in place of the icon, e.g. the reporter's photo. */
   media?: ReactNode;
+  /** Accent color (hex) of the tile and its icon. */
+  tone: string;
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 border-malam/[0.07] px-6 py-4 not-first:border-l max-lg:[&:nth-child(3)]:border-l-0 max-lg:[&:nth-child(n+3)]:border-t">
-      {media ?? <Icon className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />}
+    <div
+      className="flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3.5 ring-1"
+      style={{ background: `${tone}0f`, ["--tw-ring-color" as string]: `${tone}2e` }}
+    >
+      {media ?? (
+        <span
+          className="grid size-10 shrink-0 place-items-center rounded-xl"
+          style={{ background: `${tone}1f`, color: tone }}
+        >
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+      )}
       <div className="min-w-0">
         <dt className="text-xs font-bold text-tinta/65">{label}</dt>
         <dd className="mt-0.5 truncate font-bold text-malam">{children}</dd>
