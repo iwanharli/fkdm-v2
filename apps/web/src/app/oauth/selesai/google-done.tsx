@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { googleErrorMessage } from "@/lib/auth";
 
 /**
@@ -11,7 +11,12 @@ import { googleErrorMessage } from "@/lib/auth";
  */
 export function GoogleDone() {
   const [message, setMessage] = useState<string | null>(null);
+  // Read once: the effect runs twice in dev, and the second run would see the cleaned URL
+  // (no ?error) and bounce to /login before the message could be read.
+  const handled = useRef(false);
   useEffect(() => {
+    if (handled.current) return;
+    handled.current = true;
     const error = new URLSearchParams(window.location.search).get("error");
     window.history.replaceState(null, "", window.location.pathname);
     if (window.opener && window.opener !== window) {
