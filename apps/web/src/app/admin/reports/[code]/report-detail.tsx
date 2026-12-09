@@ -476,132 +476,178 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
     }
   }
 
-  return (
-    <Card icon={ShieldCheck} title="Status & tindak lanjut">
-      {/* Status and priority are separate facts: a report can be rejected and still urgent. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={report.status} />
-        {report.urgency === "high" ? (
-          <UrgentBadge />
-        ) : (
-          <span className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-tinta/70">
-            Prioritas biasa
-          </span>
-        )}
-        {report.canReview && !editing && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-malam ring-1 ring-malam/15 transition hover:bg-malam/5"
-          >
-            <Pencil className="size-3.5" aria-hidden="true" /> Ubah keputusan
-          </button>
-        )}
-      </div>
-      <DecisionSteps report={report} />
+  // The card that asks for a decision stands out: gold frame while it waits, then the outcome's color.
+  const waiting = report.status === "submitted" && report.canReview;
+  const tone =
+    report.status === "accepted"
+      ? { ring: "ring-[#2fc28a]/60", glow: "bg-[#2fc28a]/35", line: "Laporan diterima" }
+      : report.status === "rejected"
+        ? { ring: "ring-[#d62839]/50", glow: "bg-[#d62839]/35", line: "Laporan ditolak" }
+        : {
+            ring: "ring-emas",
+            glow: "bg-emas/40",
+            line: report.canReview ? "Menunggu keputusan Anda" : "Menunggu keputusan petugas",
+          };
 
-      {!report.canReview ? (
-        <p className="mt-4 flex items-start gap-2 text-sm text-tinta/65">
-          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Peran Pemantau hanya dapat
-          melihat laporan.
-        </p>
-      ) : !editing ? null : (
-        <div className="mt-4 space-y-4">
-          {report.status === "submitted" && (
-            <p className="text-sm text-tinta/65">
-              Periksa uraian, lokasi, dan lampiran, lalu putuskan.
-            </p>
+  return (
+    <section
+      className={cn(
+        "appear relative overflow-hidden rounded-3xl bg-white ring-2 shadow-[0_24px_60px_-30px_rgba(11,23,54,0.55)]",
+        tone.ring,
+        waiting && "shadow-[0_0_0_6px_rgba(245,184,46,0.18),0_24px_60px_-30px_rgba(11,23,54,0.55)]",
+      )}
+    >
+      <div className="relative isolate flex items-center gap-3 overflow-hidden bg-[linear-gradient(120deg,#0b1736_0%,#1c2f63_100%)] px-6 py-4 text-white">
+        <span
+          aria-hidden="true"
+          className={cn("absolute -top-10 -right-6 -z-10 size-36 rounded-full blur-2xl", tone.glow)}
+        />
+        <span className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-emas ring-1 ring-white/15">
+          <ShieldCheck className="size-5" aria-hidden="true" />
+          {waiting && (
+            <span className="absolute -top-1 -right-1 flex size-3">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emas opacity-75" />
+              <span className="relative inline-flex size-3 rounded-full bg-emas" />
+            </span>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                {
-                  value: "accepted",
-                  label: "Terima",
-                  icon: CircleCheck,
-                  on: "bg-kelapa text-white ring-kelapa",
-                },
-                {
-                  value: "rejected",
-                  label: "Tolak",
-                  icon: CircleX,
-                  on: "bg-ondel text-white ring-ondel",
-                },
-              ] as const
-            )
-              .filter((o) => o.value !== report.status)
-              .map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={decision === o.value}
-                  onClick={() => setDecision(o.value)}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-xl py-3 font-bold ring-1 transition",
-                    decision === o.value
-                      ? o.on
-                      : "bg-white text-malam ring-malam/15 hover:bg-malam/5",
-                  )}
-                >
-                  <o.icon className="size-4" aria-hidden="true" /> {o.label}
-                </button>
-              ))}
-          </div>
-          {decision && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              className="space-y-3"
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-extrabold tracking-tight">Status & tindak lanjut</h2>
+          <p className="text-xs text-white/70">{tone.line}</p>
+        </div>
+      </div>
+      <div className="p-6">
+        {/* Status and priority are separate facts: a report can be rejected and still urgent. */}
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={report.status} />
+          {report.urgency === "high" ? (
+            <UrgentBadge />
+          ) : (
+            <span className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-tinta/70">
+              Prioritas biasa
+            </span>
+          )}
+          {report.canReview && !editing && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-malam ring-1 ring-malam/15 transition hover:bg-malam/5"
             >
-              <label htmlFor="review-note" className="block text-sm font-bold text-malam">
-                {decision === "rejected" ? "Alasan penolakan" : "Catatan tindak lanjut"}{" "}
-                <span className="font-normal text-tinta/70">wajib</span>
-              </label>
-              {/* Common notes as a start; the officer completes them (e.g. which police post). */}
-              <div className="flex flex-wrap gap-1.5">
-                {(decision === "rejected" ? REJECT_NOTES : ACCEPT_NOTES).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setNote(t)}
-                    className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-malam ring-1 ring-malam/10 transition hover:bg-malam/10"
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <Textarea
-                id="review-note"
-                rows={3}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={1000}
-                placeholder={
-                  decision === "rejected"
-                    ? "Contoh: Laporan di luar kewenangan FKDM"
-                    : "Contoh: Laporan telah diteruskan ke Polsek Setiabudi"
-                }
-                className="min-h-24"
-              />
-              <p className="text-xs text-tinta/70">Catatan ini terlihat oleh pelapor.</p>
-              {error && (
-                <p role="alert" className="text-sm font-semibold text-ondel">
-                  {error}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={submit}
-                disabled={review.isPending}
-                className={cn(buttonClass.primary, "w-full py-3")}
-              >
-                {review.isPending && <Spinner className="size-4" />}
-                Simpan keputusan
-              </button>
-            </motion.div>
+              <Pencil className="size-3.5" aria-hidden="true" /> Ubah keputusan
+            </button>
           )}
         </div>
-      )}
-    </Card>
+        <DecisionSteps report={report} />
+
+        {!report.canReview ? (
+          <p className="mt-4 flex items-start gap-2 text-sm text-tinta/65">
+            <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Peran Pemantau hanya
+            dapat melihat laporan.
+          </p>
+        ) : !editing ? null : (
+          <div className="mt-4 space-y-4">
+            {report.status === "submitted" && (
+              <p className="text-sm text-tinta/65">
+                Periksa uraian, lokasi, dan lampiran, lalu putuskan.
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    value: "accepted",
+                    label: "Terima",
+                    icon: CircleCheck,
+                    on: "bg-[#2fc28a] text-white ring-[#2fc28a] shadow-[0_10px_24px_-12px_#2fc28a]",
+                    off: "bg-[#2fc28a]/12 text-[#1d8a5c] ring-[#2fc28a]/45 hover:bg-[#2fc28a]/20 dark:text-[#5fd8a8]",
+                  },
+                  {
+                    value: "rejected",
+                    label: "Tolak",
+                    icon: CircleX,
+                    on: "bg-[#d62839] text-white ring-[#d62839] shadow-[0_10px_24px_-12px_#d62839]",
+                    off: "bg-[#d62839]/10 text-[#c0222f] ring-[#d62839]/40 hover:bg-[#d62839]/18 dark:text-[#ff7b86]",
+                  },
+                ] as const
+              )
+                .filter((o) => o.value !== report.status)
+                .map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={decision === o.value}
+                    onClick={() => setDecision(o.value)}
+                    className={cn(
+                      "flex items-center justify-center gap-2 rounded-xl py-3 font-bold ring-1 transition active:scale-[0.98]",
+                      decision === o.value ? o.on : o.off,
+                    )}
+                  >
+                    <o.icon className="size-4" aria-hidden="true" /> {o.label}
+                  </button>
+                ))}
+            </div>
+            {decision && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                className="space-y-3"
+              >
+                <label htmlFor="review-note" className="block text-sm font-bold text-malam">
+                  {decision === "rejected" ? "Alasan penolakan" : "Catatan tindak lanjut"}{" "}
+                  <span className="font-normal text-tinta/70">wajib</span>
+                </label>
+                {/* Common notes as a start; the officer completes them (e.g. which police post). */}
+                <div className="flex flex-wrap gap-1.5">
+                  {(decision === "rejected" ? REJECT_NOTES : ACCEPT_NOTES).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setNote(t)}
+                      className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-malam ring-1 ring-malam/10 transition hover:bg-malam/10"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                <Textarea
+                  id="review-note"
+                  rows={3}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={1000}
+                  placeholder={
+                    decision === "rejected"
+                      ? "Contoh: Laporan di luar kewenangan FKDM"
+                      : "Contoh: Laporan telah diteruskan ke Polsek Setiabudi"
+                  }
+                  className="min-h-24"
+                />
+                <p className="text-xs text-tinta/70">Catatan ini terlihat oleh pelapor.</p>
+                {error && (
+                  <p role="alert" className="text-sm font-semibold text-ondel">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={submit}
+                  disabled={review.isPending}
+                  className={cn(
+                    buttonClass.primary,
+                    "w-full py-3",
+                    decision === "accepted"
+                      ? "bg-[#2fc28a] hover:bg-[#27a877]"
+                      : "bg-[#d62839] hover:bg-[#b91f2f]",
+                  )}
+                >
+                  {review.isPending && <Spinner className="size-4" />}
+                  Simpan keputusan
+                </button>
+              </motion.div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

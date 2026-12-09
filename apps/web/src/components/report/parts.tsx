@@ -292,7 +292,7 @@ const EVENT = {
 
 export function Timeline({ events }: { events: ReportDetail["events"] }) {
   return (
-    <ol className="relative space-y-6 before:absolute before:top-2 before:bottom-2 before:left-[17px] before:w-0.5 before:bg-malam/10">
+    <ol className="relative space-y-7 before:absolute before:top-2 before:bottom-2 before:left-[17px] before:w-0.5 before:bg-malam/10">
       {events.map((e) => {
         const meta = EVENT[e.type];
         const rejected = e.toStatus === "rejected";
@@ -311,24 +311,26 @@ export function Timeline({ events }: { events: ReportDetail["events"] }) {
             >
               <Icon className="size-4" aria-hidden="true" />
             </span>
-            <div className="min-w-0 pt-1">
-              <p className="text-sm font-bold text-malam">{label}</p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-tinta/70">
+            <div className="min-w-0 flex-1 pt-1.5">
+              <p className="text-sm leading-tight font-bold text-malam">{label}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 {e.actorName && (
                   <Avatar
                     name={e.actorName}
                     image={e.actorImage}
                     userRole={e.actorRole ?? undefined}
                     ring={1.5}
-                    className="size-5 text-[8px]"
+                    className="size-6 text-[9px]"
                   />
                 )}
-                <span>
-                  {e.actorName ?? "Sistem"} · {dateTime(e.createdAt)}
-                </span>
-              </p>
+                <span className="font-semibold text-tinta/85">{e.actorName ?? "Sistem"}</span>
+                <span aria-hidden="true" className="size-1 rounded-full bg-tinta/30" />
+                <time className="text-tinta/60" dateTime={e.createdAt.toISOString()}>
+                  {dateTime(e.createdAt)}
+                </time>
+              </div>
               {e.body && (
-                <p className="mt-2 rounded-2xl rounded-tl-sm bg-krem px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-tinta/85">
+                <p className="mt-3 rounded-2xl rounded-tl-sm bg-krem px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-tinta/85">
                   {e.body}
                 </p>
               )}
