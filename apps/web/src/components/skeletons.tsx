@@ -62,17 +62,18 @@ function TableRows({ count = 8, cols = 5 }: { count?: number; cols?: number }) {
 export function AdminShellSkeleton() {
   return (
     <Loading label="panel petugas" className="min-h-dvh bg-[#f6f1e6] lg:pl-64">
-      <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 bg-malam p-5 lg:flex">
+      {/* Same colours as the real sidebar: white by day, navy at night (literal, see Sidebar). */}
+      <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 bg-[#fff] p-5 shadow-[1px_0_0_rgba(11,23,54,0.06)] lg:flex dark:bg-[#0b1736]">
         <div className="flex items-center gap-3">
-          <Skeleton dark className="size-11 rounded-full" />
+          <Skeleton className="size-11 rounded-full" />
           <div className="space-y-2">
-            <Skeleton dark className="h-3.5 w-28" />
-            <Skeleton dark className="h-2.5 w-20" />
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-2.5 w-20" />
           </div>
         </div>
         <div className="mt-4 space-y-3">
           {rows(7).map((i) => (
-            <Skeleton key={i} dark className="h-9 w-full rounded-xl" />
+            <Skeleton key={i} className="h-9 w-full rounded-xl" />
           ))}
         </div>
       </div>
