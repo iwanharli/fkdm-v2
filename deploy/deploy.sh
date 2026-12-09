@@ -5,7 +5,11 @@
 #   ./deploy/deploy.sh <commit>     deploy another commit or tag
 #
 # Only committed files are sent (git archive): .env, storage and local files never leave this
-# machine. On the server: install, database migrations, build, pm2 restart, health check.
+# machine. Zero downtime (blue/green): each deploy is built in its own folder
+# <FKDM_DIR>/releases/<rev>-<time> while the running version keeps serving, started on the
+# idle port pair (api 4610/web 4611 or api 4620/web 4621), checked, and only then does nginx
+# switch its upstreams (reload is graceful) and the old processes stop. A failed build or
+# health check leaves the running version untouched. Shared: <FKDM_DIR>/.env, STORAGE_DIR.
 # Settings (override with environment variables):
 #   FKDM_HOST  ssh target, e.g. root@<server> (required; or put it in deploy/.env.deploy)
 #   FKDM_DIR   app folder on server  (default /var/www/_otherproject/fkdm-v2)
@@ -21,45 +25,99 @@ REF="${1:-HEAD}"
 
 cd "$(dirname "$0")/.."
 REV=$(git rev-parse --short "$REF")
+NAME="$REV-$(date +%Y%m%d%H%M%S)"
 [ -n "$(git status --porcelain --untracked-files=no)" ] &&
   echo "Catatan: ada perubahan yang belum di-commit; yang dikirim hanya commit $REV."
 
-echo "› Mengirim $REV ke $HOST:$DIR"
+echo "› Mengirim $REV ke $HOST:$DIR/releases/$NAME"
 git archive --format=tar "$REV" apps packages package.json pnpm-lock.yaml pnpm-workspace.yaml \
   turbo.json tsconfig.base.json deploy |
-  ssh "$HOST" "rm -rf /tmp/fkdm-v2-release && mkdir -p /tmp/fkdm-v2-release && tar -x -C /tmp/fkdm-v2-release"
+  ssh "$HOST" "mkdir -p '$DIR/releases/$NAME' && tar -x -C '$DIR/releases/$NAME'"
 
-ssh "$HOST" bash -s -- "$DIR" "$REV" <<'REMOTE'
+ssh "$HOST" bash -s -- "$DIR" "$REV" "$NAME" <<'REMOTE'
 set -euo pipefail
-DIR="$1"; REV="$2"
-cd "$DIR"
-[ -f .env ] || { echo "✗ $DIR/.env tidak ada"; exit 1; }
+DIR="$1"; REV="$2"; NAME="$3"
+REL="$DIR/releases/$NAME"
+[ -f "$DIR/.env" ] || { echo "✗ $DIR/.env tidak ada"; exit 1; }
 PNPM="npx -y pnpm@12.26.0"
 F="--filter @fkdm/api... --filter @fkdm/worker... --filter @fkdm/web... --filter @fkdm/db..."
+fail() { echo "✗ $1. Versi yang berjalan tidak diubah."; rm -rf "$REL"; exit 1; }
 
-echo "› Backup database sebelum migrasi"
-bash /tmp/fkdm-v2-release/deploy/backup.sh --db-only
+# The nginx file holding the upstreams tells which port pair is live.
+UP=$(grep -l "upstream fkdm_v2_api" /etc/nginx/sites-available/* | head -1)
+LIVE=$(grep -oP 'upstream fkdm_v2_api \{ server 127\.0\.0\.1:\K[0-9]+' "$UP")
+if [ "$LIVE" = 4610 ]; then AP=4620; WP=4621; else AP=4610; WP=4611; fi
+OLD_AP=$LIVE; OLD_WP=$((LIVE + 1))
 
-# Source folders are replaced whole, so files deleted or moved in the repo do not linger (a
-# leftover page breaks the build). Only folders that come with the release are touched.
-R=/tmp/fkdm-v2-release
-for d in apps/*/src apps/*/public apps/*/scripts packages/*/src packages/db/drizzle; do
-  [ -d "$R/$d" ] && rm -rf "$d"
-done
-cp -a $R/. .
-echo "› Memasang paket"
-$PNPM install --frozen-lockfile $F >/tmp/fkdm-v2-install.log 2>&1 || { tail -20 /tmp/fkdm-v2-install.log; exit 1; }
-set -a; . ./.env; set +a
-echo "› Migrasi database"
-( cd packages/db && npx drizzle-kit migrate >/tmp/fkdm-v2-migrate.log 2>&1 ) || { grep -v "postgres://" /tmp/fkdm-v2-migrate.log | tail -20; exit 1; }
-echo "› Build api, worker, web"
-( cd apps/api && $PNPM run build >/dev/null )
-( cd apps/worker && $PNPM run build >/dev/null )
-( cd apps/web && NODE_OPTIONS=--max-old-space-size=3072 $PNPM run build >/tmp/fkdm-v2-build.log 2>&1 ) || { tail -30 /tmp/fkdm-v2-build.log; exit 1; }
+cd "$REL"
+ln -s ../../.env .env
+cp deploy/backup.sh "$DIR/deploy/backup.sh"  # the daily cron runs this copy
 echo "$REV" > REVISION
-echo "› Restart pm2"
-pm2 restart fkdm-v2-api-4610 fkdm-v2-worker fkdm-v2-web-4611 >/dev/null
-rm -rf /tmp/fkdm-v2-release
+# Reuse the previous web build cache so the fresh folder does not build from scratch.
+[ -d "$DIR/current/apps/web/.next/cache" ] && mkdir -p apps/web/.next && cp -a "$DIR/current/apps/web/.next/cache" apps/web/.next/
+
+echo "› Memasang paket"
+$PNPM install --frozen-lockfile $F >/tmp/fkdm-v2-install.log 2>&1 || { tail -20 /tmp/fkdm-v2-install.log; fail "Install gagal"; }
+echo "› Build api, worker, web"
+( cd apps/api && $PNPM run build >/dev/null ) || fail "Build api gagal"
+( cd apps/worker && $PNPM run build >/dev/null ) || fail "Build worker gagal"
+( cd apps/web && NODE_OPTIONS=--max-old-space-size=3072 $PNPM run build >/tmp/fkdm-v2-build.log 2>&1 ) || { tail -30 /tmp/fkdm-v2-build.log; fail "Build web gagal"; }
+
+# Migrations stay additive (the old version keeps running on the same database until the switch).
+echo "› Backup database lalu migrasi"
+bash deploy/backup.sh --db-only
+( cd packages/db && npx drizzle-kit migrate >/tmp/fkdm-v2-migrate.log 2>&1 ) || { grep -v "postgres://" /tmp/fkdm-v2-migrate.log | tail -20; fail "Migrasi gagal"; }
+
+# .env is read by node itself (--env-file) and next.config, so it never sits frozen in pm2's env;
+# API_PORT set here wins over the file.
+cat > ecosystem.config.cjs <<EOF
+const rel = "$REL";
+module.exports = { apps: [
+  { name: "fkdm-v2-api-$AP", cwd: rel + "/apps/api", script: "dist/index.mjs", node_args: "--env-file=../../.env",
+    env: { NODE_ENV: "production", API_PORT: "$AP" }, max_memory_restart: "700M" },
+  { name: "fkdm-v2-web-$WP", cwd: rel + "/apps/web", script: "node_modules/next/dist/bin/next",
+    args: "start -p $WP -H 127.0.0.1", env: { NODE_ENV: "production" }, max_memory_restart: "700M" },
+  { name: "fkdm-v2-worker", cwd: rel + "/apps/worker", script: "dist/index.mjs", node_args: "--env-file=../../.env",
+    env: { NODE_ENV: "production" }, max_memory_restart: "400M" },
+] };
+EOF
+
+echo "› Menyalakan versi baru di port $AP/$WP"
+pm2 delete "fkdm-v2-api-$AP" "fkdm-v2-web-$WP" >/dev/null 2>&1 || true
+pm2 start ecosystem.config.cjs --only "fkdm-v2-api-$AP" >/dev/null
+pm2 start ecosystem.config.cjs --only "fkdm-v2-web-$WP" >/dev/null
+ok=
+for i in $(seq 1 45); do
+  api=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$AP/health" || true)
+  web=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$WP/login" || true)
+  [ "$api" = 200 ] && [ "$web" = 200 ] && { ok=1; break; }
+  sleep 2
+done
+if [ -z "$ok" ]; then
+  pm2 logs "fkdm-v2-api-$AP" --nostream --lines 15 2>&1 | tail -15
+  pm2 delete "fkdm-v2-api-$AP" "fkdm-v2-web-$WP" >/dev/null 2>&1 || true
+  fail "Versi baru tidak sehat (api $api, web $web)"
+fi
+
+echo "› Mengalihkan nginx ke port $AP/$WP"
+cp -p "$UP" "/tmp/fkdm-v2-upstream.bak"
+sed -i -E "s/(upstream fkdm_v2_api \{ server 127\.0\.0\.1:)[0-9]+/\1$AP/; s/(upstream fkdm_v2_web \{ server 127\.0\.0\.1:)[0-9]+/\1$WP/" "$UP"
+if ! nginx -t >/dev/null 2>&1; then
+  cp -p /tmp/fkdm-v2-upstream.bak "$UP"
+  pm2 delete "fkdm-v2-api-$AP" "fkdm-v2-web-$WP" >/dev/null 2>&1 || true
+  fail "Konfigurasi nginx tidak valid"
+fi
+systemctl reload nginx
+ln -sfn "releases/$NAME" "$DIR/current.tmp" && mv -T "$DIR/current.tmp" "$DIR/current"
+
+# Old nginx workers finish their open requests first, then the old version stops.
+sleep 10
+pm2 delete "fkdm-v2-api-$OLD_AP" "fkdm-v2-web-$OLD_WP" fkdm-v2-worker >/dev/null 2>&1 || true
+pm2 start ecosystem.config.cjs --only fkdm-v2-worker >/dev/null
+pm2 save >/dev/null
+
+# Keep the live release plus the two before it (for a look back; rollback = deploy the old commit).
+ls -1dt "$DIR"/releases/*/ | tail -n +4 | xargs -r rm -rf
 REMOTE
 
 echo "› Cek kesehatan $URL"

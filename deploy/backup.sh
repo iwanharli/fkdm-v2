@@ -8,7 +8,7 @@
 # previous snapshot, so each day only costs the new files. Keeps 14 daily database dumps and
 # 7 attachment snapshots. Backups live on the same server: also copy them off-site.
 #
-# Restore (stop the app first: pm2 stop fkdm-v2-api-4610 fkdm-v2-worker fkdm-v2-web-4611):
+# Restore (stop the app first: pm2 stop the fkdm-v2-* processes, see pm2 ls):
 #   database   sudo -u postgres dropdb <db> && sudo -u postgres createdb -O fkdm_v2 <db>
 #              sudo -u postgres pg_restore -d <db> --no-owner < /var/backups/fkdm-v2/db/<file>.dump
 #              (the dump is readable by root only, so feed it on stdin as above)
