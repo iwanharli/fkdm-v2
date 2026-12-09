@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useChatStatus } from "@/components/chat/chat-view";
 import { Skyline } from "@/components/landing/skyline";
 import { shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -77,7 +76,6 @@ export function PageHeader({
 function SectionTabs() {
   const pathname = usePathname();
   const tabs = sectionTabs(pathname, useStaff().role);
-  const unread = useChatStatus().data?.unread ?? 0;
   if (!tabs.length) return null;
   const current = activeHref(pathname, tabs);
   return (
@@ -98,12 +96,6 @@ function SectionTabs() {
             )}
           >
             {t.label}
-            {t.href === "/admin/chat" && unread > 0 && (
-              <span className="rounded-full bg-ondel px-1.5 py-0.5 text-xs leading-none font-bold text-white tabular-nums">
-                {unread > 99 ? "99+" : unread}
-                <span className="sr-only"> pesan belum dibaca</span>
-              </span>
-            )}
             <span
               aria-hidden="true"
               className={cn(

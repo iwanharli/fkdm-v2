@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Megaphone,
+  MessagesSquare,
   Settings,
   UserCog,
   UsersRound,
@@ -88,15 +89,8 @@ export const NAV: {
     accent: "#34c38f",
     items: [
       { href: "/admin/members", label: "Pelapor", icon: UsersRound },
-      {
-        href: "/admin/alerts",
-        label: "Imbauan & Diskusi",
-        icon: Megaphone,
-        tabs: [
-          { href: "/admin/alerts", label: "Imbauan Wilayah" },
-          { href: "/admin/chat", label: "Diskusi Wilayah" },
-        ],
-      },
+      { href: "/admin/alerts", label: "Imbauan Wilayah", icon: Megaphone },
+      { href: "/admin/chat", label: "Diskusi Wilayah", icon: MessagesSquare },
     ],
   },
   {
