@@ -59,12 +59,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
       { href: "/admin/analysis", label: "Analisis Laporan", icon: ChartColumn },
       { href: "/admin/analysis/ringkasan", label: "Ringkasan Mingguan", icon: NotebookText },
       { href: "/admin/early-warning", label: "Peringatan Dini", icon: Activity },
-      {
-        href: "/admin/performance",
-        label: "Kinerja Wilayah",
-        icon: Gauge,
-        roles: ["superadmin", "viewer"],
-      },
+      { href: "/admin/performance", label: "Kinerja Wilayah", icon: Gauge },
     ],
   },
   {
