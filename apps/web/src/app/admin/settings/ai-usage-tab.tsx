@@ -25,7 +25,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Empty, SegmentBar } from "@/components/admin/charts";
+import { BAR_CURSOR, Empty, SegmentBar, SeriesTooltip } from "@/components/admin/charts";
 import { StatTile } from "@/components/admin/stat-tile";
 import { ListSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
@@ -47,12 +47,6 @@ const tokens = (v: number) =>
 const when = (d: Date) =>
   d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 const PURPOSE: Record<string, string> = { weekly: "Analisis mingguan", test: "Uji koneksi" };
-const tooltipStyle = {
-  borderRadius: 12,
-  border: "none",
-  boxShadow: "0 10px 30px -12px rgba(11,23,54,.4)",
-  fontSize: 13,
-};
 
 /** AI spending: the provider balance, costs and every call. */
 export function AiUsageTab() {
@@ -233,13 +227,16 @@ export function AiUsageTab() {
                     width={64}
                   />
                   <Tooltip
-                    cursor={{ fill: "rgb(11 23 54 / 0.05)" }}
-                    contentStyle={tooltipStyle}
-                    formatter={(v, name) =>
-                      name === "costUsd" ? [usd(Number(v)), "Biaya"] : [String(v), "Panggilan"]
-                    }
+                    cursor={BAR_CURSOR}
+                    content={<SeriesTooltip format={usd} total={false} />}
                   />
-                  <Bar dataKey="costUsd" fill="#f2a600" radius={[4, 4, 0, 0]} maxBarSize={22} />
+                  <Bar
+                    dataKey="costUsd"
+                    name="Biaya"
+                    fill="#f2a600"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={22}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -292,9 +289,16 @@ export function AiUsageTab() {
                     width={64}
                   />
                   <Tooltip
-                    contentStyle={tooltipStyle}
-                    labelFormatter={(_, p) => p?.[0]?.payload?.when ?? ""}
-                    formatter={(v) => [usd(Number(v)), "Saldo"]}
+                    cursor={{ stroke: "#8a93a6", strokeWidth: 1 }}
+                    content={({ active, payload }) => (
+                      <SeriesTooltip
+                        active={active}
+                        payload={payload}
+                        label={payload?.[0]?.payload?.when}
+                        format={usd}
+                        total={false}
+                      />
+                    )}
                   />
                   <Area
                     type="stepAfter"

@@ -36,7 +36,7 @@ import {
   YAxis,
 } from "recharts";
 import { useStaff } from "@/components/admin/admin-shell";
-import { Empty, SegmentBar } from "@/components/admin/charts";
+import { BAR_CURSOR, Empty, SegmentBar, SeriesTooltip } from "@/components/admin/charts";
 import { useGlobalFilters } from "@/components/admin/global-filters";
 import { StatTile, type TONE } from "@/components/admin/stat-tile";
 import { STATUS_FILTERS } from "@/components/report/status-badge";
@@ -334,15 +334,7 @@ export function FieldTrend({ data }: { data: Analysis }) {
             axisLine={false}
             tick={{ fill: "#6b6b7b", fontSize: 12 }}
           />
-          <Tooltip
-            cursor={{ fill: "rgb(11 23 54 / 0.05)" }}
-            contentStyle={{
-              borderRadius: 12,
-              border: "none",
-              boxShadow: "0 10px 30px -12px rgba(11,23,54,.4)",
-              fontSize: 13,
-            }}
-          />
+          <Tooltip cursor={BAR_CURSOR} content={<SeriesTooltip />} />
           <Legend
             // Biggest field first, as in the stack; recharts would sort by name.
             itemSorter={(item) => series.findIndex((s) => s.key === item.dataKey)}

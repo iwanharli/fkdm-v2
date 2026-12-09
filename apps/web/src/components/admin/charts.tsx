@@ -138,6 +138,65 @@ export function SegmentBar({ segments }: { segments: Segment[] }) {
 }
 
 const GRID = "var(--chart-grid)";
+
+/** Hover highlight behind a bar group, visible on both themes. */
+export const BAR_CURSOR = { fill: "rgb(127 140 170 / 0.14)", stroke: "none" };
+
+type TipItem = { name?: unknown; value?: unknown; color?: string; dataKey?: unknown };
+
+/**
+ * The house tooltip (navy on both themes) for multi-series charts: the label, then each
+ * non-zero series largest first, and their total when there are several.
+ */
+export function SeriesTooltip({
+  active,
+  payload,
+  label,
+  format = (v) => nf.format(v),
+  total = true,
+}: {
+  active?: boolean;
+  payload?: readonly TipItem[];
+  label?: unknown;
+  format?: (v: number) => string;
+  total?: boolean;
+}) {
+  if (!active || !payload?.length) return null;
+  const rows = payload
+    .map((p) => ({
+      name: String(p.name ?? p.dataKey ?? ""),
+      value: Number(p.value) || 0,
+      color: p.color,
+    }))
+    // One series: show its value even when 0; several: only those with a value.
+    .filter((r) => payload.length === 1 || r.value !== 0)
+    .sort((a, b) => b.value - a.value);
+  const sum = rows.reduce((a, r) => a + r.value, 0);
+  return (
+    <div className="min-w-44 rounded-xl bg-malam px-3 py-2.5 text-white shadow-lg ring-1 ring-white/10">
+      <p className="text-xs text-white/65">{String(label ?? "")}</p>
+      {rows.length ? (
+        <ul className="mt-1.5 space-y-1 text-sm">
+          {rows.map((r) => (
+            <li key={r.name} className="flex items-center gap-2">
+              <span className="size-2 shrink-0 rounded-full" style={{ background: r.color }} />
+              <span className="min-w-0 flex-1 truncate text-white/85">{r.name}</span>
+              <b className="tabular-nums">{format(r.value)}</b>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-white/70">Tidak ada data</p>
+      )}
+      {total && rows.length > 1 && (
+        <p className="mt-1.5 flex justify-between border-t border-white/15 pt-1.5 text-sm">
+          <span className="text-white/65">Total</span>
+          <b className="tabular-nums">{format(sum)}</b>
+        </p>
+      )}
+    </div>
+  );
+}
 const AXIS_TEXT = "#6b6b7b";
 
 type Trend = { bucket: Bucket; points: { start: string; count: number }[] };
@@ -172,7 +231,7 @@ export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | 
       <Tooltip
         cursor={
           variant === "bar"
-            ? { fill: "rgba(11,23,54,0.05)" }
+            ? BAR_CURSOR
             : { stroke: AXIS_TEXT, strokeWidth: 1 }
         }
         content={({ active, payload }) => {
