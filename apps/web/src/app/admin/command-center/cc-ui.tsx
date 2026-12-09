@@ -3,7 +3,7 @@
 // Building blocks of the command center: panels, the alertness gauge and scale, small charts.
 
 import { ALERT_LEVELS, type AlertLevel } from "@fkdm/shared";
-import { type LucideIcon, Maximize2, X } from "lucide-react";
+import { type LucideIcon, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
 import { nf } from "@/lib/format";
@@ -79,11 +79,23 @@ export function Panel({
   accent?: string;
 }) {
   const expand = useContext(ExpandContext);
+  const opens = !!(detail && expand);
   return (
+    // A card with a detail opens it when clicked anywhere, except on its own buttons and links;
+    // keyboard users get the same through the title button.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: mouse shortcut; the title button is the keyboard path
     <section
       aria-label={label ?? title}
-      className={cn(GLASS, "flex min-h-0 flex-col", className)}
+      className={cn(GLASS, "flex min-h-0 flex-col", opens && "cc-clickable", className)}
       style={style}
+      onClick={
+        opens
+          ? (e) => {
+              if ((e.target as HTMLElement).closest("button, a")) return;
+              expand(detail);
+            }
+          : undefined
+      }
     >
       <header
         className={cn(
@@ -96,20 +108,20 @@ export function Panel({
           <Icon className="size-3.5" aria-hidden="true" />
         </span>
         <h2 className="min-w-0 flex-1 truncate text-xs font-extrabold tracking-[0.16em] text-malam uppercase">
-          {title}
+          {opens ? (
+            <button
+              type="button"
+              onClick={() => expand?.(detail as string)}
+              className="max-w-full truncate text-left uppercase"
+              title="Lihat detail lengkap"
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
         </h2>
         {aside}
-        {detail && expand && (
-          <button
-            type="button"
-            onClick={() => expand(detail)}
-            aria-label={`Buka detail ${title.toLowerCase()}`}
-            title="Lihat detail lengkap"
-            className="grid size-6 shrink-0 place-items-center rounded-md text-tinta/70 ring-1 ring-malam/15 transition hover:bg-malam/5 hover:text-malam"
-          >
-            <Maximize2 className="size-3.5" aria-hidden="true" />
-          </button>
-        )}
       </header>
       {/* No scrolling: what does not fit fades out at the bottom edge. */}
       <div

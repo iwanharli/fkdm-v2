@@ -1050,3 +1050,14 @@ body.app-theme {
 :root:not([data-theme="dark"]) .command-center .cc-strip-lead {
   background: linear-gradient(135deg, rgb(245 184 46 / 0.22), rgb(61 123 240 / 0.12));
 }
+
+/* Command center cards that open their detail on click. */
+.command-center .cc-clickable {
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.command-center .cc-clickable:hover {
+  border-color: rgb(245 184 46 / 0.55);
+}

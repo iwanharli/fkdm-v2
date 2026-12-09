@@ -618,7 +618,6 @@ export function CommandCenter() {
           <RankingPanel
             rows={perf.data?.rows}
             level={perf.data?.level}
-            onPick={pickRegion}
             onFocus={setHighlight}
             query={filters.query}
             urgent={spotlight.data}
@@ -1126,7 +1125,6 @@ function AlertnessPanel({
 function RankingPanel({
   rows,
   level,
-  onPick,
   onFocus,
   query,
   urgent,
@@ -1143,7 +1141,6 @@ function RankingPanel({
       }[]
     | undefined;
   level: string | undefined;
-  onPick: (code: string) => void;
   onFocus: (code: string | null) => void;
   query: { regionCode?: string; days: number | null; from?: string; to?: string };
   /** Urgent reports of the shown region (the command center fetches them as the slide changes). */
@@ -1214,16 +1211,13 @@ function RankingPanel({
           onMouseLeave={() => setPaused(false)}
         >
           <AnimatePresence mode="wait" initial={false}>
-            <motion.button
-              type="button"
+            <motion.div
               key={r.code}
-              onClick={() => onPick(r.code)}
               initial={{ opacity: 0, x: 18 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -18 }}
               transition={{ duration: 0.25 }}
               className="block w-full text-left"
-              title="Telusuri wilayah ini"
             >
               <span className="flex items-center gap-3">
                 <span
@@ -1275,7 +1269,7 @@ function RankingPanel({
                   </span>
                 ))}
               </span>
-            </motion.button>
+            </motion.div>
           </AnimatePresence>
           {/* Fixed heights below (fields, urgent) so the card never changes size between slides. */}
           <div className="h-[104px] border-t border-malam/[0.08] pt-2">
