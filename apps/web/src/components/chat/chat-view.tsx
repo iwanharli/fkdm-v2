@@ -2,15 +2,20 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowLeft,
   ChevronRight,
   ExternalLink,
   Hash,
   MessageSquareOff,
   MessagesSquare,
+  RotateCw,
   TriangleAlert,
 } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChatSkeleton } from "@/components/skeletons";
-import { ErrorState } from "@/components/ui/error-state";
+import { ErrorState, StateScreen } from "@/components/ui/error-state";
+import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
 import { nf } from "@/lib/format";
@@ -46,6 +51,7 @@ const LEVEL: Record<number, string> = {
 /** The chat page body for volunteers and staff: open the chat, or jump into one room. */
 export function ChatView({ failed = false }: { failed?: boolean }) {
   const status = useChatStatus();
+  const staff = usePathname().startsWith("/admin");
 
   const data = status.data;
   if (!data)
@@ -61,13 +67,45 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
 
   if (!data.enabled)
     return (
-      <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white px-6 text-center ring-1 ring-malam/[0.07]">
-        <MessageSquareOff className="size-9 text-tinta/70" aria-hidden="true" />
-        <p className="font-bold text-malam">Chat belum diaktifkan</p>
-        <p className="max-w-md text-sm text-tinta/65">
-          Server chat belum tersambung. Hubungi admin FKDM bila Anda membutuhkannya.
+      <StateScreen
+        role="status"
+        mascot="maintenance"
+        quip="Ruang diskusinya sedang dirapikan."
+        title="Diskusi wilayah sedang disiapkan"
+        message={
+          <>
+            Server chat belum tersambung, jadi ruang diskusi belum bisa dibuka. Fitur ini aktif
+            sendiri begitu selesai dipasang. Sementara itu, sampaikan hal mendesak lewat laporan
+            atau hubungi petugas FKDM wilayah Anda.
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => status.refetch()}
+            disabled={status.isFetching}
+            className="inline-flex items-center gap-2 rounded-xl bg-malam px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(11,23,54,0.7)] transition hover:-translate-y-0.5 hover:bg-malam-2 disabled:opacity-70"
+          >
+            {status.isFetching ? (
+              <Spinner className="size-4" />
+            ) : (
+              <RotateCw className="size-4" aria-hidden="true" />
+            )}
+            {status.isFetching ? "Memeriksa…" : "Periksa lagi"}
+          </button>
+          <Link
+            href={staff ? "/admin" : "/dashboard"}
+            className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-malam ring-1 ring-malam/15 transition hover:bg-malam/5"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" /> {staff ? "Ke dasbor" : "Ke beranda"}
+          </Link>
+        </div>
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-tinta/60">
+          <MessageSquareOff className="size-3.5" aria-hidden="true" />
+          Pesan dan notifikasi lain tetap berjalan seperti biasa.
         </p>
-      </div>
+      </StateScreen>
     );
 
   return (

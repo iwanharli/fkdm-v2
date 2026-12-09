@@ -3,12 +3,12 @@
 import { ArrowLeft, LogIn, RotateCw } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Skyline } from "@/components/landing/skyline";
 import { describeError, type ErrorKind } from "@/lib/errors";
 import { rememberNext } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
-import { ErrorMascot } from "./error-mascot";
+import { ErrorMascot, type MascotKind } from "./error-mascot";
 import { Spinner } from "./form";
 
 /** A lighter line under the title, so a dead end feels less like one. */
@@ -132,8 +132,74 @@ export function ErrorState({
     );
 
   return (
+    <StateScreen
+      mascot={info.kind}
+      quip={QUIP[info.kind]}
+      title={info.title}
+      message={info.message}
+      className={className}
+    >
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        {action}
+        {back ? (
+          <Link
+            href={back.href}
+            className="inline-flex items-center gap-2 rounded-xl bg-malam px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(11,23,54,0.7)] transition hover:-translate-y-0.5 hover:bg-malam-2"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" /> {back.label}
+          </Link>
+        ) : (
+          (info.kind === "notFound" || info.kind === "forbidden") && (
+            <button
+              type="button"
+              onClick={() => history.back()}
+              className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-malam ring-1 ring-malam/15 transition hover:bg-malam/5"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" /> Kembali
+            </button>
+          )
+        )}
+      </div>
+      {auto && !retrying && (
+        <p className="flex items-center gap-2 text-xs font-semibold text-tinta/65">
+          <Countdown left={left} total={nextDelay(attempt.current)} />
+          Mencoba lagi otomatis dalam {left} detik
+        </p>
+      )}
+      {info.kind === "offline" && (
+        <p className="text-xs font-semibold text-tinta/65">
+          Halaman dimuat ulang sendiri begitu koneksi kembali.
+        </p>
+      )}
+    </StateScreen>
+  );
+}
+
+/**
+ * A full-size state screen: the mascot over a soft sky with drifting dots and the city, a light
+ * line, the title, the message, then `children` (buttons, notes). Shared by error and
+ * maintenance screens.
+ */
+export function StateScreen({
+  mascot,
+  quip,
+  title,
+  message,
+  children,
+  className,
+  role = "alert",
+}: {
+  mascot: MascotKind;
+  quip: string;
+  title: string;
+  message: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  role?: "alert" | "status";
+}) {
+  return (
     <div
-      role="alert"
+      role={role}
       className={cn(
         "relative isolate flex min-h-[min(40rem,calc(100dvh-var(--topbar-h,0px)-4rem))] w-full flex-col items-center justify-center overflow-hidden rounded-3xl bg-white px-6 pt-10 pb-28 text-center ring-1 ring-malam/[0.07] sm:pb-36",
         className,
@@ -169,7 +235,7 @@ export function ErrorState({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 18 }}
       >
-        <ErrorMascot kind={info.kind} className="size-44 sm:size-52" />
+        <ErrorMascot kind={mascot} className="size-44 sm:size-52" />
       </motion.div>
 
       <motion.div
@@ -178,50 +244,23 @@ export function ErrorState({
         transition={{ delay: 0.15, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="mt-4 max-w-lg"
       >
-        <p className="text-sm font-bold text-[#b07a00]">{QUIP[info.kind]}</p>
+        <p className="text-sm font-bold text-[#b07a00]">{quip}</p>
         <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-malam sm:text-3xl">
-          {info.title}
+          {title}
         </h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-tinta/75">{info.message}</p>
+        <div className="mt-2 text-[15px] leading-relaxed text-tinta/75">{message}</div>
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="mt-6 flex flex-col items-center gap-3"
-      >
-        <div className="flex flex-wrap items-center justify-center gap-2.5">
-          {action}
-          {back ? (
-            <Link
-              href={back.href}
-              className="inline-flex items-center gap-2 rounded-xl bg-malam px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-10px_rgba(11,23,54,0.7)] transition hover:-translate-y-0.5 hover:bg-malam-2"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" /> {back.label}
-            </Link>
-          ) : (info.kind === "notFound" || info.kind === "forbidden") && (
-            <button
-              type="button"
-              onClick={() => history.back()}
-              className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-malam ring-1 ring-malam/15 transition hover:bg-malam/5"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" /> Kembali
-            </button>
-          )}
-        </div>
-        {auto && !retrying && (
-          <p className="flex items-center gap-2 text-xs font-semibold text-tinta/65">
-            <Countdown left={left} total={nextDelay(attempt.current)} />
-            Mencoba lagi otomatis dalam {left} detik
-          </p>
-        )}
-        {info.kind === "offline" && (
-          <p className="text-xs font-semibold text-tinta/65">
-            Halaman dimuat ulang sendiri begitu koneksi kembali.
-          </p>
-        )}
-      </motion.div>
+      {children && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-6 flex flex-col items-center gap-3"
+        >
+          {children}
+        </motion.div>
+      )}
     </div>
   );
 }

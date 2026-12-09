@@ -1,5 +1,8 @@
 import type { ErrorKind } from "@/lib/errors";
 
+/** Every mood: the error kinds plus "maintenance" (a feature being set up or repaired). */
+export type MascotKind = ErrorKind | "maintenance";
+
 // A small FKDM server with a face, one mood per kind of error. Loops live in globals.css
 // (.em-*), all paused for people who prefer less motion.
 const NAVY = "#0b1736";
@@ -8,7 +11,7 @@ const GOLD = "#f5b82e";
 const RED = "#d62839";
 const CHEEK = "#ff8fa3";
 
-function Eyes({ kind }: { kind: ErrorKind }) {
+function Eyes({ kind }: { kind: MascotKind }) {
   // Sleepy (server away), dizzy (it broke), otherwise open eyes that blink.
   if (kind === "unreachable")
     return (
@@ -37,7 +40,7 @@ function Eyes({ kind }: { kind: ErrorKind }) {
   );
 }
 
-function Mouth({ kind }: { kind: ErrorKind }) {
+function Mouth({ kind }: { kind: MascotKind }) {
   const sad = kind === "offline" || kind === "server";
   if (kind === "notFound") return <ellipse cx="100" cy="110" rx="5" ry="6" fill="#fff" />;
   if (kind === "forbidden")
@@ -54,8 +57,41 @@ function Mouth({ kind }: { kind: ErrorKind }) {
 }
 
 /** What the mascot holds or what floats around it. */
-function Extra({ kind }: { kind: ErrorKind }) {
+function Extra({ kind }: { kind: MascotKind }) {
   switch (kind) {
+    case "maintenance":
+      return (
+        <>
+          {/* A hard hat, a wrench in hand and a turning gear: busy, not broken. */}
+          <path d="M58 54a42 34 0 0 1 84 0z" fill={GOLD} />
+          <rect x="50" y="51" width="100" height="9" rx="4.5" fill="#d99a12" />
+          <rect x="95" y="21" width="10" height="33" rx="4" fill="#ffd36e" />
+          <g className="em-wiggle" style={{ transformOrigin: "150px 150px" }}>
+            <rect x="146" y="112" width="9" height="44" rx="4.5" fill="#c3cad8" transform="rotate(-35 150 134)" />
+            <path
+              d="M164 96a14 14 0 1 0 4 19l-8-3-3-8 5-6z"
+              fill="#c3cad8"
+              transform="rotate(-35 160 106)"
+            />
+          </g>
+          <g className="em-orbit" style={{ transformOrigin: "40px 52px" }}>
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+              <rect
+                key={a}
+                x="36.5"
+                y="34"
+                width="7"
+                height="8"
+                rx="1.5"
+                fill={GOLD}
+                transform={`rotate(${a} 40 52)`}
+              />
+            ))}
+            <circle cx="40" cy="52" r="13" fill={GOLD} />
+            <circle cx="40" cy="52" r="5" fill="#fff" />
+          </g>
+        </>
+      );
     case "unreachable":
       return (
         <>
@@ -162,14 +198,18 @@ function Extra({ kind }: { kind: ErrorKind }) {
   }
 }
 
-export function ErrorMascot({ kind, className }: { kind: ErrorKind; className?: string }) {
+export function ErrorMascot({ kind, className }: { kind: MascotKind; className?: string }) {
   return (
     <svg viewBox="0 0 200 210" className={className} aria-hidden="true">
       <ellipse className="em-shadow" cx="100" cy="196" rx="44" ry="7" fill={NAVY} opacity="0.12" />
       <g className="em-float">
         {/* Antenna with a blinking light */}
-        <path d="M100 40v-14" stroke={PANEL} strokeWidth="5" strokeLinecap="round" />
-        <circle className="em-led" cx="100" cy="22" r="6" fill={kind === "server" ? RED : GOLD} />
+        {kind !== "maintenance" && (
+          <>
+            <path d="M100 40v-14" stroke={PANEL} strokeWidth="5" strokeLinecap="round" />
+            <circle className="em-led" cx="100" cy="22" r="6" fill={kind === "server" ? RED : GOLD} />
+          </>
+        )}
         {/* Body */}
         {/* A light rim keeps the navy body visible on the night theme. */}
         <rect x="48" y="40" width="104" height="112" rx="28" fill={NAVY} stroke="#3d5a9e" strokeWidth="2.5" />
