@@ -7,7 +7,6 @@ import { ALERTNESS_PARTS, type alertness, type Dashboard } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity,
   CircleGauge,
   Gauge as GaugeIcon,
   PieChart,
@@ -20,16 +19,15 @@ import {
 import { CategoryIcon } from "@/components/report/category-icon";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { orpc } from "@/lib/api";
-import { ago, bucketLabel, dateTime, nf, shortRegion } from "@/lib/format";
+import { ago, dateTime, nf, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { DetailModal, Donut, Gauge, LEVEL_STYLE, Lines, TrendChart, WELL } from "./cc-ui";
+import { DetailModal, Donut, Gauge, LEVEL_STYLE, Lines, WELL } from "./cc-ui";
 
 export type DetailKey =
   | "alertness"
   | "ranking"
   | "signals"
   | "spotlight"
-  | "trend"
   | "status"
   | "feed"
   | "fields"
@@ -67,7 +65,6 @@ const META: Record<DetailKey, { title: string; icon: LucideIcon; tone: string }>
   ranking: { title: "Kinerja per wilayah", icon: Trophy, tone: "text-[#8a5a00] bg-emas/20" },
   signals: { title: "Peringatan dini", icon: TriangleAlert, tone: "text-ondel bg-ondel/10" },
   spotlight: { title: "Laporan mendesak menunggu", icon: Siren, tone: "text-ondel bg-ondel/10" },
-  trend: { title: "Tren laporan", icon: Activity, tone: "text-[#1d4fd7] bg-[#eaf1ff]" },
   status: { title: "Status laporan", icon: PieChart, tone: "text-[#1d6b4c] bg-kelapa/12" },
   feed: { title: "Laporan masuk", icon: Radio, tone: "text-[#1d4fd7] bg-[#eaf1ff]" },
   fields: { title: "Bidang laporan", icon: Tags, tone: "text-[#6a35c9] bg-[#efe7ff]" },
@@ -146,7 +143,6 @@ export function CommandDetail({
         <ReportsDetail query={query} urgentWaiting onPick={(c) => go(() => onReport(c))()} />
       )}
       {detail === "feed" && <ReportsDetail query={query} onPick={(c) => go(() => onReport(c))()} />}
-      {detail === "trend" && <TrendDetail dash={dash} />}
       {detail === "status" && <StatusDetail dash={dash} />}
       {detail === "fields" && <FieldsDetail dash={dash} />}
       {detail === "review" && (
@@ -479,58 +475,6 @@ function ReportsDetail({
 }
 
 /* ---------------------------------------------------------------- figures */
-
-function TrendDetail({ dash }: { dash: Dashboard | undefined }) {
-  if (!dash) return <Lines n={4} />;
-  const pts = dash.trend.points;
-  const idx = pts.length
-    ? [
-        0,
-        Math.floor(pts.length / 4),
-        Math.floor(pts.length / 2),
-        Math.floor((3 * pts.length) / 4),
-        pts.length - 1,
-      ]
-    : [];
-  return (
-    <div className="space-y-6">
-      <div className={cn(WELL, "p-5")}>
-        <TrendChart
-          points={pts}
-          height={220}
-          labels={idx.map((n) => {
-            const p = pts[n];
-            return p ? bucketLabel(p.start, dash.trend.bucket) : "";
-          })}
-        />
-      </div>
-      <div className={cn(WELL, "overflow-x-auto")}>
-        <table className="w-full">
-          <thead className="border-b border-malam/[0.08]">
-            <tr>
-              <th className={TH}>Periode</th>
-              <th className={cn(TH, "text-right")}>Masuk</th>
-              <th className={cn(TH, "text-right")}>Diterima</th>
-              <th className={cn(TH, "text-right")}>Porsi diterima</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...pts].reverse().map((p) => (
-              <tr key={p.start} className="border-b border-malam/[0.05] last:border-0">
-                <td className={TD}>{bucketLabel(p.start, dash.trend.bucket, true)}</td>
-                <td className={cn(TD, "text-right font-bold tabular-nums")}>
-                  {nf.format(p.count)}
-                </td>
-                <td className={cn(TD, "text-right tabular-nums")}>{nf.format(p.accepted)}</td>
-                <td className={cn(TD, "text-right tabular-nums")}>{pct(p.accepted, p.count)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 function StatusDetail({ dash }: { dash: Dashboard | undefined }) {
   if (!dash) return <Lines n={3} />;

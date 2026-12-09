@@ -9,7 +9,6 @@ import {
 } from "@fkdm/shared";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import {
-  Activity,
   ArrowDownRight,
   ArrowUpRight,
   Box,
@@ -18,7 +17,6 @@ import {
   ChevronRight,
   CircleGauge,
   Flag,
-  Gauge as GaugeIcon,
   Info,
   Landmark,
   LocateFixed,
@@ -33,7 +31,6 @@ import {
   Radio,
   ShieldCheck,
   Siren,
-  Tags,
   Trophy,
   Volume2,
   VolumeX,
@@ -43,7 +40,7 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { FkdmLogo } from "@/components/landing/logo";
@@ -52,7 +49,7 @@ import { STATUS_FILTERS } from "@/components/report/status-badge";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
-import { ago, bucketLabel, nf, shortRegion } from "@/lib/format";
+import { ago, nf, shortRegion } from "@/lib/format";
 import { useReviewRules } from "@/lib/rules";
 import { readStored, writeStored } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
@@ -67,7 +64,6 @@ import {
   LEVEL_STYLE,
   Lines,
   Panel,
-  TrendChart,
   WELL,
 } from "./cc-ui";
 import { IssuePanel } from "./issue-panel";
@@ -137,10 +133,10 @@ function chime() {
 }
 
 /**
- * Live command center. The 3D map of reports fills the screen; around it: the alertness index
- * and the busiest regions (left), urgent reports, trend and status mix (right), and incoming
- * reports, fields, review performance and activity (bottom). Everything refreshes every 15
- * seconds; reports that arrive while it is open ripple on the map, and urgent ones raise an alert.
+ * Live command center. The 3D map of reports fills the screen; beside it: the alertness index,
+ * the busiest regions and incoming reports (left), urgent reports and a summary of statuses,
+ * review performance and fields (right). Everything refreshes every 15 seconds; reports that
+ * arrive while it is open ripple on the map, and urgent ones raise an alert.
  */
 export function CommandCenter() {
   const filters = useGlobalFilters();
@@ -148,7 +144,6 @@ export function CommandCenter() {
   const rules = useReviewRules();
   // Same breakpoints as the .command-center layout variables in globals.css.
   const wide = useMedia("(min-width: 1024px)", true);
-  const bottom = useMedia("(min-width: 1280px) and (min-height: 860px)", true);
   const now = useNow();
 
   // Region trail: Jakarta › Kota › Kecamatan › Kelurahan.
@@ -322,7 +317,7 @@ export function CommandCenter() {
     ? {
         top: 110,
         right: (xl2 ? 420 : 380) + 70,
-        bottom: bottom ? 250 : 30,
+        bottom: 30,
         left: (xl2 ? 368 : 336) + 70,
       }
     : { top: 130, right: 20, bottom: 110, left: 20 };
@@ -611,17 +606,8 @@ export function CommandCenter() {
             total={urgentWaiting.data?.total}
             onPick={openReport}
           />
-          <TrendPanel dash={dash.data} />
-          <StatusPanel dash={dash.data} />
+          <SummaryPanel dash={dash.data} queue={queue.data?.counts} sla={rules?.sla} />
         </aside>
-
-        {/* ------------------------------------------------ bottom row */}
-        {bottom && (
-          <div className="cc-bottom absolute inset-x-3 bottom-3 z-10 grid grid-cols-2 gap-3">
-            <FieldsPanel dash={dash.data} />
-            <ReviewPanel dash={dash.data} queue={queue.data?.counts} sla={rules?.sla} />
-          </div>
-        )}
 
         {/* Narrow screens: the figures along the bottom */}
         <div className="absolute inset-x-3 bottom-3 z-10 lg:hidden">
@@ -1365,52 +1351,17 @@ function SpotlightPanel({
   );
 }
 
-const BUCKET = { day: "per hari", week: "per minggu", month: "per bulan" } as const;
-
-function TrendPanel({ dash }: { dash: Dashboard | undefined }) {
-  const pts = dash?.trend.points ?? [];
-  const idx = pts.length ? [0, Math.floor((pts.length - 1) / 2), pts.length - 1] : [];
-  return (
-    <Panel
-      icon={Activity}
-      title="Tren laporan"
-      detail="trend"
-      tone="text-[#1d4fd7] bg-[#eaf1ff]"
-      aside={
-        <span className="flex items-center gap-3 text-xs font-semibold text-tinta/70">
-          <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-[var(--chart-ink)]" /> Masuk
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-emas" /> Diterima
-          </span>
-        </span>
-      }
-    >
-      {!dash ? (
-        <Lines n={2} />
-      ) : (
-        <>
-          <p className="mb-1 flex items-baseline gap-2">
-            <span className="text-2xl leading-none font-extrabold text-[#8a5a00]">
-              <Figure value={dash.totals.total} />
-            </span>
-            <span className="text-sm text-tinta/70">laporan · {BUCKET[dash.trend.bucket]}</span>
-          </p>
-          <TrendChart
-            points={pts}
-            labels={idx.map((n) => {
-              const p = pts[n];
-              return p ? bucketLabel(p.start, dash.trend.bucket) : "";
-            })}
-          />
-        </>
-      )}
-    </Panel>
-  );
-}
-
-function StatusPanel({ dash }: { dash: Dashboard | undefined }) {
+/** Status mix, review performance and fields in one compact card; each section opens its detail. */
+function SummaryPanel({
+  dash,
+  queue,
+  sla,
+}: {
+  dash: Dashboard | undefined;
+  queue: { urgent: number; normal: number; late: number } | undefined;
+  sla: { high: number; normal: number } | undefined;
+}) {
+  const expand = useContext(ExpandContext);
   const t = dash?.totals;
   const parts = t
     ? [
@@ -1419,50 +1370,138 @@ function StatusPanel({ dash }: { dash: Dashboard | undefined }) {
         { label: "Ditolak", value: t.rejected, color: "#dc2626" },
       ]
     : [];
+  const decided = t ? t.accepted + t.rejected : 0;
+  const pct = t?.total ? Math.round((decided / t.total) * 100) : 0;
+  const fields = dash?.byField ?? [];
+  const fieldSum = fields.reduce((n, f) => n + f.count, 0);
+  const section = (label: string, key: string, aside?: ReactNode) => (
+    <div className="mb-1.5 flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => expand?.(key)}
+        className="text-xs font-extrabold tracking-[0.14em] text-tinta/70 uppercase transition hover:text-malam"
+        title="Lihat detail"
+      >
+        {label} ›
+      </button>
+      {aside}
+    </div>
+  );
   return (
     <Panel
       icon={PieChart}
-      title="Status laporan"
-      detail="status"
+      title="Ringkasan laporan"
       tone="text-[#1d6b4c] bg-kelapa/12"
+      detail="status"
     >
       {!t ? (
-        <Lines n={2} />
+        <Lines n={3} />
       ) : (
-        <div className="flex items-center gap-4">
-          <Donut parts={parts} total={t.total} caption="Laporan" />
-          <ul className="min-w-0 flex-1 space-y-1.5">
-            {parts.map((p) => {
-              const pct = t.total ? (p.value / t.total) * 100 : 0;
-              return (
-                <li key={p.label} className="text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="size-2.5 rounded-sm" style={{ background: p.color }} />
-                    <span className="flex-1 font-semibold text-malam">{p.label}</span>
-                    <span className="text-tinta/70 tabular-nums">{nf.format(p.value)}</span>
-                    <span className="w-11 text-right font-extrabold text-malam tabular-nums">
-                      {pct.toFixed(0)}%
-                    </span>
-                  </div>
-                  <div className="mt-1 ml-[18px] h-1 overflow-hidden rounded-full bg-malam/[0.06]">
-                    <motion.div
-                      className="h-full rounded-full"
-                      style={{ background: p.color }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                    />
-                  </div>
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <Donut parts={parts} total={t.total} caption="Laporan" className="size-[76px]" />
+            <ul className="min-w-0 flex-1 space-y-1">
+              {parts.map((p) => (
+                <li key={p.label} className="flex items-center gap-2 text-sm">
+                  <span className="size-2.5 shrink-0 rounded-sm" style={{ background: p.color }} />
+                  <span className="flex-1 font-semibold text-malam">{p.label}</span>
+                  <span className="font-extrabold text-malam tabular-nums">
+                    {nf.format(p.value)}
+                  </span>
+                  <span className="w-10 text-right text-xs text-tinta/70 tabular-nums">
+                    {t.total ? Math.round((p.value / t.total) * 100) : 0}%
+                  </span>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </div>
+
+          <div className="border-t border-malam/[0.08] pt-2.5">
+            {section(
+              "Kinerja tinjau",
+              "review",
+              sla && (
+                <span className="text-xs text-tinta/70">
+                  tenggat {sla.high}/{sla.normal} jam
+                </span>
+              ),
+            )}
+            <div className="flex items-center gap-3">
+              <span className="text-2xl leading-none font-extrabold text-malam">
+                <Figure value={pct} />
+                <span className="text-sm">%</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block h-1.5 overflow-hidden rounded-full bg-malam/[0.06]">
+                  <motion.span
+                    className="block h-full rounded-full bg-gradient-to-r from-kelapa to-emas"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${pct}%` }}
+                  />
+                </span>
+                <span className="mt-0.5 block text-xs text-tinta/70">
+                  {nf.format(decided)} dari {nf.format(t.total)} diputuskan
+                </span>
+              </span>
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
+              {[
+                { label: "Mendesak", value: queue?.urgent ?? t.urgentPending, red: true },
+                {
+                  label: "Biasa",
+                  value: queue?.normal ?? Math.max(t.submitted - t.urgentPending, 0),
+                },
+                { label: "Lewat", value: queue?.late, red: true },
+              ].map((x) => (
+                <span key={x.label} className={cn(WELL, "px-2 py-1")}>
+                  <span
+                    className={cn(
+                      "block text-base font-extrabold tabular-nums",
+                      x.red && x.value ? "text-ondel" : "text-malam",
+                    )}
+                  >
+                    {x.value === undefined ? "-" : nf.format(x.value)}
+                  </span>
+                  <span className="block text-xs text-tinta/70">{x.label}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {fields.length > 0 && (
+            <div className="border-t border-malam/[0.08] pt-2.5">
+              {section("Bidang", "fields")}
+              <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+                {fields.map((f) => (
+                  <motion.span
+                    key={f.code}
+                    className="h-full first:rounded-l-full last:rounded-r-full"
+                    style={{ background: f.color ?? "#64748b" }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(f.count / fieldSum) * 100}%` }}
+                    title={`${f.name}: ${f.count}`}
+                  />
+                ))}
+              </div>
+              <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                {fields.slice(0, 6).map((f) => (
+                  <li key={f.code} className="flex items-center gap-1.5 text-xs">
+                    <span
+                      className="size-2 rounded-sm"
+                      style={{ background: f.color ?? "#64748b" }}
+                    />
+                    <span className="font-semibold text-malam">{f.name}</span>
+                    <span className="text-tinta/70 tabular-nums">{nf.format(f.count)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </Panel>
   );
 }
-
-/* ================================================================ bottom */
 
 function FeedPanel({
   items,
@@ -1554,147 +1593,6 @@ function FeedPanel({
             })}
           </AnimatePresence>
         </ul>
-      )}
-    </Panel>
-  );
-}
-
-function FieldsPanel({ dash }: { dash: Dashboard | undefined }) {
-  const fields = dash?.byField ?? [];
-  const sum = fields.reduce((n, f) => n + f.count, 0);
-  return (
-    <Panel
-      icon={Tags}
-      title="Bidang laporan"
-      detail="fields"
-      tone="text-[#6a35c9] bg-[#efe7ff]"
-      bodyClassName="scroll-quiet overflow-y-auto"
-    >
-      {!dash ? (
-        <Lines n={3} />
-      ) : !fields.length ? (
-        <p className="py-6 text-center text-sm text-tinta/70">Belum ada laporan.</p>
-      ) : (
-        <ul className="space-y-2">
-          {fields.map((f) => {
-            const pct = sum ? (f.count / sum) * 100 : 0;
-            return (
-              <li key={f.code} className="flex items-center gap-2.5">
-                <span
-                  className="size-2.5 shrink-0 rounded-sm"
-                  style={{ background: f.color ?? "#64748b" }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="truncate font-bold text-malam">{f.name}</span>
-                    <span className="font-extrabold text-malam tabular-nums">
-                      {nf.format(f.count)}{" "}
-                      <span className="text-xs font-semibold text-tinta/70">{pct.toFixed(0)}%</span>
-                    </span>
-                  </span>
-                  <span className="mt-1 block h-1 overflow-hidden rounded-full bg-malam/[0.06]">
-                    <motion.span
-                      className="block h-full rounded-full"
-                      style={{ background: f.color ?? "#64748b" }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                    />
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Panel>
-  );
-}
-
-function ReviewPanel({
-  dash,
-  queue,
-  sla,
-}: {
-  dash: Dashboard | undefined;
-  queue: { urgent: number; normal: number; late: number } | undefined;
-  sla: { high: number; normal: number } | undefined;
-}) {
-  const t = dash?.totals;
-  const decided = t ? t.accepted + t.rejected : 0;
-  const pct = t?.total ? Math.round((decided / t.total) * 100) : 0;
-  const tiles = t
-    ? [
-        { label: "Mendesak", value: queue?.urgent ?? t.urgentPending, red: true },
-        {
-          label: "Biasa",
-          value: queue?.normal ?? Math.max(t.submitted - t.urgentPending, 0),
-        },
-        { label: "Lewat tenggat", value: queue?.late, red: true },
-      ]
-    : [];
-  return (
-    <Panel
-      icon={GaugeIcon}
-      title="Kinerja tinjau"
-      detail="review"
-      tone="text-[#1d6b4c] bg-kelapa/12"
-      aside={
-        queue && (
-          <span
-            className="hidden text-xs font-semibold text-tinta/70 2xl:inline"
-            title="Kotak bawah: antrean sekarang, tanpa filter periode"
-          >
-            Antrean saat ini
-          </span>
-        )
-      }
-    >
-      {!t ? (
-        <Lines n={3} />
-      ) : (
-        <div className="flex h-full flex-col gap-2">
-          <div className={cn(WELL, "px-3 py-2")}>
-            <p className="flex items-center justify-between gap-2 text-xs font-bold tracking-[0.12em] text-tinta/70 uppercase">
-              Sudah diputuskan
-              {sla && (
-                <span className="hidden font-semibold tracking-normal normal-case 2xl:inline">
-                  Tenggat {sla.high}/{sla.normal} jam
-                </span>
-              )}
-            </p>
-            <p className="mt-1 flex items-baseline gap-2">
-              <span className="text-3xl leading-none font-extrabold text-malam">
-                <Figure value={pct} />
-                <span className="text-xl">%</span>
-              </span>
-              <span className="text-sm text-tinta/70">
-                {nf.format(decided)} dari {nf.format(t.total)}
-              </span>
-            </p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-malam/[0.06]">
-              <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-kelapa to-emas"
-                initial={{ width: 0 }}
-                animate={{ width: `${pct}%` }}
-              />
-            </div>
-          </div>
-          <div className="grid flex-1 grid-cols-3 gap-2">
-            {tiles.map((s) => (
-              <div key={s.label} className={cn(WELL, "flex flex-col justify-center px-2.5 py-1.5")}>
-                <p
-                  className={cn(
-                    "text-xl leading-none font-extrabold tabular-nums",
-                    s.red && s.value ? "text-ondel" : "text-malam",
-                  )}
-                >
-                  {s.value === undefined ? "-" : nf.format(s.value)}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-tinta/70">{s.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
     </Panel>
   );

@@ -805,17 +805,6 @@ body.app-theme {
     --cc-right: 420px;
   }
 }
-@media (min-width: 1280px) and (min-height: 860px) {
-  .command-center {
-    --cc-bottom: 190px;
-    --cc-gap: 20px;
-  }
-}
-@media (min-width: 1280px) and (min-height: 1000px) {
-  .command-center {
-    --cc-bottom: 214px;
-  }
-}
 @media (min-width: 1024px) {
   .command-center .cc-left {
     width: var(--cc-left);
