@@ -99,7 +99,7 @@ export function googleErrorMessage(code: string | null): string {
       return "Email Google ini sudah dipakai akun FKDM lain, atau belum terverifikasi oleh Google.";
     case "signup_disabled":
     case "account_not_linked":
-      return "Akun Google ini belum terhubung ke akun FKDM. Masuk dengan ID Anggota, lalu hubungkan Google di Biodata.";
+      return "Email Google ini tidak cocok dengan akun FKDM yang emailnya terverifikasi. Masuk dengan ID Anggota, lalu hubungkan Google di Biodata.";
     case "access_denied":
       return "Login Google dibatalkan.";
     default:

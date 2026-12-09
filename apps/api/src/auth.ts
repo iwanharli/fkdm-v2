@@ -38,8 +38,9 @@ async function passwordChanged(
 }
 
 /**
- * Google sign-in, only when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set. A pelapor links
- * Google from their biodata (that verifies their email); afterwards they may sign in with it.
+ * Google sign-in, only when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set. An account whose
+ * email is verified signs in with the Google account of that same email directly (linked on first
+ * use). An unverified account links Google from its biodata first (that verifies its email).
  * Google never creates accounts: unknown Google accounts are refused.
  */
 export const googleEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -130,8 +131,10 @@ export const auth = betterAuth({
       enabled: true,
       // The Google email becomes the account email (see the account hooks below).
       allowDifferentEmails: true,
-      // Only an explicit link from a signed-in account; never by matching emails.
-      disableImplicitLinking: true,
+      // Signing in with Google links by matching email only when both sides are verified:
+      // Google's email_verified and the account's own emailVerified (requireLocalEmailVerified).
+      disableImplicitLinking: false,
+      requireLocalEmailVerified: true,
     },
   },
   plugins: [

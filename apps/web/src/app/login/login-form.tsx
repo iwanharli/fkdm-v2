@@ -181,7 +181,7 @@ export function LoginForm() {
           </div>
           <GoogleButton onClick={() => signInWithGoogle()}>Masuk dengan Google</GoogleButton>
           <p className="mt-2 text-center text-xs text-tinta/50 dark:text-white/50">
-            Untuk akun yang sudah menghubungkan Google di Biodata.
+            Pakai akun Google dengan email terverifikasi yang sama dengan akun FKDM Anda.
           </p>
         </>
       )}
