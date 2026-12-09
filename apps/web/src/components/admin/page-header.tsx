@@ -3,7 +3,7 @@
 import { MapPin } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Skyline } from "@/components/landing/skyline";
 import { shortRegion } from "@/lib/format";
@@ -89,29 +89,33 @@ function SectionTabs({ tabs: own }: { tabs?: NavTab[] }) {
       aria-label="Bagian halaman"
       className="section-tabs scroll-quiet -mb-4 mt-4 flex gap-1 overflow-x-auto border-t border-malam/[0.07] bg-[#eef1f7] py-2 print:hidden"
     >
-      {tabs.map((t) => {
+      {tabs.map((t, i) => {
         const active = t.href === current;
         return (
-          <Link
-            key={t.href}
-            href={t.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "relative inline-flex shrink-0 items-center rounded-xl px-3.5 py-1.5 text-sm font-bold whitespace-nowrap transition",
-              active
-                ? "bg-white text-malam shadow-[0_2px_8px_-2px_rgba(11,23,54,0.18)] ring-1 ring-malam/[0.06]"
-                : "text-tinta/65 hover:bg-white/60 hover:text-malam",
+          <Fragment key={t.href}>
+            {t.divider && i > 0 && (
+              <span aria-hidden="true" className="mx-1.5 my-1.5 w-px shrink-0 bg-malam/15" />
             )}
-          >
-            {t.label}
-            <span
-              aria-hidden="true"
+            <Link
+              href={t.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "absolute inset-x-3.5 -bottom-px h-[3px] rounded-t-full transition-colors",
-                active ? "bg-emas" : "bg-transparent",
+                "relative inline-flex shrink-0 items-center rounded-xl px-3.5 py-1.5 text-sm font-bold whitespace-nowrap transition",
+                active
+                  ? "bg-white text-malam shadow-[0_2px_8px_-2px_rgba(11,23,54,0.18)] ring-1 ring-malam/[0.06]"
+                  : "text-tinta/65 hover:bg-white/60 hover:text-malam",
               )}
-            />
-          </Link>
+            >
+              {t.label}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute inset-x-3.5 -bottom-px h-[3px] rounded-t-full transition-colors",
+                  active ? "bg-emas" : "bg-transparent",
+                )}
+              />
+            </Link>
+          </Fragment>
         );
       })}
     </nav>

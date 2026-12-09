@@ -16,6 +16,8 @@ import {
 export type NavTab = {
   href: string;
   label: string;
+  /** Starts a new group in the tab bar: a thin line before it. */
+  divider?: boolean;
   /** Visible only to these roles. */
   roles?: string[];
 };
@@ -93,17 +95,18 @@ export const NAV: {
         icon: Settings,
         roles: SUPERADMIN,
         tabs: [
+          // Content people read, then how reports are handled, connections, AI, the record.
           { href: "/admin/settings", label: "Halaman Publik" },
           { href: "/admin/settings/bantuan", label: "Tanya Jawab" },
-          { href: "/admin/settings/notifikasi", label: "Penerima Laporan Mendesak" },
+          { href: "/admin/categories", label: "Kategori Laporan", divider: true },
           { href: "/admin/settings/aturan", label: "Tenggat & Peringatan Dini" },
-          { href: "/admin/settings/email", label: "Server Email" },
+          { href: "/admin/settings/notifikasi", label: "Penerima Laporan Mendesak" },
+          { href: "/admin/settings/email", label: "Server Email", divider: true },
           { href: "/admin/settings/chat", label: "Chat Matrix" },
           { href: "/admin/settings/lokasi", label: "Nama Jalan Otomatis" },
-          { href: "/admin/settings/ai", label: "Analisis AI" },
+          { href: "/admin/settings/ai", label: "Analisis AI", divider: true },
           { href: "/admin/settings/ai/penggunaan", label: "Biaya AI" },
-          { href: "/admin/categories", label: "Kategori Laporan" },
-          { href: "/admin/audit", label: "Log Audit" },
+          { href: "/admin/audit", label: "Log Audit", divider: true },
         ],
       },
     ],
