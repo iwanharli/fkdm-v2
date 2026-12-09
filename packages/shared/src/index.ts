@@ -12,6 +12,7 @@ export * from "./enums.ts";
 export * from "./exports.ts";
 export * from "./geo.ts";
 export * from "./geocode.ts";
+export * from "./google-settings.ts";
 export * from "./jobs.ts";
 export * from "./keywords.ts";
 export * from "./mail-settings.ts";

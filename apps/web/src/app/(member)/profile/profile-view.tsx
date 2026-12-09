@@ -10,7 +10,7 @@ import { IdentityCard } from "@/components/account/identity-card";
 import { MyReportsStats, PrefsForm } from "@/components/account/profile-sections";
 import { SessionsCard } from "@/components/account/sessions";
 import { TwoFactorCard } from "@/components/account/two-factor";
-import { GOOGLE_ENABLED } from "@/lib/auth";
+import { useGoogleEnabled } from "@/lib/use-google";
 import { cn } from "@/lib/utils";
 
 const BASE = "/profile";
@@ -70,10 +70,11 @@ export function ProfileFrame({ children }: { children: ReactNode }) {
 }
 
 export function DataDiriSection() {
+  const googleEnabled = useGoogleEnabled();
   return (
     <div className="space-y-6">
       <BiodataForm />
-      {!GOOGLE_ENABLED && <EmailChangeCard hideWhenUnset />}
+      {!googleEnabled && <EmailChangeCard hideWhenUnset />}
     </div>
   );
 }

@@ -23,6 +23,7 @@ import {
 } from "./enums.ts";
 import { distanceMeters } from "./geo.ts";
 import { geocodeSettingsInput, geocodeSettingsView } from "./geocode.ts";
+import { googleSettingsInput, googleSettingsView, googleTestOutput } from "./google-settings.ts";
 import { mailSettingsInput, mailSettingsView, mailTestInput } from "./mail-settings.ts";
 import {
   avatarPresetIds,
@@ -850,6 +851,9 @@ export const contract = {
 
   me: oc.output(currentUser),
 
+  /** Public: the sign-in methods on offer (the login page shows the Google button from this). */
+  signInOptions: oc.output(z.object({ google: z.boolean() })),
+
   /** The signed-in account's own profile. */
   profile: {
     get: oc.output(profile),
@@ -1149,6 +1153,11 @@ export const contract = {
       /** Connects to the SMTP server in use and sends a test email to the given address. */
       testMail: oc.input(mailTestInput).output(z.object({ ok: z.boolean(), message: z.string() })),
       /** Matrix chat connection (homeserver, admin token, chat client), jobs and their progress. */
+      /** Sign in with Google: the OAuth client (secret stored encrypted, never returned). */
+      google: oc.output(googleSettingsView),
+      saveGoogle: oc.input(googleSettingsInput).output(googleSettingsView),
+      /** Checks the client in use with Google (no sign-in needed). */
+      testGoogle: oc.output(googleTestOutput),
       chat: oc.output(chatSettingsView),
       saveChat: oc.input(chatSettingsInput).output(chatSettingsView),
       /** Checks the homeserver, the admin token, the region rooms, the database and the client. */

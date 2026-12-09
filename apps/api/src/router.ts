@@ -38,6 +38,8 @@ import {
   streetAt,
   testGeocode,
 } from "./geocode.ts";
+import { googleEnabled } from "./google-auth.ts";
+import { getGoogleSettings, saveGoogle, testGoogle } from "./google-settings.ts";
 import { getMailSettings, saveMail, testMail } from "./mail-settings.ts";
 import {
   createCategory,
@@ -158,6 +160,7 @@ const regionColumns = {
 };
 
 export const router = os.router({
+  signInOptions: os.signInOptions.handler(() => ({ google: googleEnabled() })),
   ping: os.ping.handler(({ input }) => ({
     message: `pong${input.name ? `, ${input.name}` : ""}`,
     at: new Date().toISOString(),
@@ -555,6 +558,18 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input, context }) => testMail(input, context.actor)),
+      google: os.admin.settings.google
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getGoogleSettings()),
+      saveGoogle: os.admin.settings.saveGoogle
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveGoogle(input, context.actor)),
+      testGoogle: os.admin.settings.testGoogle
+        .use(authed)
+        .use(superadmin)
+        .handler(({ context }) => testGoogle(context.actor)),
       chat: os.admin.settings.chat
         .use(authed)
         .use(superadmin)

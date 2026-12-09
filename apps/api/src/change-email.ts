@@ -68,7 +68,7 @@ export async function requestEmailChange(userId: string, input: z.output<typeof 
     .where(eq(schema.users.id, userId));
   if (!user) throw new ORPCError("NOT_FOUND");
   // With Google sign-in on, a pelapor's email is the one of their linked Google account.
-  if (googleEnabled && user.role === "member")
+  if (googleEnabled() && user.role === "member")
     throw new ORPCError("BAD_REQUEST", {
       message: "Email mengikuti akun Google yang ditautkan di biodata.",
     });

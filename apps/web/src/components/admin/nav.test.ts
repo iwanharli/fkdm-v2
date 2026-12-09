@@ -17,6 +17,6 @@ test("tabs show on the tabbed pages only, filtered by role", () => {
     "Kinerja Wilayah",
   ]);
   expect(sectionTabs("/admin/analysis/x", "admin")).toEqual([]);
-  expect(sectionTabs("/admin/settings/aturan", "superadmin")).toHaveLength(11);
+  expect(sectionTabs("/admin/settings/aturan", "superadmin")).toHaveLength(12);
   expect(sectionTabs("/admin/settings", "admin")).toEqual([]);
 });

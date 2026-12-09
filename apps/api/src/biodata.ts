@@ -44,7 +44,7 @@ async function load(userId: string): Promise<Row> {
 /** Labels of required biodata still missing for a pelapor; staff never need it. */
 export async function biodataMissing(userId: string, role: string): Promise<string[]> {
   if (role !== "member") return [];
-  return missingBiodata(await load(userId), { verifiedEmail: googleEnabled });
+  return missingBiodata(await load(userId), { verifiedEmail: googleEnabled() });
 }
 
 export async function getBiodata(userId: string): Promise<z.output<typeof biodata>> {
@@ -53,20 +53,20 @@ export async function getBiodata(userId: string): Promise<z.output<typeof biodat
     name: r.name,
     email: isPlaceholderEmail(r.email) ? "" : r.email,
     emailVerified: r.emailVerified && !isPlaceholderEmail(r.email),
-    emailSource: googleEnabled ? ("google" as const) : ("typed" as const),
+    emailSource: googleEnabled() ? ("google" as const) : ("typed" as const),
     phone: r.phone ?? "",
     nik: r.nik ?? "",
     birthplace: r.birthplace ?? "",
     birthdate: r.birthdate ?? "",
     gender: r.gender,
     regionName: r.regionName,
-    missing: missingBiodata(r, { verifiedEmail: googleEnabled }),
+    missing: missingBiodata(r, { verifiedEmail: googleEnabled() }),
   };
 }
 
 export async function saveBiodata(userId: string, input: z.output<typeof biodataInput>) {
   // With Google, the email is set by linking a Google account (auth.ts), never typed here.
-  if (!googleEnabled && !input.email)
+  if (!googleEnabled() && !input.email)
     throw new ORPCError("BAD_REQUEST", { message: "Email wajib diisi" });
   // NIK identifies one person: refuse it when another account already uses it.
   const [taken] = await db
@@ -86,11 +86,11 @@ export async function saveBiodata(userId: string, input: z.output<typeof biodata
   // The first real email is typed here; replacing one needs the confirm link (change-email.ts),
   // so a borrowed session cannot move the account to another address.
   const differs = !!input.email && current?.email.toLowerCase() !== input.email;
-  if (!googleEnabled && differs && current && !isPlaceholderEmail(current.email))
+  if (!googleEnabled() && differs && current && !isPlaceholderEmail(current.email))
     throw new ORPCError("BAD_REQUEST", {
       message: "Email diganti lewat kartu Alamat email dengan tautan konfirmasi.",
     });
-  const emailChanged = !googleEnabled && differs;
+  const emailChanged = !googleEnabled() && differs;
   const profile = {
     nik: input.nik,
     birthplace: input.birthplace,

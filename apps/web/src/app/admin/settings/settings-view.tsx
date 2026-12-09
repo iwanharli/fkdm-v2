@@ -6,6 +6,7 @@ import { AiUsageTab } from "./ai-usage-tab";
 import { ChatTab } from "./chat-tab";
 import { FaqTab } from "./faq-tab";
 import { GeocodeTab } from "./geocode-tab";
+import { GoogleTab } from "./google-tab";
 import { MailTab } from "./mail-tab";
 import { NotificationsTab } from "./notifications-tab";
 import { PagesTab } from "./pages-tab";
@@ -36,6 +37,11 @@ const SECTIONS = {
     title: "Server Email",
     subtitle: "Server SMTP dan alamat pengirim untuk semua email aplikasi",
     view: MailTab,
+  },
+  google: {
+    title: "Login Google",
+    subtitle: "Masuk dengan akun Google: OAuth client dari Google Cloud",
+    view: GoogleTab,
   },
   chat: {
     title: "Chat Matrix",

@@ -27,8 +27,9 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { GoogleButton } from "@/components/ui/google-button";
 import { apiErrorMessage, orpc } from "@/lib/api";
-import { GOOGLE_ENABLED, linkGoogle } from "@/lib/auth";
+import { linkGoogle } from "@/lib/auth";
 import { shortRegion } from "@/lib/format";
+import { useGoogleEnabled } from "@/lib/use-google";
 
 type Form = {
   name: string;
@@ -410,6 +411,7 @@ function NikIssuedIn({ district, province }: { district: string; province: strin
  * (or switching) opens Google's sign-in in a popup.
  */
 function GoogleEmail({ email, verified }: { email: string; verified: boolean }) {
+  const googleEnabled = useGoogleEnabled();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -469,7 +471,7 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
             {sentTo ? "Kirim ulang tautan" : "Kirim tautan verifikasi"}
           </button>
         )}
-        <GoogleButton onClick={link} disabled={busy || !GOOGLE_ENABLED} className="sm:w-auto">
+        <GoogleButton onClick={link} disabled={busy || !googleEnabled} className="sm:w-auto">
           {busy ? "Menunggu Google…" : verified ? "Ganti akun Google" : "Hubungkan dengan Google"}
         </GoogleButton>
       </div>
@@ -486,7 +488,7 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
         </p>
       )}
       <p className="mt-1.5 text-xs text-tinta/65">
-        {GOOGLE_ENABLED
+        {googleEnabled
           ? verified
             ? "Email terverifikasi. Anda bisa masuk dengan akun Google beremail sama."
             : "Verifikasi lewat tautan yang dikirim ke email, atau hubungkan dengan Google. Setelah terverifikasi Anda bisa masuk dengan Google."

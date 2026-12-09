@@ -33,7 +33,7 @@ const DNS: { type: string; name: string; value: string; note: string }[] = [
   },
 ];
 
-function CopyText({ text }: { text: string }) {
+export function CopyText({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   const copyable = !text.startsWith("(");
   return (
@@ -64,7 +64,7 @@ function CopyText({ text }: { text: string }) {
   );
 }
 
-function Steps({ children }: { children: ReactNode[] }) {
+export function Steps({ children }: { children: ReactNode[] }) {
   return (
     <ol className="space-y-3">
       {children.map((step, i) => (

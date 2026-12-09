@@ -81,9 +81,6 @@ export function homeFor(role: string, next: string | null): string {
   return safeNext ?? "/admin";
 }
 
-/** Google sign-in and linking are offered only when the deployment has Google credentials. */
-export const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
-
 /** Page the Google window lands on; it reports back to the opener and closes. */
 const googleDone = () => `${window.location.origin}/oauth/selesai`;
 

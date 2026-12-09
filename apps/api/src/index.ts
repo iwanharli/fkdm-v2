@@ -9,6 +9,7 @@ import { confirmEmail } from "./change-email.ts";
 import { displayPhoto } from "./display-photo.ts";
 import { exportsRoute } from "./exports/routes.ts";
 import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
+import { refreshGoogle } from "./google-auth.ts";
 import { audit } from "./management.ts";
 import { chatOpen, checkCredentials } from "./matrix/routes.ts";
 import { exifTable } from "./photos.ts";
@@ -155,4 +156,6 @@ app.use("/rpc/*", async (c, next) => {
 });
 
 const port = Number(process.env.API_PORT ?? 4000);
+// The Google client saved in Pengaturan (if any) before the first sign-in.
+await refreshGoogle().catch((e) => console.error("Google settings:", e));
 serve({ fetch: app.fetch, port }, () => console.log(`API listening on http://localhost:${port}`));

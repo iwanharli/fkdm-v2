@@ -6,6 +6,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "./db.ts";
+import { googleClient } from "./google-auth.ts";
 import { passwordHasher } from "./password.ts";
 import { sendEmail } from "./queue.ts";
 
@@ -38,12 +39,13 @@ async function passwordChanged(
 }
 
 /**
- * Google sign-in, only when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set. An account whose
- * email is verified signs in with the Google account of that same email directly (linked on first
- * use). An unverified account links Google from its biodata first (that verifies its email).
- * Google never creates accounts: unknown Google accounts are refused.
+ * Google sign-in, when a client is set (Pengaturan sistem › Login Google or GOOGLE_CLIENT_*; see
+ * google-auth.ts). An account whose email is verified signs in with the Google account of that
+ * same email directly (linked on first use). An unverified account links Google from its biodata
+ * first (that verifies its email). Google never creates accounts: unknown Google accounts are
+ * refused.
  */
-export const googleEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+export { googleEnabled } from "./google-auth.ts";
 
 /** Email claims from a Google ID token. It came straight from Google's token endpoint. */
 function googleEmail(idToken: string | null | undefined): string | null {
@@ -116,16 +118,19 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [process.env.WEB_URL ?? "http://localhost:3000", "fkdm://"],
-  socialProviders: googleEnabled
-    ? {
-        google: {
-          clientId: process.env.GOOGLE_CLIENT_ID as string,
-          clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-          prompt: "select_account",
-          disableImplicitSignUp: true,
-        },
-      }
-    : {},
+  // Getters: Better Auth reads these on each Google call, so a saved change applies at once.
+  socialProviders: {
+    google: {
+      get clientId() {
+        return googleClient()?.clientId ?? "";
+      },
+      get clientSecret() {
+        return googleClient()?.clientSecret ?? "";
+      },
+      prompt: "select_account",
+      disableImplicitSignUp: true,
+    },
+  },
   account: {
     accountLinking: {
       enabled: true,
