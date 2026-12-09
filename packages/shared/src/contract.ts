@@ -17,6 +17,7 @@ import {
 } from "./enums.ts";
 import { distanceMeters } from "./geo.ts";
 import { geocodeSettingsInput, geocodeSettingsView } from "./geocode.ts";
+import { mailSettingsInput, mailSettingsView, mailTestInput } from "./mail-settings.ts";
 import {
   avatarPresetIds,
   categoryRow,
@@ -1136,6 +1137,11 @@ export const contract = {
       testGeocode: oc
         .input(z.object({ apiKey: z.string().trim().max(200).optional() }))
         .output(z.object({ ok: z.boolean(), message: z.string() })),
+      /** Outgoing email: SMTP server and sender (password stored encrypted, never returned). */
+      mail: oc.output(mailSettingsView),
+      saveMail: oc.input(mailSettingsInput).output(mailSettingsView),
+      /** Connects to the SMTP server in use and sends a test email to the given address. */
+      testMail: oc.input(mailTestInput).output(z.object({ ok: z.boolean(), message: z.string() })),
       /** Queue the analysis of last week again for every scope. */
       runAi: oc.output(z.object({ ok: z.literal(true) })),
       /** AI calls, costs and the provider balance (reads the balance live). */

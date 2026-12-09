@@ -25,5 +25,13 @@ export {
   deepseekChat,
 } from "./deepseek.ts";
 export { type SpikeSignal, spikeSignals } from "./early-warning.ts";
+export {
+  envSmtpHost,
+  loadMailSettings,
+  type MailTransport,
+  mailTransportOf,
+  type StoredMail,
+  saveMailSettings,
+} from "./mail-settings.ts";
 export { loadRules } from "./rules.ts";
 export { schema };

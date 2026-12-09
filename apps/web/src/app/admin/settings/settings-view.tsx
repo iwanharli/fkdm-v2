@@ -5,6 +5,7 @@ import { AiTab } from "./ai-tab";
 import { AiUsageTab } from "./ai-usage-tab";
 import { FaqTab } from "./faq-tab";
 import { GeocodeTab } from "./geocode-tab";
+import { MailTab } from "./mail-tab";
 import { NotificationsTab } from "./notifications-tab";
 import { PagesTab } from "./pages-tab";
 import { RulesTab } from "./rules-tab";
@@ -17,6 +18,10 @@ const SECTIONS = {
     view: NotificationsTab,
   },
   aturan: { subtitle: "Tenggat tinjau dan ambang peringatan dini", view: RulesTab },
+  email: {
+    subtitle: "Server SMTP dan alamat pengirim untuk semua email aplikasi",
+    view: MailTab,
+  },
   lokasi: {
     subtitle: "Nama jalan otomatis di form laporan: kunci LocationIQ dan pemakaiannya",
     view: GeocodeTab,

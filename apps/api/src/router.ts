@@ -38,6 +38,7 @@ import {
   streetAt,
   testGeocode,
 } from "./geocode.ts";
+import { getMailSettings, saveMail, testMail } from "./mail-settings.ts";
 import {
   createCategory,
   createUser,
@@ -534,6 +535,18 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input }) => testGeocode(input.apiKey)),
+      mail: os.admin.settings.mail
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getMailSettings()),
+      saveMail: os.admin.settings.saveMail
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveMail(input, context.actor)),
+      testMail: os.admin.settings.testMail
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => testMail(input, context.actor)),
       runAi: os.admin.settings.runAi
         .use(authed)
         .use(superadmin)

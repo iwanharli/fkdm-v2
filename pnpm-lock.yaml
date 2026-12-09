@@ -248,6 +248,9 @@ importers:
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@8.1.1)
+      nodemailer:
+        specifier: ^10.6.3
+        version: 10.6.3
       playwright-core:
         specifier: ^1.65.2
         version: 1.65.2
@@ -261,6 +264,9 @@ importers:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@22.20.7)
     devDependencies:
+      '@types/nodemailer':
+        specifier: ^8.0.2
+        version: 8.0.2
       '@types/sanitize-html':
         specifier: ^2.16.2
         version: 2.16.2

@@ -28,12 +28,14 @@
     "exif-reader": "^2.0.3",
     "hono": "^4.13.23",
     "ioredis": "^6.1.1",
+    "nodemailer": "^10.6.3",
     "playwright-core": "^1.65.2",
     "postgres": "^4.2.0",
     "sanitize-html": "^2.18.2",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "@types/sanitize-html": "^2.16.2",
     "tsdown": "^0.23.8",
     "tsx": "^4.23.15"
