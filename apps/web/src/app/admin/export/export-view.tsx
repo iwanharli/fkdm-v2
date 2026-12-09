@@ -42,6 +42,7 @@ import {
   formatInfo,
   STEPS,
 } from "./export-config";
+import { FileTypeIcon } from "./file-type-icon";
 import { FilterStep, type Store } from "./filter-step";
 
 /** The choices kept between visits (filters live with their list pages). */
@@ -577,7 +578,7 @@ function DatasetStep({
             <label
               key={d}
               className={cn(
-                "relative flex flex-col gap-4 rounded-2xl p-5 ring-1 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emas",
+                "group relative flex flex-col gap-4 rounded-2xl p-5 ring-1 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emas",
                 !ok
                   ? "cursor-not-allowed bg-malam/[0.02] opacity-60 ring-malam/10"
                   : on
@@ -614,16 +615,15 @@ function DatasetStep({
                   {m.description}
                 </span>
               </span>
-              <span className="mt-auto flex flex-wrap gap-1.5 border-t border-malam/[0.07] pt-3">
+              <span className="mt-auto flex items-center gap-2 border-t border-malam/[0.07] pt-3">
                 {m.formats.map((f) => (
-                  <span
+                  <FileTypeIcon
                     key={f}
-                    className="rounded-full bg-krem px-2 py-0.5 text-xs font-bold text-malam/75"
-                  >
-                    {f.toUpperCase() === "XLSX" ? "Excel" : f.toUpperCase()}
-                  </span>
+                    format={f}
+                    className="transition-transform duration-300 group-hover:-translate-y-0.5"
+                  />
                 ))}
-                <span className="rounded-full bg-krem px-2 py-0.5 text-xs font-bold text-malam/75">
+                <span className="ml-auto text-xs font-bold whitespace-nowrap text-tinta/60">
                   {d === "analysis"
                     ? `${ANALYSIS_SECTIONS.length} bagian`
                     : `${m.columns.length} kolom`}

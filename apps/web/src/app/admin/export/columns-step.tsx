@@ -13,6 +13,7 @@ import {
   type Format,
   formatInfo,
 } from "./export-config";
+import { FileTypeIcon } from "./file-type-icon";
 
 /** Step 3: file format, which columns in which order, and the row order. */
 export function ColumnsStep({
@@ -83,14 +84,7 @@ export function ColumnsStep({
                   onChange={() => onFormat(f)}
                   className="sr-only"
                 />
-                <span
-                  className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-xl",
-                    on ? "bg-white/10 text-emas" : "bg-malam/[0.06] text-malam/70",
-                  )}
-                >
-                  <info.icon className="size-5" aria-hidden="true" />
-                </span>
+                <FileTypeIcon format={f} className="h-10 shrink-0" />
                 <span className="leading-tight">
                   <span className="block font-bold">{info.label}</span>
                   <span
