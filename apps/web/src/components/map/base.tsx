@@ -7,24 +7,40 @@ import { useEffect, useMemo } from "react";
 import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { useTheme } from "@/lib/theme";
 
-// shortcut: public OpenStreetMap tiles are for light use only; switch to a tile provider
-// (or self-hosted tiles) before launch, per the OSM tile usage policy.
+// Base tiles: our Mapbox style as raster tiles (Static Tiles API, which third-party map libraries
+// may use) when NEXT_PUBLIC_MAPBOX_TOKEN and NEXT_PUBLIC_MAPBOX_STYLE ("user/styleId") are set;
+// otherwise public OpenStreetMap tiles, which are for light use only (OSM tile usage policy).
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+const MAPBOX_STYLE = process.env.NEXT_PUBLIC_MAPBOX_STYLE;
+
 export const MAP_STYLE: StyleSpecification = {
   version: 8,
   sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: "© OpenStreetMap contributors",
-    },
+    base:
+      MAPBOX_TOKEN && MAPBOX_STYLE
+        ? {
+            type: "raster",
+            tiles: [
+              `https://api.mapbox.com/styles/v1/${MAPBOX_STYLE}/tiles/512/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`,
+            ],
+            tileSize: 512,
+            maxzoom: 22,
+            attribution:
+              '© <a href="https://www.mapbox.com/about/maps/" target="_blank">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
+          }
+        : {
+            type: "raster",
+            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            maxzoom: 19,
+            attribution: "© OpenStreetMap contributors",
+          },
   },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
+  layers: [{ id: "base", type: "raster", source: "base" }],
 };
 
 /**
- * Night map for the dark theme without another tile provider: the OSM raster is inverted
+ * Night map for the dark theme without a second style: the base raster is inverted
  * (brightness min/max swapped), its hues turned back (180°) and muted. Place inside a MapView.
  */
 export function MapTheme() {
@@ -35,12 +51,12 @@ export function MapTheme() {
     const map = ref.getMap();
     const dark = theme === "dark";
     const apply = () => {
-      if (!map.getLayer("osm")) return;
-      map.setPaintProperty("osm", "raster-brightness-min", dark ? 0.92 : 0);
-      map.setPaintProperty("osm", "raster-brightness-max", dark ? 0.1 : 1);
-      map.setPaintProperty("osm", "raster-hue-rotate", dark ? 180 : 0);
-      map.setPaintProperty("osm", "raster-saturation", dark ? -0.45 : 0);
-      map.setPaintProperty("osm", "raster-contrast", dark ? 0.12 : 0);
+      if (!map.getLayer("base")) return;
+      map.setPaintProperty("base", "raster-brightness-min", dark ? 0.92 : 0);
+      map.setPaintProperty("base", "raster-brightness-max", dark ? 0.1 : 1);
+      map.setPaintProperty("base", "raster-hue-rotate", dark ? 180 : 0);
+      map.setPaintProperty("base", "raster-saturation", dark ? -0.45 : 0);
+      map.setPaintProperty("base", "raster-contrast", dark ? 0.12 : 0);
     };
     if (map.isStyleLoaded()) apply();
     else map.once("load", apply);
