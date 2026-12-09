@@ -258,8 +258,6 @@ export const dashboardInput = z.object({
   to: isoDate.optional(),
   /** Narrows the dashboard to a region inside the staff member's own scope. */
   regionCode: regionCode.optional(),
-  /** How many history entries `activity` returns (default 6; the command center's detail view asks for more). */
-  activityLimit: z.number().int().min(1).max(100).optional(),
 });
 
 const dashboardTotals = z.object({

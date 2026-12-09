@@ -44,7 +44,6 @@ import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityList } from "@/app/admin/_dashboard/activity-list";
 import { useStaff } from "@/components/admin/admin-shell";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { FkdmLogo } from "@/components/landing/logo";
@@ -618,18 +617,9 @@ export function CommandCenter() {
 
         {/* ------------------------------------------------ bottom row */}
         {bottom && (
-          <div className="cc-bottom absolute inset-x-3 bottom-3 z-10 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)] gap-3">
+          <div className="cc-bottom absolute inset-x-3 bottom-3 z-10 grid grid-cols-2 gap-3">
             <FieldsPanel dash={dash.data} />
             <ReviewPanel dash={dash.data} queue={queue.data?.counts} sla={rules?.sla} />
-            <Panel
-              icon={Activity}
-              title="Aktivitas petugas"
-              detail="activity"
-              tone="text-[#6a35c9] bg-[#efe7ff]"
-              bodyClassName="scroll-quiet overflow-y-auto"
-            >
-              {dash.data ? <ActivityList items={dash.data.activity} compact /> : <Lines n={3} />}
-            </Panel>
           </div>
         )}
 

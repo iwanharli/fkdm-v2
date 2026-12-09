@@ -17,7 +17,6 @@ import {
   TriangleAlert,
   Trophy,
 } from "lucide-react";
-import { ActivityList } from "@/app/admin/_dashboard/activity-list";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { orpc } from "@/lib/api";
@@ -34,8 +33,7 @@ export type DetailKey =
   | "status"
   | "feed"
   | "fields"
-  | "review"
-  | "activity";
+  | "review";
 
 type Query = { regionCode?: string; days: number | null; from?: string; to?: string };
 type PerfRow = {
@@ -74,7 +72,6 @@ const META: Record<DetailKey, { title: string; icon: LucideIcon; tone: string }>
   feed: { title: "Laporan masuk", icon: Radio, tone: "text-[#1d4fd7] bg-[#eaf1ff]" },
   fields: { title: "Bidang laporan", icon: Tags, tone: "text-[#6a35c9] bg-[#efe7ff]" },
   review: { title: "Kinerja tinjau", icon: GaugeIcon, tone: "text-[#1d6b4c] bg-kelapa/12" },
-  activity: { title: "Aktivitas petugas", icon: Activity, tone: "text-[#6a35c9] bg-[#efe7ff]" },
 };
 
 const TH = "px-3 py-2.5 text-left text-xs font-bold tracking-[0.1em] text-tinta/70 uppercase";
@@ -161,7 +158,6 @@ export function CommandDetail({
           onPick={(c) => go(() => onRegion(c))()}
         />
       )}
-      {detail === "activity" && <ActivityDetail query={query} />}
     </DetailModal>
   );
 }
@@ -691,18 +687,6 @@ function ReviewDetail({
         ))}
       </div>
       <RegionTable rows={rows} level={undefined} onPick={onPick} />
-    </div>
-  );
-}
-
-function ActivityDetail({ query }: { query: Query }) {
-  const dash = useQuery(
-    orpc.admin.dashboard.queryOptions({ input: { ...query, activityLimit: 60 } }),
-  );
-  if (!dash.data) return <Lines n={6} />;
-  return (
-    <div className="mx-auto max-w-3xl">
-      <ActivityList items={dash.data.activity} />
     </div>
   );
 }

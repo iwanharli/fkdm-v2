@@ -341,7 +341,6 @@ export const router = os.router({
           { days: input.days, from: input.from, to: input.to },
           input.regionCode,
           context.seesSensitive,
-          input.activityLimit,
         ),
       ),
     analysis: os.admin.analysis
