@@ -808,7 +808,7 @@ body.app-theme {
 /* The live strip of incoming reports along the bottom (lg and up); the columns stop above it. */
 @media (min-width: 1024px) {
   .command-center {
-    --cc-bottom: 84px;
+    --cc-bottom: 108px;
   }
 }
 @media (min-width: 1024px) {
