@@ -416,11 +416,9 @@ export function CommandCenter() {
             onPointClick={openReport}
           />
         </div>
-        {/* Fades at the edges so the panels read over any part of the map. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-krem/80 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-krem/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-krem/60 to-transparent max-lg:hidden" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-krem/60 to-transparent max-lg:hidden" />
+        {/* A light fade under the top bar only; the glass cards read on their own (side fades
+            showed through them as cut-off bands). */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-krem/60 to-transparent" />
 
         {/* ------------------------------------------------ top bar */}
         <header
