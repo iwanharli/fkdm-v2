@@ -595,6 +595,7 @@ export function CommandCenter() {
             onPick={pickRegion}
             onFocus={setHighlight}
             height={rightHeights[1]}
+            query={filters.query}
           />
         </aside>
 
@@ -1079,6 +1080,7 @@ function RankingPanel({
   onPick,
   onFocus,
   height,
+  query,
 }: {
   rows:
     | {
@@ -1094,6 +1096,7 @@ function RankingPanel({
   onPick: (code: string) => void;
   onFocus: (code: string | null) => void;
   height?: number;
+  query: { regionCode?: string; days: number | null; from?: string; to?: string };
 }) {
   const top = [...(rows ?? [])].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   const [i, setI] = useState(0);
@@ -1101,6 +1104,14 @@ function RankingPanel({
   const count = top.length;
   const at = count ? i % count : 0;
   const r = top[at];
+  // The shown region's own mix of fields.
+  const region = useQuery({
+    ...orpc.admin.dashboard.queryOptions({ input: { ...query, regionCode: r?.code } }),
+    enabled: !!r,
+    staleTime: 60_000,
+  });
+  const fields = region.data?.byField ?? [];
+  const fieldSum = fields.reduce((n, f) => n + f.count, 0);
   useEffect(() => {
     if (count < 2 || paused) return;
     const t = setInterval(() => setI((n) => (n + 1) % count), 6000);
@@ -1201,8 +1212,57 @@ function RankingPanel({
               </span>
             </motion.button>
           </AnimatePresence>
+          <div className="min-h-0 flex-1 border-t border-malam/[0.08] pt-2">
+            {!region.data ? (
+              <Lines n={2} />
+            ) : (
+              <motion.div
+                key={r.code}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="space-y-2"
+              >
+                {fields.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 text-xs font-extrabold tracking-[0.14em] text-tinta/70 uppercase">
+                      Porsi bidang
+                    </p>
+                    <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+                      {fields.map((f) => (
+                        <motion.span
+                          key={f.code}
+                          className="h-full first:rounded-l-full last:rounded-r-full"
+                          style={{ background: f.color ?? "#64748b" }}
+                          initial={{ width: 0 }}
+                          animate={{ width: `${(f.count / fieldSum) * 100}%` }}
+                          title={`${f.name}: ${f.count}`}
+                        />
+                      ))}
+                    </div>
+                    <ul className="mt-2 space-y-1.5">
+                      {fields.slice(0, 4).map((f) => (
+                        <li key={f.code} className="flex items-center gap-2 text-xs">
+                          <span
+                            className="size-2 shrink-0 rounded-sm"
+                            style={{ background: f.color ?? "#64748b" }}
+                          />
+                          <span className="flex-1 truncate font-semibold text-malam">{f.name}</span>
+                          <span className="font-bold text-malam tabular-nums">
+                            {nf.format(f.count)}
+                          </span>
+                          <span className="w-9 text-right text-tinta/70 tabular-nums">
+                            {Math.round((f.count / fieldSum) * 100)}%
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </div>
           {count > 1 && (
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 aria-label="Wilayah sebelumnya"
