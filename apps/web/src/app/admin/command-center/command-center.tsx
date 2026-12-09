@@ -19,6 +19,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
+import { CommandCenterLoader } from "@/components/admin/command-center-loader";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { FkdmLogo } from "@/components/landing/logo";
 import { STATUS_FILTERS } from "@/components/report/status-badge";
@@ -201,6 +202,20 @@ export function CommandCenter() {
       previousTotal: dash.data?.previous?.total ?? null,
     });
   }, [dash.data, early.data, queue.data]);
+
+  // Full-screen loading until the map and the core data are in, once per visit (later region or
+  // period changes refresh in place).
+  const steps = [
+    { label: "Menyiapkan peta 3D", done: !!mapRef },
+    { label: "Mengambil laporan", done: !!dash.data && !!points.data && !!feed.data },
+    { label: "Menghitung indeks kewaspadaan", done: !!index },
+    { label: "Memuat batas wilayah", done: !!shapes.data && !!province.data },
+  ];
+  const [ready, setReady] = useState(false);
+  const allDone = steps.every((x) => x.done);
+  useEffect(() => {
+    if (allDone) setReady(true);
+  }, [allDone]);
 
   // New arrivals: anything in the feed that was not there on the first load.
   const seen = useRef<Set<string> | null>(null);
@@ -591,6 +606,10 @@ export function CommandCenter() {
 
         <AnimatePresence>
           {openCode && <IssuePanel code={openCode} onClose={() => setOpenCode(null)} />}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {!ready && <CommandCenterLoader key="loader" steps={steps} />}
         </AnimatePresence>
 
         <AnimatePresence>

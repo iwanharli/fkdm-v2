@@ -28,6 +28,7 @@ import { errorKind } from "@/lib/errors";
 import { readStored, rememberNext, writeStored } from "@/lib/stored-state";
 import { useAppThemeScope } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { CommandCenterLoader } from "./command-center-loader";
 import { GlobalFiltersProvider } from "./global-filters";
 import { activeHref, NAV, type NavItem } from "./nav";
 
@@ -107,11 +108,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   if (!me.data || forbidden) {
-    return pathname === COMMAND_CENTER ? (
-      <div className="min-h-dvh bg-krem" aria-busy="true" />
-    ) : (
-      <AdminShellSkeleton />
-    );
+    return pathname === COMMAND_CENTER ? <CommandCenterLoader /> : <AdminShellSkeleton />;
   }
 
   // The command center fills the screen: same account, filters and theme, no sidebar or top bar.
