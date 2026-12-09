@@ -28,7 +28,7 @@ export function IssuePanel({ code, onClose }: { code: string; onClose: () => voi
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 24 }}
       transition={{ type: "spring", stiffness: 360, damping: 34 }}
-      className="cc-glass cc-right absolute top-[68px] right-3 z-30 flex w-[min(24rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-2xl max-lg:bottom-3"
+      className="cc-glass cc-solid cc-right absolute top-[68px] right-3 z-30 flex w-[min(24rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-2xl max-lg:bottom-3"
       aria-label="Ringkasan laporan"
     >
       <header className="cc-glass-head flex items-start gap-3 px-4 py-3">
@@ -62,7 +62,7 @@ export function IssuePanel({ code, onClose }: { code: string; onClose: () => voi
           )}
         </div>
       ) : (
-        <div className="scroll-quiet min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
+        <div className="cc-scroll scroll-quiet min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusBadge status={r.status} />
             {r.urgency === "high" && <UrgentBadge />}

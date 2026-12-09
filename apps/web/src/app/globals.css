@@ -943,3 +943,19 @@ body.app-theme {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.02));
   border-bottom-color: rgb(255 255 255 / 0.07);
 }
+
+/* Panels whose content scrolls: no live blur of the map behind (it is recomputed on every map
+   frame and makes scrolling stutter), their own compositing layer, and no scroll chaining onto
+   the map. */
+.cc-glass.cc-solid {
+  background-color: rgb(250 251 253 / 0.96);
+  backdrop-filter: none;
+}
+[data-theme="dark"] .app-theme .cc-glass.cc-solid {
+  background-color: rgb(13 24 56 / 0.97);
+}
+.cc-scroll {
+  overscroll-behavior: contain;
+  transform: translateZ(0);
+  will-change: scroll-position;
+}

@@ -447,7 +447,7 @@ export function DetailModal({
   }, [onClose]);
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex bg-[#050b1f]/55 p-3 backdrop-blur-sm sm:p-6 lg:p-10"
+      className="fixed inset-0 z-50 flex bg-[#050b1f]/75 p-3 sm:p-6 lg:p-10"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -484,7 +484,7 @@ export function DetailModal({
             <X className="size-5" aria-hidden="true" />
           </button>
         </header>
-        <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto p-6">{children}</div>
+        <div className="cc-scroll scroll-quiet min-h-0 flex-1 overflow-y-auto p-6">{children}</div>
       </motion.div>
     </motion.div>
   );
