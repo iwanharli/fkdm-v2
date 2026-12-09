@@ -1077,7 +1077,7 @@ function AlertnessPanel({
   );
 }
 
-/** The five busiest regions as an auto-advancing slider; the shown one is lit on the map. */
+/** Every region with reports, busiest first, as an auto-advancing slider; the shown one is lit on the map. */
 function RankingPanel({
   rows,
   level,
@@ -1098,10 +1098,7 @@ function RankingPanel({
   onPick: (code: string) => void;
   onFocus: (code: string | null) => void;
 }) {
-  const top = [...(rows ?? [])]
-    .filter((r) => r.total > 0)
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 5);
+  const top = [...(rows ?? [])].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = top.length;
@@ -1120,7 +1117,7 @@ function RankingPanel({
   return (
     <Panel
       icon={Trophy}
-      title={`${count || 5} wilayah teratas`}
+      title="Wilayah teratas"
       tone="text-[#8a5a00] bg-emas/20"
       detail="ranking"
       aside={
@@ -1212,30 +1209,47 @@ function RankingPanel({
               >
                 <ChevronLeft className="size-3.5" />
               </button>
-              <span className="flex flex-1 items-center justify-center gap-1.5">
-                {top.map((x, n) => (
-                  <button
-                    key={x.code}
-                    type="button"
-                    aria-label={`Tampilkan ${shortRegion(x.name)}`}
-                    onClick={() => setI(n)}
-                    className={cn(
-                      "relative h-1.5 overflow-hidden rounded-full transition-all",
-                      n === at ? "w-8 bg-malam/15" : "w-1.5 bg-malam/20 hover:bg-malam/35",
-                    )}
-                  >
-                    {n === at && (
-                      <motion.span
-                        key={`${x.code}-${paused}`}
-                        className="absolute inset-y-0 left-0 bg-emas"
-                        initial={{ width: paused ? "100%" : "0%" }}
-                        animate={{ width: "100%" }}
-                        transition={{ duration: paused ? 0 : 6, ease: "linear" }}
-                      />
-                    )}
-                  </button>
-                ))}
-              </span>
+              {count <= 8 ? (
+                <span className="flex flex-1 items-center justify-center gap-1.5">
+                  {top.map((x, n) => (
+                    <button
+                      key={x.code}
+                      type="button"
+                      aria-label={`Tampilkan ${shortRegion(x.name)}`}
+                      onClick={() => setI(n)}
+                      className={cn(
+                        "relative h-1.5 overflow-hidden rounded-full transition-all",
+                        n === at ? "w-8 bg-malam/15" : "w-1.5 bg-malam/20 hover:bg-malam/35",
+                      )}
+                    >
+                      {n === at && (
+                        <motion.span
+                          key={`${x.code}-${paused}`}
+                          className="absolute inset-y-0 left-0 bg-emas"
+                          initial={{ width: paused ? "100%" : "0%" }}
+                          animate={{ width: "100%" }}
+                          transition={{ duration: paused ? 0 : 6, ease: "linear" }}
+                        />
+                      )}
+                    </button>
+                  ))}
+                </span>
+              ) : (
+                <span className="flex flex-1 items-center gap-2">
+                  <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-malam/15">
+                    <motion.span
+                      key={`${at}-${paused}`}
+                      className="absolute inset-y-0 left-0 bg-emas"
+                      initial={{ width: paused ? "100%" : "0%" }}
+                      animate={{ width: "100%" }}
+                      transition={{ duration: paused ? 0 : 6, ease: "linear" }}
+                    />
+                  </span>
+                  <span className="text-xs font-bold text-tinta/70 tabular-nums">
+                    {at + 1} / {count}
+                  </span>
+                </span>
+              )}
               <button
                 type="button"
                 aria-label="Wilayah berikutnya"
