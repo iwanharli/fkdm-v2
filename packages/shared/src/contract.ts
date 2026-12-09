@@ -17,6 +17,7 @@ import {
 } from "./enums.ts";
 import { distanceMeters } from "./geo.ts";
 import {
+  avatarPresetIds,
   categoryRow,
   createCategoryInput,
   createUserInput,
@@ -839,6 +840,10 @@ export const contract = {
       .output(profileActivity),
     security: oc.output(profileSecurity),
     removeAvatar: oc.output(z.object({ ok: z.literal(true) })),
+    /** Use a system avatar instead of a photo (an uploaded photo is deleted). */
+    setAvatarPreset: oc
+      .input(z.object({ preset: z.enum(avatarPresetIds) }))
+      .output(z.object({ image: z.string() })),
     /** Change the sign-in email, confirmed by a link sent to the new address. */
     emailChange: oc.output(pendingEmailChange.nullable()),
     requestEmailChange: oc.input(emailChangeInput).output(pendingEmailChange),

@@ -17,6 +17,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "profile.update": "Mengubah profil",
   "profile.avatar": "Mengganti foto profil",
   "profile.avatar_remove": "Menghapus foto profil",
+  "profile.avatar_preset": "Memilih avatar sistem",
   "profile.prefs": "Mengubah preferensi notifikasi",
   "auth.sign_in": "Masuk ke aplikasi",
   "profile.biodata": "Mengubah biodata",

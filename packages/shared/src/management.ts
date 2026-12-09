@@ -161,6 +161,33 @@ export const profileActivity = z.object({
   pageSize: z.number(),
 });
 
+/**
+ * System avatars a user can pick instead of a photo; stored in users.image as "avatar:<id>".
+ * Jakarta icons first, then the FKDM robot with an accessory.
+ */
+export const AVATAR_PRESETS = [
+  { id: "ondel-laki", label: "Ondel-ondel laki-laki" },
+  { id: "ondel-perempuan", label: "Ondel-ondel perempuan" },
+  { id: "elang", label: "Elang bondol" },
+  { id: "monas", label: "Monas" },
+  { id: "bajaj", label: "Bajaj" },
+  { id: "salak", label: "Salak condet" },
+  { id: "robot-helm", label: "Robot berhelm" },
+  { id: "robot-peci", label: "Robot berpeci" },
+  { id: "robot-koki", label: "Robot koki" },
+  { id: "robot-kacamata", label: "Robot berkacamata" },
+  { id: "robot-headset", label: "Robot operator" },
+  { id: "robot-payung", label: "Robot berpayung" },
+] as const;
+export type AvatarPreset = (typeof AVATAR_PRESETS)[number]["id"];
+export const avatarPresetIds = AVATAR_PRESETS.map((a) => a.id) as [AvatarPreset, ...AvatarPreset[]];
+
+/** The preset in a stored image value, or null for a photo or none. */
+export function avatarPresetOf(image: string | null | undefined): AvatarPreset | null {
+  const id = image?.startsWith("avatar:") ? image.slice(7) : null;
+  return (avatarPresetIds as readonly string[]).includes(id ?? "") ? (id as AvatarPreset) : null;
+}
+
 /** An email change waiting for the owner of the new address to click the link. */
 export const pendingEmailChange = z.object({ newEmail: z.string(), expiresAt: z.date() });
 

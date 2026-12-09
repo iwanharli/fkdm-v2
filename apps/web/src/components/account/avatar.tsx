@@ -1,11 +1,16 @@
 "use client";
 
+import { avatarPresetOf } from "@fkdm/shared";
 import { useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PresetArt } from "./avatar-presets";
 
-/** Profile photo, or the initials on gold when there is none (or it fails to load). */
+/**
+ * Profile photo, a system avatar ("avatar:<id>"), or the initials on gold when there is none
+ * (or the photo fails to load).
+ */
 export function Avatar({
   name,
   image,
@@ -16,7 +21,8 @@ export function Avatar({
   className?: string;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
-  const src = image && failed !== image ? `${API_URL}${image}` : null;
+  const preset = avatarPresetOf(image);
+  const src = image && !preset && failed !== image ? `${API_URL}${image}` : null;
   return (
     <span
       className={cn(
@@ -24,7 +30,9 @@ export function Avatar({
         className,
       )}
     >
-      {src ? (
+      {preset ? (
+        <PresetArt preset={preset} className="size-full" />
+      ) : src ? (
         // biome-ignore lint/performance/noImgElement: private, cookie-authenticated file from the API
         <img
           src={src}

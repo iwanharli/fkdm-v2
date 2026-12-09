@@ -65,6 +65,7 @@ import {
   mySecurity,
   removeAvatar,
   savePrefs,
+  setAvatarPreset,
   updateProfile,
 } from "./profile.ts";
 import {
@@ -183,6 +184,9 @@ export const router = os.router({
     removeAvatar: os.profile.removeAvatar
       .use(authed)
       .handler(({ context }) => removeAvatar(context.session.user.id)),
+    setAvatarPreset: os.profile.setAvatarPreset
+      .use(authed)
+      .handler(({ input, context }) => setAvatarPreset(context.session.user.id, input.preset)),
     emailChange: os.profile.emailChange
       .use(authed)
       .handler(({ context }) => pendingEmailChange(context.session.user.id)),

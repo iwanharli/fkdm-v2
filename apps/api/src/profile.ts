@@ -3,6 +3,7 @@
 import { loadRules, schema } from "@fkdm/db";
 import {
   AUDIT_ACTION_LABEL,
+  type AvatarPreset,
   type NotificationPrefs,
   type Profile,
   type profileInput,
@@ -91,6 +92,15 @@ export async function removeAvatar(userId: string) {
   await db.update(schema.users).set({ image: null }).where(eq(schema.users.id, userId));
   await audit({ id: userId }, "profile.avatar_remove", "user", userId, {});
   return { ok: true as const };
+}
+
+/** A system avatar instead of a photo: the uploaded file goes, the image points at the preset. */
+export async function setAvatarPreset(userId: string, preset: AvatarPreset) {
+  await removeFiles([avatarKey(userId)]);
+  const image = `avatar:${preset}`;
+  await db.update(schema.users).set({ image }).where(eq(schema.users.id, userId));
+  await audit({ id: userId }, "profile.avatar_preset", "user", userId, { preset });
+  return { image };
 }
 
 // ---------------- Staff: own reviews ----------------

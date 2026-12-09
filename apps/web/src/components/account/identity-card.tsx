@@ -1,16 +1,20 @@
 "use client";
 
+import { AVATAR_PRESETS, avatarPresetOf } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Camera, Clock3, IdCard, MapPin, Trash2 } from "lucide-react";
+import { CalendarDays, Camera, Check, Clock3, IdCard, MapPin, Trash2, Upload } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useRef, useState } from "react";
 import { EmailLabel } from "@/components/account/email-label";
+import { buttonClass, Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
 import { ago, ROLE_LABEL } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Avatar } from "./avatar";
+import { PresetArt } from "./avatar-presets";
 
 /** Uploads a photo to the API (square WebP made there); returns the new image path. */
 async function uploadAvatar(file: File): Promise<string> {
@@ -51,10 +55,21 @@ export function IdentityCard({ children }: { children?: ReactNode }) {
     ...orpc.profile.removeAvatar.mutationOptions(),
     onSuccess: refresh,
   });
+  const pick = useMutation({
+    ...orpc.profile.setAvatarPreset.mutationOptions(),
+    onSuccess: () => {
+      setError(null);
+      setPicking(false);
+      refresh();
+    },
+    onError: (e) => setError((e as Error).message),
+  });
+  const [picking, setPicking] = useState(false);
 
   const p = profile.data;
   if (!p) return <Skeleton className="h-52 w-full rounded-3xl" />;
-  const busy = upload.isPending || remove.isPending;
+  const busy = upload.isPending || remove.isPending || pick.isPending;
+  const current = avatarPresetOf(p.image);
 
   return (
     <motion.section
@@ -75,11 +90,11 @@ export function IdentityCard({ children }: { children?: ReactNode }) {
         <div className="relative shrink-0 self-start sm:self-center">
           <button
             type="button"
-            onClick={() => input.current?.click()}
+            onClick={() => setPicking(true)}
             disabled={busy}
             className="group relative block rounded-full ring-4 ring-emas/40 transition hover:ring-emas"
-            aria-label="Ganti foto profil"
-            title="Ganti foto profil (JPG, PNG, atau WebP, maks. 5 MB)"
+            aria-label="Ubah foto profil"
+            title="Ubah foto profil: unggah foto atau pilih avatar"
           >
             <Avatar name={p.name} image={p.image} className="size-28 text-3xl" />
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-full bg-malam/65 text-xs font-bold opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -87,7 +102,7 @@ export function IdentityCard({ children }: { children?: ReactNode }) {
                 <Spinner className="size-5" />
               ) : (
                 <>
-                  <Camera className="size-5" aria-hidden="true" /> Ganti foto
+                  <Camera className="size-5" aria-hidden="true" /> Ubah
                 </>
               )}
             </span>
@@ -110,10 +125,72 @@ export function IdentityCard({ children }: { children?: ReactNode }) {
             className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) upload.mutate(file);
+              if (file) {
+                setPicking(false);
+                upload.mutate(file);
+              }
               e.target.value = "";
             }}
           />
+          <Dialog
+            open={picking}
+            onClose={() => setPicking(false)}
+            title="Foto profil"
+            description="Unggah foto Anda sendiri, atau pilih salah satu avatar."
+            size="lg"
+          >
+            <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-krem/60 p-4 ring-1 ring-malam/[0.06]">
+              <Avatar name={p.name} image={p.image} className="size-16 text-xl" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-malam">Foto sendiri</p>
+                <p className="text-xs text-tinta/65">JPG, PNG, atau WebP, maks. 5 MB.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => input.current?.click()}
+                className={buttonClass.primary}
+              >
+                <Upload className="size-4" aria-hidden="true" /> Unggah foto
+              </button>
+            </div>
+            <p className="mt-5 mb-2.5 text-sm font-bold text-malam">Avatar</p>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+              {AVATAR_PRESETS.map((a) => {
+                const on = a.id === current;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => !on && pick.mutate({ preset: a.id })}
+                    disabled={pick.isPending}
+                    aria-pressed={on}
+                    title={a.label}
+                    className={cn(
+                      "group relative flex flex-col items-center gap-1.5 rounded-2xl p-2 transition",
+                      on ? "bg-emas/15 ring-2 ring-emas" : "hover:bg-krem/70",
+                    )}
+                  >
+                    <span className="block size-16 overflow-hidden rounded-full ring-1 ring-malam/10 transition group-hover:scale-105">
+                      <PresetArt preset={a.id} className="size-full" />
+                    </span>
+                    <span className="text-center text-[11px] leading-tight font-semibold text-tinta/75">
+                      {a.label}
+                    </span>
+                    {on && (
+                      <span className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-emas text-malam">
+                        <Check className="size-3.5" aria-hidden="true" />
+                      </span>
+                    )}
+                    {pick.isPending && pick.variables?.preset === a.id && (
+                      <span className="absolute inset-0 grid place-items-center rounded-2xl bg-white/60">
+                        <Spinner className="size-5" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </Dialog>
         </div>
 
         <div className="min-w-0 flex-1">
