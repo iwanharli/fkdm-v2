@@ -1072,3 +1072,146 @@ body.app-theme {
 .command-center .cc-clickable:hover {
   border-color: rgb(245 184 46 / 0.55);
 }
+
+/* Error mascot (components/ui/error-mascot.tsx): small, calm loops. */
+.em-float {
+  animation: em-float 3.2s ease-in-out infinite;
+}
+.em-shadow {
+  animation: em-shadow 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.em-blink {
+  animation: em-blink 4.5s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.em-led {
+  animation: em-led 1.6s ease-in-out infinite;
+}
+.em-zzz {
+  animation: em-zzz 2.4s ease-out infinite;
+  opacity: 0;
+}
+.em-swing {
+  animation: em-swing 1.8s ease-in-out infinite alternate;
+}
+.em-spark {
+  animation: em-spark 1.1s steps(2, jump-none) infinite;
+}
+.em-tear {
+  animation: em-tear 2.2s ease-in infinite;
+}
+.em-signal {
+  animation: em-led 1.4s ease-in-out infinite;
+}
+.em-search {
+  animation: em-search 2.6s ease-in-out infinite;
+}
+.em-wiggle {
+  animation: em-wiggle 1.6s ease-in-out infinite;
+}
+.em-orbit {
+  animation: em-orbit 5s linear infinite;
+}
+@keyframes em-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes em-shadow {
+  50% {
+    transform: scaleX(0.82);
+    opacity: 0.07;
+  }
+}
+@keyframes em-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes em-led {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes em-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -20px);
+  }
+}
+@keyframes em-swing {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+@keyframes em-spark {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes em-tear {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes em-search {
+  0%,
+  100% {
+    transform: rotate(-8deg) translate(0, 0);
+  }
+  50% {
+    transform: rotate(10deg) translate(-6px, -4px);
+  }
+}
+@keyframes em-wiggle {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes em-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class^="em-"],
+  [class*=" em-"] {
+    animation: none;
+  }
+  .em-zzz {
+    opacity: 1;
+  }
+}

@@ -87,12 +87,12 @@ export function MemberDetailView() {
     return (
       <>
         {header}
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center ring-1 ring-malam/[0.07]">
-          <p className="font-bold text-malam">Pelapor tidak ditemukan</p>
-          <p className="text-sm text-tinta/65">
-            Pelapor ini tidak ada atau di luar wilayah tugas Anda.
-          </p>
-        </div>
+        <ErrorState
+          error={member.error}
+          title="Pelapor tidak ditemukan"
+          message="Pelapor ini tidak ada atau berada di luar wilayah tugas Anda."
+          back={{ href: "/admin/members", label: "Ke daftar pelapor" }}
+        />
       </>
     );
   if (!m)

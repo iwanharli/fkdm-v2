@@ -85,18 +85,12 @@ export function ReportDetailView() {
     );
   if (report.isError) {
     return (
-      <div className="mx-auto max-w-md py-24 text-center">
-        <p className="text-xl font-extrabold text-malam">Laporan tidak ditemukan</p>
-        <p className="mt-2 text-tinta/70">
-          Laporan ini tidak ada atau berada di luar wilayah Anda.
-        </p>
-        <Link
-          href="/admin/reports"
-          className="mt-6 inline-block font-bold text-ondel hover:underline"
-        >
-          ← Kembali ke daftar laporan
-        </Link>
-      </div>
+      <ErrorState
+        error={report.error}
+        title="Laporan tidak ditemukan"
+        message="Laporan ini tidak ada, sudah dihapus, atau berada di luar wilayah Anda."
+        back={{ href: "/admin/reports", label: "Ke daftar laporan" }}
+      />
     );
   }
   if (!report.data) {
