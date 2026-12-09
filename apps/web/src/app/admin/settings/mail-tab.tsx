@@ -13,6 +13,7 @@ import { Toast, useToast } from "@/components/ui/toast";
 import { apiErrorMessage, orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Switch } from "./ai-tab";
+import { MailGuide } from "./mail-guide";
 
 type Form = {
   enabled: boolean;
@@ -338,14 +339,7 @@ export function MailTab() {
             )}
           </span>
         </div>
-        <div className="rounded-2xl bg-white p-4 text-sm text-tinta/75 ring-1 ring-malam/[0.07]">
-          <p className="font-bold text-malam">Supaya tidak masuk spam</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>Pakai alamat pengirim di domain sendiri, misalnya no-reply@fkdmjakarta.id.</li>
-            <li>Atur SPF dan DKIM di DNS domain sesuai petunjuk penyedia email.</li>
-            <li>Setelah mengubah, kirim email uji ke Gmail dan periksa foldernya.</li>
-          </ul>
-        </div>
+        <MailGuide />
       </div>
       <Toast message={toast.message} />
     </div>
