@@ -41,6 +41,8 @@ export const emailJob = z.discriminatedUnion("template", [
       /** Page on the web app that confirms the change, with the one-time token. */
       url: z.url(),
       expiresInHours: z.number().int().positive(),
+      /** "verify": proving the account's current email; "change": moving to a new one. */
+      kind: z.enum(["change", "verify"]).default("change"),
     }),
   }),
   z.object({

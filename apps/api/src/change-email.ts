@@ -25,18 +25,15 @@ type Pending = { userId: string; newEmail: string };
 const wib = (d: Date) =>
   `${d.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB`;
 
-/** Another live account already signs in with this address. */
+/**
+ * Another account holds this address. Emails are unique across all accounts, deleted ones
+ * included (citext unique column), so a deleted account's address stays taken too.
+ */
 async function emailTaken(email: string, userId: string) {
   const [other] = await db
     .select({ id: schema.users.id })
     .from(schema.users)
-    .where(
-      and(
-        sql`lower(${schema.users.email}) = ${email}`,
-        ne(schema.users.id, userId),
-        isNull(schema.users.deletedAt),
-      ),
-    );
+    .where(and(sql`lower(${schema.users.email}) = ${email}`, ne(schema.users.id, userId)));
   return !!other;
 }
 
@@ -97,28 +94,58 @@ export async function requestEmailChange(userId: string, input: z.output<typeof 
   if (await emailTaken(newEmail, userId))
     throw new ORPCError("CONFLICT", { message: "Email ini sudah dipakai akun lain." });
 
+  const pending = await mailLink(userId, user.name, newEmail, "change");
+  await audit({ id: userId }, "auth.email_change_request", "user", userId, { newEmail });
+  return pending;
+}
+
+/** Stores a one-time link for `email` (replacing any pending one) and mails it there. */
+async function mailLink(userId: string, name: string, email: string, kind: "change" | "verify") {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + EXPIRES_HOURS * 3_600_000);
   await db.transaction(async (tx) => {
-    await tx.delete(schema.verifications).where(mine(userId)); // One pending change at a time.
+    await tx.delete(schema.verifications).where(mine(userId)); // One pending link at a time.
     await tx.insert(schema.verifications).values({
       identifier: `${PREFIX}${token}`,
-      value: JSON.stringify({ userId, newEmail } satisfies Pending),
+      value: JSON.stringify({ userId, newEmail: email } satisfies Pending),
       expiresAt,
     });
   });
   await sendEmail({
     template: "email-change-verify",
-    to: newEmail,
+    to: email,
     data: {
-      name: user.name,
-      newEmail,
+      name,
+      newEmail: email,
       url: `${WEB_URL}/verify-email?token=${encodeURIComponent(token)}`,
       expiresInHours: EXPIRES_HOURS,
+      kind,
     },
   });
-  await audit({ id: userId }, "auth.email_change_request", "user", userId, { newEmail });
-  return { newEmail, expiresAt };
+  return { newEmail: email, expiresAt };
+}
+
+/**
+ * Mails a link that verifies the account's current email (a pelapor's first email is typed in
+ * the biodata, unverified). Nothing happens for a placeholder or an already verified address.
+ */
+export async function sendEmailVerification(userId: string, { limited = true } = {}) {
+  if (limited && perUser(userId))
+    throw new ORPCError("TOO_MANY_REQUESTS", {
+      message: "Terlalu banyak permintaan. Coba lagi dalam 1 jam.",
+    });
+  const [user] = await db
+    .select({
+      name: schema.users.name,
+      email: schema.users.email,
+      emailVerified: schema.users.emailVerified,
+    })
+    .from(schema.users)
+    .where(eq(schema.users.id, userId));
+  if (!user) throw new ORPCError("NOT_FOUND");
+  if (isPlaceholderEmail(user.email) || user.emailVerified)
+    throw new ORPCError("BAD_REQUEST", { message: "Tidak ada email yang perlu diverifikasi." });
+  return mailLink(userId, user.name, user.email.toLowerCase(), "verify");
 }
 
 const body = (v: unknown) =>
@@ -169,6 +196,11 @@ export const confirmEmail = new Hono().post("/", async (c) => {
       .where(eq(schema.users.id, userId));
     await tx.delete(schema.verifications).where(eq(schema.verifications.id, row.id));
   });
+  // Same address: the link only proved the current email works.
+  if (user.email.toLowerCase() === newEmail) {
+    await audit({ id: userId }, "auth.email_verify", "user", userId);
+    return c.json({ ok: true, email: newEmail, kind: "verify" });
+  }
   await audit({ id: userId }, "auth.email_change", "user", userId, {
     from: user.email,
     to: newEmail,
@@ -180,5 +212,5 @@ export const confirmEmail = new Hono().post("/", async (c) => {
       to: user.email,
       data: { name: user.name, newEmail, at: wib(new Date()) },
     });
-  return c.json({ ok: true, email: newEmail });
+  return c.json({ ok: true, email: newEmail, kind: "change" });
 });

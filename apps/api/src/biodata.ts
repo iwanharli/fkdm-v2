@@ -10,6 +10,7 @@ import {
 import { ORPCError } from "@orpc/server";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { googleEnabled } from "./auth.ts";
+import { sendEmailVerification } from "./change-email.ts";
 import { db } from "./db.ts";
 import { audit, rethrowConflict } from "./management.ts";
 import { afterAccountChange } from "./matrix/chat.ts";
@@ -127,5 +128,10 @@ export async function saveBiodata(userId: string, input: z.output<typeof biodata
     ],
   });
   afterAccountChange(userId);
+  // A typed first email gets a verify link right away; reports are not held up by it.
+  if (emailChanged)
+    sendEmailVerification(userId, { limited: false }).catch((err) =>
+      console.error("email verification failed", err),
+    );
   return { ok: true as const };
 }

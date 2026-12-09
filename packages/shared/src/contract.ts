@@ -843,6 +843,8 @@ export const contract = {
     emailChange: oc.output(pendingEmailChange.nullable()),
     requestEmailChange: oc.input(emailChangeInput).output(pendingEmailChange),
     cancelEmailChange: oc.output(z.object({ ok: z.literal(true) })),
+    /** Sends (again) the link that verifies the current email. */
+    verifyEmail: oc.output(pendingEmailChange),
   },
 
   categories: {

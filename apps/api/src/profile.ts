@@ -20,7 +20,7 @@ import { readStoredFile, removeFiles, writeStoredFile } from "./storage.ts";
 
 export async function getProfile(userId: string): Promise<Profile> {
   const [p] = await rows<Profile>(sql`
-    select u.id, u.code, u.name, u.email, u.phone, u.role, u.region_code as "regionCode",
+    select u.id, u.code, u.name, u.email, u.email_verified as "emailVerified", u.phone, u.role, u.region_code as "regionCode",
       u.created_at as "createdAt", u.image, u.last_active_at as "lastActiveAt",
       (select string_agg(r.name, ' › ' order by length(r.code))
          from ${schema.regions} r

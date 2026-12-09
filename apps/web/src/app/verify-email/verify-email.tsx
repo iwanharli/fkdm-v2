@@ -10,7 +10,9 @@ import { Spinner } from "@/components/ui/form";
 import { API_URL } from "@/lib/auth";
 import { handOver, takeOnce } from "@/lib/stored-state";
 
-type Result = { ok: true; email: string } | { ok: false; reason: "invalid" | "taken" | "limit" };
+type Result =
+  | { ok: true; email: string; kind?: "change" | "verify" }
+  | { ok: false; reason: "invalid" | "taken" | "limit" };
 
 /** Confirms an email change from the link mailed to the new address. */
 export function VerifyEmail() {
@@ -54,11 +56,18 @@ export function VerifyEmail() {
   if (result.ok)
     return (
       <AuthCard
-        title="Email berhasil diganti"
+        title={result.kind === "verify" ? "Email terverifikasi" : "Email berhasil diganti"}
         description={
-          <>
-            Mulai sekarang akun Anda memakai <b>{result.email}</b> untuk masuk dan pemberitahuan.
-          </>
+          result.kind === "verify" ? (
+            <>
+              <b>{result.email}</b> sudah terverifikasi. Email pemulihan kata sandi dan
+              pemberitahuan akan dikirim ke alamat ini.
+            </>
+          ) : (
+            <>
+              Mulai sekarang akun Anda memakai <b>{result.email}</b> untuk masuk dan pemberitahuan.
+            </>
+          )
         }
       >
         <motion.div

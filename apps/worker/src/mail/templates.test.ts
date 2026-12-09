@@ -109,6 +109,7 @@ test("email change emails link to the confirm page and name the new address", ()
       newEmail: "baru@b.id",
       url: "https://fkdm.test/verify-email?token=abc",
       expiresInHours: 24,
+      kind: "change",
     },
   });
   expect(verify.html).toContain('href="https://fkdm.test/verify-email?token=abc"');
@@ -120,4 +121,20 @@ test("email change emails link to the confirm page and name the new address", ()
   });
   expect(changed.text).toContain("baru@b.id");
   expect(changed.html).toContain("Bukan Anda?");
+});
+
+test("verify email asks to confirm the current address", () => {
+  const mail = renderEmail({
+    template: "email-change-verify",
+    to: "budi@b.id",
+    data: {
+      name: "Budi",
+      newEmail: "budi@b.id",
+      url: "https://fkdm.test/verify-email?token=abc",
+      expiresInHours: 24,
+      kind: "verify",
+    },
+  });
+  expect(mail.subject).toContain("Verifikasi email");
+  expect(mail.html).toContain('href="https://fkdm.test/verify-email?token=abc"');
 });

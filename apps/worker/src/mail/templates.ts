@@ -115,7 +115,31 @@ FKDM DKI Jakarta`,
       };
     }
     case "email-change-verify": {
-      const { name, newEmail, url, expiresInHours } = job.data;
+      const { name, newEmail, url, expiresInHours, kind } = job.data;
+      if (kind === "verify")
+        return {
+          subject: "Verifikasi email akun Anda | FKDM Jakarta",
+          html: layout({
+            preview: "Klik tautan untuk memastikan email ini milik Anda.",
+            body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Verifikasi email Anda</h1>
+<p style="margin:0">Halo ${esc(name)},</p>
+<p style="margin:12px 0 0"><b>${esc(newEmail)}</b> tercatat sebagai email akun FKDM Anda. Klik tombol di bawah untuk memastikan alamat ini benar dan milik Anda, agar email pemulihan kata sandi dan pemberitahuan sampai.</p>
+${button(url, "Verifikasi email")}
+<p style="margin:0;font-size:13px;color:#5b5b6b">Tautan berlaku <b>${expiresInHours} jam</b> dan hanya bisa dipakai sekali. Jika tombol tidak berfungsi, salin alamat ini ke browser:<br>
+<a href="${esc(url)}" style="color:${NAVY};word-break:break-all">${esc(url)}</a></p>
+${note(`<b style="color:${RED}">Tidak merasa mendaftar?</b> Abaikan email ini.`)}`,
+          }),
+          text: `Halo ${name},
+
+${newEmail} tercatat sebagai email akun FKDM Anda. Buka tautan berikut untuk memverifikasinya (berlaku ${expiresInHours} jam, sekali pakai):
+
+${url}
+
+Tidak merasa mendaftar? Abaikan email ini.
+
+Salam,
+FKDM DKI Jakarta`,
+        };
       return {
         subject: "Konfirmasi email baru akun Anda | FKDM Jakarta",
         html: layout({

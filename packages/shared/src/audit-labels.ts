@@ -13,6 +13,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "auth.password_change": "Mengganti kata sandi sendiri",
   "auth.email_change_request": "Meminta ganti email",
   "auth.email_change": "Mengganti email akun",
+  "auth.email_verify": "Memverifikasi email akun",
   "profile.update": "Mengubah profil",
   "profile.avatar": "Mengganti foto profil",
   "profile.avatar_remove": "Menghapus foto profil",

@@ -1,5 +1,6 @@
 "use client";
 
+import { isPlaceholderEmail } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, KeyRound, Mail, Moon, UserRound } from "lucide-react";
 import { motion } from "motion/react";
@@ -47,6 +48,19 @@ function useStatus(role: string): Partial<Record<SettingsSlug, { text: string; w
   const profile = useQuery(orpc.profile.get.queryOptions()).data;
   const security = useQuery(orpc.profile.security.queryOptions()).data;
   const prefs = useQuery(orpc.profile.prefs.queryOptions()).data;
+  const biodata = useQuery({
+    ...orpc.profile.biodata.queryOptions(),
+    enabled: role === "member",
+  }).data;
+  // First what blocks a pelapor's reports, then what is missing, then an unproven email.
+  const dataStatus = () => {
+    if (biodata?.missing.length)
+      return { text: `Belum lengkap: ${biodata.missing.join(", ")}`, warn: true };
+    if (!profile?.phone) return { text: "Nomor HP belum diisi", warn: true };
+    if (isPlaceholderEmail(profile.email)) return { text: "Email belum diatur", warn: true };
+    if (!profile.emailVerified) return { text: "Email belum terverifikasi", warn: true };
+    return { text: "Lengkap" };
+  };
   const email = prefs
     ? role === "member"
       ? prefs.emailReviewed
@@ -55,10 +69,7 @@ function useStatus(role: string): Partial<Record<SettingsSlug, { text: string; w
         : prefs.emailUrgent
     : undefined;
   return {
-    "data-diri": profile && {
-      text: profile.phone ? "Lengkap" : "Nomor HP belum diisi",
-      warn: !profile.phone,
-    },
+    "data-diri": profile && (role !== "member" || biodata) && dataStatus(),
     keamanan: security && {
       text: security.twoFactor ? "Dua langkah aktif" : "Dua langkah belum aktif",
       warn: !security.twoFactor,

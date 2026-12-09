@@ -72,6 +72,8 @@ export const profile = z.object({
   code: z.string(),
   name: z.string(),
   email: z.string(),
+  /** The owner proved they receive mail there (confirm link, or a linked Google account). */
+  emailVerified: z.boolean(),
   phone: z.string().nullable(),
   role: z.enum(userRoles),
   regionCode: z.string().nullable(),
