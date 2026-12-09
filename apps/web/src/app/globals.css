@@ -893,3 +893,9 @@ body.app-theme {
 [data-theme="dark"] .app-theme .command-center :is(.mapboxgl-ctrl-attrib, .maplibregl-ctrl-attrib) {
   background: rgb(10 19 48 / 0.7);
 }
+
+/* Command center markers: no standing pulse rings around points and clusters (the gold ripple of a
+   report that just arrived stays). */
+.command-center :is(.map-point, .map-cluster)::before {
+  display: none;
+}

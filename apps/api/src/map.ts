@@ -8,13 +8,26 @@ import { rows } from "./sql.ts";
 // Simplification tolerance in degrees per level (~55 m, 30 m, 10 m): small payloads, same look.
 const TOLERANCE: Record<number, number> = { 2: 0.0005, 3: 0.0003, 4: 0.0001 };
 
+/**
+ * A region's outline for the maps. The stored city and district outlines are coarse and do not line
+ * up with each other, so every level above the village is drawn as the union of its villages; each
+ * part is rebuilt from its outer ring, which drops the slivers left between village outlines. A
+ * village keeps its own outline. Every level then shares the same edges.
+ */
+const outline = sql`coalesce(
+  (select ST_Collect(ST_MakePolygon(ST_ExteriorRing(d.geom)))
+     from (select (ST_Dump(ST_Union(k.boundary))).geom
+             from ${schema.regions} k
+            where length(k.code) = 13 and k.code like r.code || '.%') d),
+  r.boundary)`;
+
 export async function getRegionShapes(parentCode: string): Promise<RegionShape[]> {
   const found = await rows<{ code: string; name: string; level: number; geometry: string }>(sql`
-    select code, name, level,
-      ST_AsGeoJSON(ST_SimplifyPreserveTopology(boundary, ${TOLERANCE[parentCode.split(".").length + 1] ?? 0.0001}), 6) as geometry
-    from ${schema.regions}
-    where parent_code = ${parentCode} and boundary is not null
-    order by name
+    select r.code, r.name, r.level,
+      ST_AsGeoJSON(ST_SimplifyPreserveTopology(${outline}, ${TOLERANCE[parentCode.split(".").length + 1] ?? 0.0001}), 6) as geometry
+    from ${schema.regions} r
+    where r.parent_code = ${parentCode} and r.boundary is not null
+    order by r.name
   `);
   return found.map((r) => ({
     code: r.code,
@@ -26,10 +39,10 @@ export async function getRegionShapes(parentCode: string): Promise<RegionShape[]
 
 export async function getRegionShape(code: string): Promise<RegionShape | null> {
   const [r] = await rows<{ code: string; name: string; level: number; geometry: string }>(sql`
-    select code, name, level,
-      ST_AsGeoJSON(ST_SimplifyPreserveTopology(boundary, ${TOLERANCE[code.split(".").length] ?? 0.0005}), 6) as geometry
-    from ${schema.regions}
-    where code = ${code} and boundary is not null
+    select r.code, r.name, r.level,
+      ST_AsGeoJSON(ST_SimplifyPreserveTopology(${outline}, ${TOLERANCE[code.split(".").length] ?? 0.0005}), 6) as geometry
+    from ${schema.regions} r
+    where r.code = ${code} and r.boundary is not null
   `);
   return r
     ? { code: r.code, name: r.name, level: r.level, geometry: JSON.parse(r.geometry) }
