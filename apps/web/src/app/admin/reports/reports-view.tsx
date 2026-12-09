@@ -2,7 +2,7 @@
 
 import { type ReportsListInput, reportSortFields } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Inbox, Search, X, Zap } from "lucide-react";
+import { Inbox, LayoutGrid, Rows3, Search, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
@@ -27,6 +27,7 @@ import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 import { activeChips, FILTER_KEYS } from "./filter-chips";
 import { MoreFilters } from "./more-filters";
+import { ReportMasonry } from "./report-masonry";
 import { ReportTable } from "./report-table";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -182,7 +183,7 @@ export function ReportsView() {
             </span>
           )}
         </button>
-        <label className="relative block min-w-40 flex-1">
+        <label className="relative block min-w-32 flex-1">
           <span className="sr-only">Cari laporan</span>
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/70"
@@ -196,7 +197,7 @@ export function ReportsView() {
             className={cn(inputClass, "py-2.5 pl-10 text-sm")}
           />
         </label>
-        <div className="w-48">
+        <div className="w-44">
           <Select
             aria-label="Kategori"
             value={get("category")}
@@ -216,6 +217,33 @@ export function ReportsView() {
           </Select>
         </div>
         <MoreFilters get={get} set={set} reviewers={reviewers.data} reporterName={reporterName} />
+        {/* Table or masonry cards (infinite scroll); the choice is remembered. */}
+        <fieldset className="flex shrink-0 gap-0.5 rounded-xl bg-krem/70 p-1">
+          <legend className="sr-only">Tampilan</legend>
+          {(
+            [
+              ["", "Tabel", Rows3],
+              ["cards", "Kartu", LayoutGrid],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={get("view") === value}
+              onClick={() => set({ view: value, page: "" })}
+              title={`Tampilan ${label.toLowerCase()}`}
+              className={cn(
+                "grid size-9 place-items-center rounded-lg transition",
+                get("view") === value
+                  ? "bg-malam text-white shadow-sm"
+                  : "text-malam/60 hover:text-malam",
+              )}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              <span className="sr-only">{label}</span>
+            </button>
+          ))}
+        </fieldset>
         <ExportLink dataset="reports" compact />
       </div>
 
@@ -247,7 +275,9 @@ export function ReportsView() {
         </div>
       )}
 
-      {!data ? (
+      {get("view") === "cards" ? (
+        <ReportMasonry input={(({ page: _p, pageSize: _s, ...rest }) => rest)(input)} />
+      ) : !data ? (
         list.isError ? (
           <ErrorState error={list.error} onRetry={() => list.refetch()} />
         ) : (

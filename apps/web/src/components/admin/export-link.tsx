@@ -48,7 +48,7 @@ export function ExportLink({
       )}
     >
       <Download className="size-4" aria-hidden="true" />
-      <span className={cn(compact && "hidden 2xl:inline")}>{label ?? "Ekspor"}</span>
+      <span className={cn(compact && "hidden min-[1800px]:inline")}>{label ?? "Ekspor"}</span>
     </Link>
   );
 }

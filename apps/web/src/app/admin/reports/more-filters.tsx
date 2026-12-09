@@ -157,7 +157,7 @@ export function MoreFilters({
         >
           <SlidersHorizontal className="size-4" aria-hidden="true" />
           {/* Icon only on narrower desktops so the filter bar stays one row; the button keeps its label. */}
-          <span className="hidden min-[1600px]:inline">Filter lainnya</span>
+          <span className="hidden min-[1800px]:inline">Filter lainnya</span>
           {active > 0 && (
             <span className="flex size-5 items-center justify-center rounded-full bg-malam text-xs text-white">
               {active}

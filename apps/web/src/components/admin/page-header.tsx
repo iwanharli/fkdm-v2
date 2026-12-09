@@ -79,9 +79,11 @@ function SectionTabs() {
   if (!tabs.length) return null;
   const current = activeHref(pathname, tabs);
   return (
+    // Its own blue-grey band under the white bar (full width, past the bar's padding), the
+    // current page as a white pill with a gold underline.
     <nav
       aria-label="Bagian halaman"
-      className="scroll-quiet -mb-4 mt-3 flex gap-1 overflow-x-auto print:hidden"
+      className="section-tabs scroll-quiet -mb-4 mt-4 flex gap-1 overflow-x-auto border-t border-malam/[0.07] bg-[#eef1f7] py-2 print:hidden"
     >
       {tabs.map((t) => {
         const active = t.href === current;
@@ -91,15 +93,17 @@ function SectionTabs() {
             href={t.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative inline-flex shrink-0 items-center gap-2 px-3 pt-1.5 pb-3 text-sm font-bold whitespace-nowrap transition-colors",
-              active ? "text-malam" : "text-tinta/65 hover:text-malam",
+              "relative inline-flex shrink-0 items-center rounded-xl px-3.5 py-1.5 text-sm font-bold whitespace-nowrap transition",
+              active
+                ? "bg-white text-malam shadow-[0_2px_8px_-2px_rgba(11,23,54,0.18)] ring-1 ring-malam/[0.06]"
+                : "text-tinta/65 hover:bg-white/60 hover:text-malam",
             )}
           >
             {t.label}
             <span
               aria-hidden="true"
               className={cn(
-                "absolute inset-x-3 bottom-0 h-[3px] rounded-t-full transition-colors",
+                "absolute inset-x-3.5 -bottom-px h-[3px] rounded-t-full transition-colors",
                 active ? "bg-emas" : "bg-transparent",
               )}
             />

@@ -1215,3 +1215,22 @@ body.app-theme {
     opacity: 1;
   }
 }
+
+/* Section tabs under the admin top bar: a full-width band past the bar's own padding
+   (px-4, sm:px-8, lg:px-10 in admin-shell.tsx). */
+.section-tabs {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) {
+  .section-tabs {
+    margin-inline: -2rem;
+    padding-inline: 2rem;
+  }
+}
+@media (min-width: 1024px) {
+  .section-tabs {
+    margin-inline: -2.5rem;
+    padding-inline: 2.5rem;
+  }
+}
