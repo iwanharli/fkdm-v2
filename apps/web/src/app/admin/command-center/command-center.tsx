@@ -395,7 +395,7 @@ export function CommandCenter() {
         <header
           className={cn(
             GLASS,
-            "absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-4 rounded-none px-4 ring-0 border-b border-malam/10",
+            "cc-bar absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-4 rounded-none px-4",
           )}
         >
           <Link href="/admin" className="flex items-center gap-3" aria-label="Kembali ke dasbor">
@@ -446,7 +446,6 @@ export function CommandCenter() {
 
         {/* ------------------------------------------------ over the map: one compact row */}
         <div className="cc-center pointer-events-none absolute top-[68px] right-3 left-3 z-10 flex flex-wrap items-center justify-center gap-1.5 max-lg:top-[68px] [&>*]:pointer-events-auto">
-          {index && <StatusPill score={index.score} level={index.level} scope={scopeName} />}
           <nav
             aria-label="Wilayah"
             className={cn(GLASS, "flex h-8 items-center gap-0.5 rounded-lg px-1")}
@@ -948,42 +947,6 @@ function FullscreenButton() {
     >
       {full ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
     </IconToggle>
-  );
-}
-
-function StatusPill({
-  score,
-  level,
-  scope,
-}: {
-  score: number;
-  level: keyof typeof LEVEL_STYLE;
-  scope: string;
-}) {
-  const style = LEVEL_STYLE[level];
-  return (
-    <div
-      className={cn(GLASS, "flex h-8 items-center gap-2 rounded-lg pr-1 pl-2.5")}
-      style={{ boxShadow: `0 0 0 1.5px ${style.color}80, 0 10px 30px -14px ${style.color}` }}
-      title={`Status ${scope}`}
-    >
-      <span className="relative flex size-2">
-        <span
-          className="absolute inset-0 animate-ping rounded-full opacity-60"
-          style={{ background: style.color }}
-        />
-        <span className="relative size-2 rounded-full" style={{ background: style.color }} />
-      </span>
-      <span className={cn("text-xs font-extrabold tracking-[0.14em] uppercase", style.text)}>
-        {style.label}
-      </span>
-      <span className="flex h-6 items-baseline gap-1 rounded-md bg-malam/[0.06] px-2 pt-[3px]">
-        <span className="text-xs font-bold tracking-[0.1em] text-tinta/70">IKW</span>
-        <span className="text-sm font-extrabold text-malam">
-          <Figure value={score} />
-        </span>
-      </span>
-    </div>
   );
 }
 

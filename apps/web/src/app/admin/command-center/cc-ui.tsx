@@ -9,9 +9,8 @@ import { createContext, type ReactNode, useContext, useEffect, useRef } from "re
 import { nf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** Frosted panel over the map; night glass in the dark theme (see .bg-white/85 in globals.css). */
-export const GLASS =
-  "rounded-2xl bg-white/85 shadow-[0_24px_60px_-28px_rgba(11,23,54,0.55)] ring-1 ring-malam/10 backdrop-blur-xl backdrop-saturate-150";
+/** Frosted glass panel over the map, light and dark (see .cc-glass in globals.css). */
+export const GLASS = "cc-glass rounded-2xl";
 
 /** A card inside a panel. */
 export const WELL = "rounded-xl bg-malam/[0.035] ring-1 ring-malam/[0.07]";
@@ -76,7 +75,7 @@ export function Panel({
   const expand = useContext(ExpandContext);
   return (
     <section aria-label={label ?? title} className={cn(GLASS, "flex min-h-0 flex-col", className)}>
-      <header className="flex items-center gap-2 px-3.5 pt-3 pb-2">
+      <header className="cc-glass-head flex items-center gap-2 rounded-t-2xl px-3.5 py-2.5">
         <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", tone)}>
           <Icon className="size-3.5" aria-hidden="true" />
         </span>
@@ -99,7 +98,7 @@ export function Panel({
       {/* No scrolling: what does not fit fades out at the bottom edge. */}
       <div
         className={cn(
-          "min-h-0 flex-1 overflow-hidden px-3.5 pb-3 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent)]",
+          "min-h-0 flex-1 overflow-hidden px-3.5 pt-2.5 pb-3 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent)]",
           bodyClassName,
         )}
       >

@@ -899,3 +899,47 @@ body.app-theme {
 .command-center :is(.map-point, .map-cluster)::before {
   display: none;
 }
+
+/* Command center glass: see-through panels with a bright hairline edge and a top sheen; panel
+   headers are a shade deeper than their body, with a fading gold line along the top. */
+.cc-glass {
+  background-color: rgb(255 255 255 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 24px 60px -28px rgb(11 23 54 / 0.45);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
+.cc-glass.cc-bar {
+  border-width: 0 0 1px;
+  border-color: rgb(11 23 54 / 0.08);
+}
+.cc-glass-head {
+  position: relative;
+  background: linear-gradient(180deg, rgb(11 23 54 / 0.07), rgb(11 23 54 / 0.025));
+  border-bottom: 1px solid rgb(11 23 54 / 0.08);
+}
+.cc-glass-head::before {
+  content: "";
+  position: absolute;
+  inset: -1px 30% auto 16px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f5b82e, rgb(245 184 46 / 0));
+  opacity: 0.85;
+}
+[data-theme="dark"] .app-theme .cc-glass {
+  background-color: rgb(14 26 62 / 0.58);
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 24px 60px -28px rgb(0 0 0 / 0.7);
+}
+[data-theme="dark"] .app-theme .cc-glass.cc-bar {
+  background-color: rgb(8 16 42 / 0.82);
+  border-color: rgb(255 255 255 / 0.07);
+}
+[data-theme="dark"] .app-theme .cc-glass-head {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.02));
+  border-bottom-color: rgb(255 255 255 / 0.07);
+}
