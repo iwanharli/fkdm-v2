@@ -2,6 +2,7 @@ import { JOB_QUEUE } from "@fkdm/shared";
 import { Queue, Worker } from "bullmq";
 import IORedis from "ioredis";
 import { lastWeekStart, summarizeWeeks } from "./ai/weekly.ts";
+import { sendDailySummaries } from "./daily-summary.ts";
 import { escalateLateReports } from "./escalate.ts";
 import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
 import { pushReady, sendPendingPush } from "./push/send.ts";
@@ -15,6 +16,7 @@ const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379"
 const handlers: Record<string, (data: unknown) => Promise<unknown>> = {
   email: sendEmailJob,
   "ai-weekly": () => summarizeWeeks([lastWeekStart()]),
+  "daily-summary": () => sendDailySummaries(),
 };
 const prefix = process.env.QUEUE_PREFIX ?? "bull";
 
@@ -23,6 +25,13 @@ await new Queue(JOB_QUEUE, { connection, prefix }).upsertJobScheduler(
   "ai-weekly",
   { pattern: "0 6 * * 1", tz: "Asia/Jakarta" },
   { name: "ai-weekly", opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 } } },
+);
+
+// Every morning 06:30 WIB: yesterday's summary for pemantau.
+await new Queue(JOB_QUEUE, { connection, prefix }).upsertJobScheduler(
+  "daily-summary",
+  { pattern: "30 6 * * *", tz: "Asia/Jakarta" },
+  { name: "daily-summary", opts: { attempts: 2, backoff: { type: "exponential", delay: 60_000 } } },
 );
 
 const worker = new Worker(

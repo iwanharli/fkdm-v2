@@ -47,6 +47,26 @@ export const emailJob = z.discriminatedUnion("template", [
     }),
   }),
   z.object({
+    /** To pemantau every morning: yesterday in their region, what waits, what spikes. */
+    template: z.literal("daily-summary"),
+    ...base,
+    data: z.object({
+      name: z.string(),
+      region: z.string(),
+      /** Already formatted for people, e.g. "Selasa, 8 Desember 2026". */
+      date: z.string(),
+      incoming: z.number(),
+      urgent: z.number(),
+      accepted: z.number(),
+      rejected: z.number(),
+      waiting: z.number(),
+      late: z.number(),
+      topFields: z.array(z.object({ name: z.string(), count: z.number() })),
+      spikes: z.array(z.string()),
+      url: z.url(),
+    }),
+  }),
+  z.object({
     /** To the reporter: their report was accepted or rejected. */
     template: z.literal("report-reviewed"),
     ...base,

@@ -74,3 +74,28 @@ test("reviewed email shows the decision and the note", () => {
   expect(mail.html).toContain("Foto &lt;kurang&gt;<br>jelas");
   expect(mail.text).toContain("Catatan petugas:\nFoto <kurang>\njelas");
 });
+
+test("daily summary lists yesterday's figures and spikes", () => {
+  const mail = renderEmail({
+    template: "daily-summary",
+    to: "a@b.id",
+    data: {
+      name: "Pemantau",
+      region: "Jakarta Pusat",
+      date: "Selasa, 8 Desember 2026",
+      incoming: 12,
+      urgent: 2,
+      accepted: 5,
+      rejected: 1,
+      waiting: 7,
+      late: 3,
+      topFields: [{ name: "Kesbang", count: 4 }],
+      spikes: ["Lonjakan Ideologi di Kec. Gambir (4 laporan)"],
+      url: "https://fkdm.test/admin",
+    },
+  });
+  expect(mail.subject).toContain("12 laporan di Jakarta Pusat");
+  expect(mail.text).toContain("12 (2 mendesak)");
+  expect(mail.text).toContain("7 (3 lewat tenggat)");
+  expect(mail.html).toContain("Lonjakan Ideologi di Kec. Gambir");
+});

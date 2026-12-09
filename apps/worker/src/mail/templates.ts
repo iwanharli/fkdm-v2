@@ -147,6 +147,47 @@ Salam,
 FKDM DKI Jakarta`,
       };
     }
+    case "daily-summary": {
+      const d = job.data;
+      const list: [string, string][] = [
+        ["Laporan masuk", `${d.incoming}${d.urgent ? ` (${d.urgent} mendesak)` : ""}`],
+        ["Diputuskan", `${d.accepted} diterima, ${d.rejected} ditolak`],
+        ["Menunggu tinjauan", `${d.waiting}${d.late ? ` (${d.late} lewat tenggat)` : ""}`],
+        ...(d.topFields.length
+          ? [
+              ["Bidang terbanyak", d.topFields.map((f) => `${f.name} (${f.count})`).join(", ")] as [
+                string,
+                string,
+              ],
+            ]
+          : []),
+      ];
+      return {
+        subject: `Ringkasan ${d.date}: ${d.incoming} laporan di ${d.region} | FKDM Jakarta`,
+        html: layout({
+          preview: `${d.incoming} laporan masuk kemarin, ${d.waiting} menunggu tinjauan.`,
+          body: `<h1 style="margin:0 0 8px;font-size:22px;color:${NAVY}">Ringkasan harian</h1>
+<p style="margin:0">Halo ${esc(d.name)}, berikut situasi laporan di <b>${esc(d.region)}</b> untuk ${esc(d.date)}.</p>
+${facts(list)}
+${
+  d.spikes.length
+    ? note(`<b>Peringatan dini:</b><br>${d.spikes.map((s) => esc(s)).join("<br>")}`)
+    : ""
+}
+${button(d.url, "Buka dasbor")}
+<p style="margin:0;font-size:13px;color:#5b5b6b">Email ini dikirim setiap pagi untuk pemantau FKDM.</p>`,
+        }),
+        text: `Halo ${d.name},
+
+Ringkasan laporan di ${d.region} untuk ${d.date}:
+${factsText(list)}
+${d.spikes.length ? `\nPeringatan dini:\n${d.spikes.map((s) => `- ${s}`).join("\n")}\n` : ""}
+Dasbor: ${d.url}
+
+Salam,
+FKDM DKI Jakarta`,
+      };
+    }
     case "report-reviewed": {
       const d = job.data;
       const accepted = d.decision === "accepted";
