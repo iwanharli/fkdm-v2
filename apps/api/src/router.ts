@@ -31,6 +31,7 @@ import {
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
 import { earlyWarning } from "./early-warning.ts";
+import { streetAt } from "./geocode.ts";
 import {
   createCategory,
   createUser,
@@ -254,6 +255,9 @@ export const router = os.router({
     shapes: os.regions.shapes.use(authed).handler(({ input }) => getRegionShapes(input.parentCode)),
     shape: os.regions.shape.use(authed).handler(({ input }) => getRegionShape(input.code)),
 
+    street: os.regions.street
+      .use(authed)
+      .handler(({ input, context }) => streetAt(input.lat, input.lng, context.session.user.id)),
     locate: os.regions.locate.use(authed).handler(async ({ input }) => {
       const point = sql`ST_SetSRID(ST_MakePoint(${input.lng}, ${input.lat}), 4326)`;
       const found = await db

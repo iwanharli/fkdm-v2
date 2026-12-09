@@ -13,7 +13,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Field, Input, Spinner } from "@/components/ui/form";
-import { orpc } from "@/lib/api";
+import { api, orpc } from "@/lib/api";
 import { shortRegion } from "@/lib/format";
 import type { ReportForm } from "./form-schema";
 import { NearbyWarning } from "./nearby-warning";
@@ -32,10 +32,17 @@ type GpsState = "locating" | "ready" | "denied" | "unavailable";
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
 /**
- * Name of the nearest named road within 100 m (Mapbox Tilequery on the streets data; its address
- * search has little for Jakarta), or null when none.
+ * Street at a point: first the address search through our API (LocationIQ: road, house number,
+ * RW), then, when that has nothing or its quota is spent, the nearest named road on the Mapbox
+ * map within 100 m (Mapbox's own address search has little for Jakarta).
  */
 async function streetAt(p: LatLng, signal: AbortSignal): Promise<string | null> {
+  const found = await api.regions.street(p, { signal }).catch(() => null);
+  if (found) return found.text;
+  return mapboxRoad(p, signal);
+}
+
+async function mapboxRoad(p: LatLng, signal: AbortSignal): Promise<string | null> {
   if (!MAPBOX_TOKEN) return null;
   const url = `https://api.mapbox.com/v4/mapbox.mapbox-streets-v8/tilequery/${p.lng},${p.lat}.json?radius=100&layers=road&limit=10&access_token=${MAPBOX_TOKEN}`;
   const res = await fetch(url, { signal });

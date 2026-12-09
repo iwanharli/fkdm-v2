@@ -899,6 +899,14 @@ export const contract = {
           village: region.nullable(),
         }),
       ),
+    /**
+     * Street at a point from the address search (LocationIQ, OpenStreetMap data), e.g.
+     * "Jalan Kemang VI No. 5, RW 05". Null when unknown, out of quota or not configured: the
+     * form then falls back to the nearest road on the Mapbox map.
+     */
+    street: oc
+      .input(z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }))
+      .output(z.object({ text: z.string() }).nullable()),
   },
 
   reports: {
