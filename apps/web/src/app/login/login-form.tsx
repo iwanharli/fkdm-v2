@@ -1,6 +1,7 @@
 "use client";
 
 import { isStaff } from "@fkdm/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Eye, EyeOff, IdCard, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,12 +10,13 @@ import { AuthCard, submitClass } from "@/components/auth-card";
 import { useSplash } from "@/components/splash";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { GoogleButton } from "@/components/ui/google-button";
-import { api } from "@/lib/api";
+import { api, orpc } from "@/lib/api";
 import { GOOGLE_ENABLED, homeFor, signIn, signInWithGoogle, verifySecondStep } from "@/lib/auth";
 import { clearNext, readNext } from "@/lib/stored-state";
 
 export function LoginForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const splash = useSplash();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -75,6 +77,10 @@ export function LoginForm() {
 
   async function goHome() {
     const me = await api.me().catch(() => null);
+    // Start the shells from this account: an earlier "signed out" answer still in the cache
+    // would bounce the next page back to /login for a moment.
+    queryClient.clear();
+    if (me) queryClient.setQueryData(orpc.me.queryKey(), me);
     // Wait until the splash covers the screen, so the next page never shows through it.
     if (me) await splash.show({ name: me.name, staff: isStaff(me.role) });
     router.replace(homeFor(me?.role ?? "member", readNext()));
