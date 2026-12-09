@@ -17,7 +17,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
 import { EXPORT_HANDOVER } from "@/components/admin/export-link";
-import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
+import { useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
 import { useRegionLabel } from "@/components/admin/region-selects";
 import { STATUS_FILTERS } from "@/components/report/status-badge";
@@ -178,7 +178,6 @@ export function ExportView() {
       <PageHeader
         title="Ekspor data"
         subtitle="Unduh laporan, pengguna, atau log audit dalam empat langkah"
-        actions={dataset === "reports" ? <GlobalFilters /> : undefined}
       />
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -232,7 +231,6 @@ export function ExportView() {
                       stores={stores}
                       auditRange={draft.auditRange}
                       onAuditRange={(auditRange) => patch({ auditRange })}
-                      regionLabel={region}
                       periodLabel={periodLabel}
                     />
                   )}

@@ -49,7 +49,10 @@ export function useRegionLabel(value: string) {
 export function RegionMenu({
   value,
   onChange,
+  full = false,
 }: {
+  /** Fill the parent (a form field) instead of the top bar's fixed width. */
+  full?: boolean;
   value: string;
   onChange: (code: string) => void;
 }) {
@@ -65,7 +68,8 @@ export function RegionMenu({
         <span
           title={label}
           className={cn(
-            "flex w-full items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25 sm:w-60",
+            "flex w-full items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25",
+            !full && "sm:w-60",
             open && "ring-malam/30",
           )}
         >

@@ -2,10 +2,12 @@
 
 import { AUDIT_GROUP_LABEL, type ExportDataset, userRoles } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarRange, MapPin, RotateCcw, Search } from "lucide-react";
+import { RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useGlobalFilters } from "@/components/admin/global-filters";
+import { PeriodMenu } from "@/components/admin/header-controls";
+import { RegionMenu } from "@/components/admin/region-selects";
 import { STATUS_FILTERS } from "@/components/report/status-badge";
 import { inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
@@ -107,15 +109,13 @@ export function FilterStep({
   stores,
   auditRange,
   onAuditRange,
-  regionLabel,
   periodLabel,
 }: {
   dataset: ExportDataset;
   stores: Record<ExportDataset, Store>;
   auditRange: { from: string; to: string };
   onAuditRange: (range: { from: string; to: string }) => void;
-  /** Region and period chosen in the top bar (reports only). */
-  regionLabel: string;
+  /** The period chosen (reports only), in words. */
   periodLabel: string;
 }) {
   const store = stores[dataset];
@@ -129,9 +129,7 @@ export function FilterStep({
         </Link>
         , jadi perubahan di sini juga berlaku di sana.
       </p>
-      {dataset === "reports" && (
-        <ReportFilters store={store} regionLabel={regionLabel} periodLabel={periodLabel} />
-      )}
+      {dataset === "reports" && <ReportFilters store={store} periodLabel={periodLabel} />}
       {dataset === "users" && <UserFilters store={store} />}
       {dataset === "audit" && (
         <AuditFilters store={store} range={auditRange} onRange={onAuditRange} />
@@ -140,15 +138,7 @@ export function FilterStep({
   );
 }
 
-function ReportFilters({
-  store,
-  regionLabel,
-  periodLabel,
-}: {
-  store: Store;
-  regionLabel: string;
-  periodLabel: string;
-}) {
+function ReportFilters({ store, periodLabel }: { store: Store; periodLabel: string }) {
   const { get, set } = store;
   const categories = useQuery({ ...orpc.categories.list.queryOptions(), staleTime: 5 * 60_000 });
   const reviewers = useQuery({
@@ -167,15 +157,21 @@ function ReportFilters({
 
   return (
     <>
-      {/* Region and period are the panel-wide filters of the top bar. */}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold text-malam ring-1 ring-malam/10">
-          <MapPin className="size-4 text-ondel" aria-hidden="true" /> {regionLabel}
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold text-malam ring-1 ring-malam/10">
-          <CalendarRange className="size-4 text-[#1f6fd1]" aria-hidden="true" /> {periodLabel}
-        </span>
-        <span className="text-tinta/65">Ubah wilayah dan periode di bilah atas.</span>
+      {/* The panel-wide region and period, set here instead of the top bar on this page so the
+          whole export is configured in one form (they still apply to the other pages). */}
+      <div className="grid gap-5 md:grid-cols-2">
+        <Block label="Wilayah">
+          <RegionMenu full value={global.region} onChange={global.setRegion} />
+        </Block>
+        <Block label="Periode">
+          <PeriodMenu
+            full
+            value={global.days}
+            onChange={global.setPeriod}
+            range={{ from: global.from, to: global.to }}
+            onRangeChange={global.setRange}
+          />
+        </Block>
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
