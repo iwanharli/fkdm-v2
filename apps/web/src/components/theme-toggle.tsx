@@ -12,7 +12,8 @@ const STARS = [
 
 /**
  * Sun/moon switch (public pages and the signed-in panels). Its look follows the `dark:` variant (set before the
- * first paint), so it never flashes the wrong state while the page hydrates.
+ * first paint), so it never flashes the wrong state while the page hydrates. Literal colours, not
+ * the palette names: the panels swap malam/krem at night (.app-theme), which would invert it.
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
@@ -30,8 +31,8 @@ export function ThemeToggle({ className }: { className?: string }) {
       }}
       className={cn(
         "group relative h-8 w-[3.75rem] shrink-0 overflow-hidden rounded-full shadow-[inset_0_1px_3px_rgba(0,0,0,0.25)] ring-1 transition-[box-shadow,background-color] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emas",
-        "bg-gradient-to-b from-[#7cc4ec] to-[#cfe8f6] ring-malam/15",
-        "dark:from-malam-3 dark:to-malam dark:ring-white/20",
+        "bg-gradient-to-b from-[#7cc4ec] to-[#cfe8f6] ring-[#0b1736]/15",
+        "dark:from-[#1c2f63] dark:to-[#0b1736] dark:ring-white/20",
         className,
       )}
     >
@@ -42,13 +43,13 @@ export function ThemeToggle({ className }: { className?: string }) {
       {STARS.map((s) => (
         <span
           key={s.left}
-          className="absolute -translate-y-3 rounded-full bg-white opacity-0 transition duration-500 dark:translate-y-0 dark:opacity-90"
+          className="absolute -translate-y-3 rounded-full bg-[#fff] opacity-0 transition duration-500 dark:translate-y-0 dark:opacity-90"
           style={{ left: s.left, top: s.top, width: s.size, height: s.size }}
         />
       ))}
       {/* Knob: the sun slides right and turns into a crescent moon. */}
-      <span className="absolute top-1 left-1 size-6 rounded-full bg-emas shadow-[0_0_10px_2px_rgba(245,184,46,0.55)] transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] group-hover:scale-105 dark:translate-x-[1.75rem] dark:bg-krem dark:shadow-[0_0_10px_1px_rgba(251,243,228,0.35)]">
-        <span className="absolute -top-1 -right-1 size-5 scale-0 rounded-full bg-malam-2 transition duration-500 dark:scale-100" />
+      <span className="absolute top-1 left-1 size-6 rounded-full bg-emas shadow-[0_0_10px_2px_rgba(245,184,46,0.55)] transition-all duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] group-hover:scale-105 dark:translate-x-[1.75rem] dark:bg-[#fbf3e4] dark:shadow-[0_0_10px_1px_rgba(251,243,228,0.35)]">
+        <span className="absolute -top-1 -right-1 size-5 scale-0 rounded-full bg-[#13224b] transition duration-500 dark:scale-100" />
       </span>
     </button>
   );
