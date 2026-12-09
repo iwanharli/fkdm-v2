@@ -136,19 +136,6 @@ export function Panel({
   );
 }
 
-export function Chip({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-extrabold tracking-[0.08em] uppercase ring-1",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
 /** A figure that slides in again when it changes. */
 export function Figure({
   value,
