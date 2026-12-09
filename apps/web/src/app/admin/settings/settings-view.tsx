@@ -43,7 +43,7 @@ const SECTIONS = {
     view: ChatTab,
   },
   lokasi: {
-    title: "Nama Jalan Otomatis",
+    title: "Geocoding",
     subtitle: "Nama jalan otomatis di form laporan: kunci LocationIQ dan pemakaiannya",
     view: GeocodeTab,
   },
