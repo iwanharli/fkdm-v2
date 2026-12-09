@@ -44,6 +44,37 @@ const PRESETS: { label: string; host: string; port: number; security: MailSecuri
   { label: "Mailpit (uji lokal)", host: "127.0.0.1", port: 1025, security: "none" },
 ];
 
+/** What the username and password fields mean for the server in use (read from its address). */
+function credentialsFor(host: string) {
+  const h = host.toLowerCase();
+  if (h.includes("mailjet"))
+    return {
+      user: "API Key",
+      userHint: "Mailjet › API › API Key Management.",
+      userPlaceholder: "API Key dari Mailjet",
+      pass: "Secret Key",
+      passHint: "Pasangan API Key di halaman yang sama.",
+      optional: false,
+    };
+  if (h.includes("gmail"))
+    return {
+      user: "Alamat Gmail",
+      userHint: "Akun Gmail yang mengirim email.",
+      userPlaceholder: "nama@gmail.com",
+      pass: "App Password",
+      passHint: "Sandi aplikasi 16 huruf dari Akun Google, bukan sandi login.",
+      optional: false,
+    };
+  return {
+    user: "Nama pengguna SMTP",
+    userHint: "Dari penyedia email. Kosongkan bila server tidak meminta login.",
+    userPlaceholder: "",
+    pass: "Kata sandi SMTP",
+    passHint: "Dari penyedia email.",
+    optional: true,
+  };
+}
+
 const SECURITY: { value: MailSecurity; label: string }[] = [
   { value: "starttls", label: "STARTTLS (port 587)" },
   { value: "ssl", label: "SSL/TLS (port 465)" },
@@ -76,6 +107,7 @@ export function MailTab() {
     );
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm({ ...form, [k]: v });
+  const cred = credentialsFor(form.host);
 
   async function persist(next: Form, opts: { password?: string } = {}) {
     try {
@@ -128,7 +160,14 @@ export function MailTab() {
                 key={p.label}
                 type="button"
                 onClick={() =>
-                  setForm({ ...form, host: p.host, port: String(p.port), security: p.security })
+                  // Picking a server means using it: the switch turns on too.
+                  setForm({
+                    ...form,
+                    enabled: true,
+                    host: p.host,
+                    port: String(p.port),
+                    security: p.security,
+                  })
                 }
                 className="rounded-full bg-krem/70 px-3 py-1.5 text-xs font-bold text-malam ring-1 ring-malam/10 hover:bg-krem"
               >
@@ -173,24 +212,29 @@ export function MailTab() {
             </select>
           </Field>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Nama pengguna" htmlFor="smtp-user" optional>
+            <Field
+              label={cred.user}
+              htmlFor="smtp-user"
+              optional={cred.optional}
+              hint={cred.userHint}
+            >
               <input
                 id="smtp-user"
                 value={form.username}
                 onChange={(e) => set("username", e.target.value)}
-                placeholder="akun@fkdmjakarta.id"
+                placeholder={cred.userPlaceholder}
                 autoComplete="off"
                 className={inputClass}
               />
             </Field>
             <Field
-              label="Kata sandi"
+              label={cred.pass}
               htmlFor="smtp-pass"
-              optional
+              optional={cred.optional}
               hint={
                 s.hasPassword
                   ? "Tersimpan terenkripsi. Kosongkan untuk tetap memakai yang lama."
-                  : "Untuk Gmail pakai App Password, bukan sandi akun."
+                  : cred.passHint
               }
             >
               <input
@@ -220,7 +264,7 @@ export function MailTab() {
               label="Alamat pengirim"
               htmlFor="from-address"
               optional
-              hint="Kosong: memakai nama pengguna. Gmail hanya mengizinkan alamat akunnya sendiri."
+              hint="Mailjet: wajib, alamat di domain yang sudah diverifikasi. Gmail: kosongkan atau isi alamat Gmail itu sendiri."
             >
               <input
                 id="from-address"

@@ -124,7 +124,7 @@ function Mailjet() {
           </div>
         </>,
         <>
-          Ambil kunci di {b("Account settings")}, lalu {b("SMTP and SEND API settings")}.
+          Ambil kunci di menu {b("API")}, lalu {b("API Key Management")}: API Key dan Secret Key.
         </>,
         <>
           Isi form di kiri: klik {b("Isi cepat: Mailjet")}, lalu lengkapi:
@@ -132,9 +132,10 @@ function Mailjet() {
             rows={[
               ["Server", <CopyText key="h" text="in-v3.mailjet.com" />],
               ["Port", "587, STARTTLS"],
-              ["Nama pengguna", "API Key"],
-              ["Kata sandi", "Secret Key"],
-              ["Pengirim", <CopyText key="f" text="no-reply@fkdmjakarta.id" />],
+              ["API Key", "salin dari API Key Management"],
+              ["Secret Key", "salin dari halaman yang sama"],
+              ["Saklar", "nyalakan Pakai server SMTP di bawah"],
+              ["Pengirim", <CopyText key="f" text="noreply@fkdmjakarta.id" />],
             ]}
           />
         </>,
@@ -166,8 +167,8 @@ function Gmail() {
             rows={[
               ["Server", <CopyText key="h" text="smtp.gmail.com" />],
               ["Port", "587, STARTTLS"],
-              ["Nama pengguna", "alamat Gmail lengkap"],
-              ["Kata sandi", "Sandi Aplikasi 16 huruf (bukan sandi akun)"],
+              ["Alamat Gmail", "alamat Gmail lengkap"],
+              ["App Password", "Sandi Aplikasi 16 huruf (bukan sandi akun)"],
               ["Pengirim", "kosongkan atau sama dengan alamat Gmail"],
             ]}
           />
