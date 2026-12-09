@@ -107,8 +107,9 @@ export const NAV: {
   },
 ];
 
+// The dashboard (/admin) is the panel's root: it lights only on itself, not on every page.
 const matches = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
+  pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
 
 /** The entry (or tab) for a path: the longest matching href, so a sub-page lights only its own. */
 export function activeHref(

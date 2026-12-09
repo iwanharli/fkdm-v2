@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
+import { Avatar } from "@/components/account/avatar";
 import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
@@ -28,7 +29,6 @@ import { Popover } from "@/components/ui/popover";
 import { orpc } from "@/lib/api";
 import { staffPathFor } from "@/lib/auth";
 import { errorKind } from "@/lib/errors";
-import { initials } from "@/lib/format";
 import { rememberNext } from "@/lib/stored-state";
 import { useAppThemeScope } from "@/lib/theme";
 import { useSignOut } from "@/lib/use-sign-out";
@@ -182,9 +182,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
                       open && "bg-white/10",
                     )}
                   >
-                    <span className="flex size-9 items-center justify-center rounded-full bg-emas text-sm font-extrabold text-malam">
-                      {initials(user.name)}
-                    </span>
+                    <Avatar name={user.name} image={user.image} className="size-9 text-sm" />
                     <span className="hidden max-w-40 truncate text-sm font-bold lg:block">
                       {user.name}
                     </span>

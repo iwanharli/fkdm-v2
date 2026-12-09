@@ -1,5 +1,6 @@
 // Morning email for pemantau: yesterday (WIB) in their region, what still waits, what spikes.
 import { loadRules, spikeSignals } from "@fkdm/db";
+import { readPrefs } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
 import { db } from "./db.ts";
 import { sendEmailJob } from "./mail/send.ts";
@@ -19,7 +20,7 @@ type Figures = {
 export async function sendDailySummaries(): Promise<number> {
   const { sla } = await loadRules(db);
   const viewers = (await db.execute(sql`
-    select u.name, u.email, u.region_code as "regionCode",
+    select u.name, u.email, u.region_code as "regionCode", u.prefs,
       case when length(coalesce(u.region_code, '')) <= 2 then 'DKI Jakarta' else g.name end as region
     from users u left join regions g on g.code = u.region_code
     where u.role = 'viewer' and u.status = 'active' and u.deleted_at is null
@@ -28,6 +29,7 @@ export async function sendDailySummaries(): Promise<number> {
     email: string;
     regionCode: string | null;
     region: string;
+    prefs: unknown;
   }[];
   const date = new Date(Date.now() - 86_400_000).toLocaleDateString("id-ID", {
     timeZone: "Asia/Jakarta",
@@ -38,7 +40,8 @@ export async function sendDailySummaries(): Promise<number> {
   });
 
   let sent = 0;
-  for (const v of viewers) {
+  // Pemantau who turned the morning email off in their profile are skipped.
+  for (const v of viewers.filter((x) => readPrefs(x.prefs).emailDaily)) {
     const scope = v.regionCode ? sql`g.path <@ ${v.regionCode}::ltree` : sql`true`;
     // "Yesterday" is the whole previous day in Jakarta time (day.today = today 00:00 WIB).
     const [f] = (await db.execute(sql`

@@ -10,7 +10,7 @@ import { shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useStaff, useTopbarSlot } from "./admin-shell";
 import { HeaderControls } from "./header-controls";
-import { activeHref, sectionTabs } from "./nav";
+import { activeHref, type NavTab, sectionTabs } from "./nav";
 
 /**
  * Top of every staff page: title and subtitle on the left; page controls (period,
@@ -23,7 +23,10 @@ export function PageHeader({
   subtitle,
   scope,
   actions,
+  tabs,
 }: {
+  /** Tabs of a page outside the menu (e.g. the profile); default: the menu entry's tabs. */
+  tabs?: NavTab[];
   title: ReactNode;
   subtitle?: ReactNode;
   scope?: string;
@@ -66,16 +69,17 @@ export function PageHeader({
           <HeaderControls />
         </div>
       </div>
-      <SectionTabs />
+      <SectionTabs tabs={tabs} />
     </>,
     slot,
   );
 }
 
 /** Links between the pages of one menu entry (e.g. Daftar | Peta Sebaran), as underlined tabs. */
-function SectionTabs() {
+function SectionTabs({ tabs: own }: { tabs?: NavTab[] }) {
   const pathname = usePathname();
-  const tabs = sectionTabs(pathname, useStaff().role);
+  const fromMenu = sectionTabs(pathname, useStaff().role);
+  const tabs = own ?? fromMenu;
   if (!tabs.length) return null;
   const current = activeHref(pathname, tabs);
   return (

@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgSequence,
   pgTable,
   text,
@@ -40,6 +41,8 @@ export const users = pgTable(
     lastActiveAt: timestamp({ withTimezone: true }),
     /** Better Auth two-factor plugin: TOTP required at sign-in. */
     twoFactorEnabled: boolean().notNull().default(false),
+    /** Notification preferences (email kinds, push quiet hours); null = defaults. */
+    prefs: jsonb(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: timestamp({ withTimezone: true }),

@@ -99,6 +99,13 @@
       "when": 1796827014659,
       "tag": "0013_ai_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796828083881,
+      "tag": "0014_user_prefs",
+      "breakpoints": true
     }
   ]
 }

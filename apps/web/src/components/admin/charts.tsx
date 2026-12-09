@@ -229,11 +229,7 @@ export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | 
         width={44}
       />
       <Tooltip
-        cursor={
-          variant === "bar"
-            ? BAR_CURSOR
-            : { stroke: AXIS_TEXT, strokeWidth: 1 }
-        }
+        cursor={variant === "bar" ? BAR_CURSOR : { stroke: AXIS_TEXT, strokeWidth: 1 }}
         content={({ active, payload }) => {
           const p = payload?.[0]?.payload as (typeof data)[number] | undefined;
           if (!active || !p) return null;

@@ -22,8 +22,13 @@ import {
   createUserInput,
   importUsersInput,
   importUsersResult,
+  notificationPrefs,
   profile,
+  profileActivity,
   profileInput,
+  profilePerformance,
+  profileReports,
+  profileSecurity,
   resetPasswordInput,
   updateCategoryInput,
   updateUserInput,
@@ -41,6 +46,8 @@ export const currentUser = z.object({
   regionCode: z.string().nullable(),
   /** Pelapor only: required biodata still missing (labels); empty = may file reports. */
   biodataMissing: z.array(z.string()),
+  /** Profile photo (API path) or null. */
+  image: z.string().nullable(),
 });
 
 export const category = z.object({
@@ -814,6 +821,22 @@ export const contract = {
     /** Pelapor biodata, required before filing a report. */
     biodata: oc.output(biodata),
     saveBiodata: oc.input(biodataInput).output(z.object({ ok: z.literal(true) })),
+    prefs: oc.output(notificationPrefs),
+    savePrefs: oc.input(notificationPrefs).output(notificationPrefs),
+    /** Staff only: own reviews and the shared queue. */
+    performance: oc.output(profilePerformance),
+    /** Pelapor: own report counts and rank. */
+    reports: oc.output(profileReports),
+    activity: oc
+      .input(
+        z.object({
+          page: z.number().int().min(1).default(1),
+          pageSize: z.number().int().min(5).max(50).default(20),
+        }),
+      )
+      .output(profileActivity),
+    security: oc.output(profileSecurity),
+    removeAvatar: oc.output(z.object({ ok: z.literal(true) })),
   },
 
   categories: {

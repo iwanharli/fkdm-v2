@@ -15,12 +15,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/account/avatar";
 import { NotificationIcon } from "@/components/notification-icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { inputClass, Spinner } from "@/components/ui/form";
 import { Popover } from "@/components/ui/popover";
 import { orpc } from "@/lib/api";
-import { ago, initials, ROLE_LABEL } from "@/lib/format";
+import { ago, ROLE_LABEL } from "@/lib/format";
 import { PERIODS, type PeriodDays } from "@/lib/periods";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
@@ -254,9 +255,11 @@ function AccountMenu() {
       label="Akun"
       className="w-64"
       button={() => (
-        <span className="flex size-11 items-center justify-center rounded-full bg-emas text-sm font-extrabold text-malam shadow-sm ring-2 ring-white">
-          {initials(me.name)}
-        </span>
+        <Avatar
+          name={me.name}
+          image={me.image}
+          className="size-11 text-sm shadow-sm ring-2 ring-white"
+        />
       )}
     >
       {() => (

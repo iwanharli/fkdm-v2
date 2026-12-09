@@ -1,5 +1,6 @@
 // Browser push: new in-app notifications go out to the browsers their users subscribed. One
 // place for every kind (report, comment, decision, area warning), so no sender forgets it.
+import { inQuietHours, readPrefs } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
 import * as webpush from "web-push";
 import { db } from "../db.ts";
@@ -20,6 +21,7 @@ type Pending = {
   body: string | null;
   url: string | null;
   subscription: string;
+  prefs: unknown;
   endpoint: string;
   p256dh: string;
   auth: string;
@@ -29,15 +31,19 @@ type Pending = {
 export async function sendPendingPush(): Promise<number> {
   if (!pushReady) return 0;
   const pending = (await db.execute(sql`
-    select n.id, n.title, n.body, n.url, s.id as subscription, s.endpoint, s.p256dh, s.auth
+    select n.id, n.title, n.body, n.url, s.id as subscription, s.endpoint, s.p256dh, s.auth, u.prefs
     from notifications n join web_push_subscriptions s on s.user_id = n.user_id
+    join users u on u.id = n.user_id
     where n.pushed_at is null and n.created_at > now() - interval '30 minutes'
     order by n.created_at limit 500`)) as unknown as Pending[];
   if (!pending.length) return 0;
 
   let sent = 0;
   const gone = new Set<string>();
+  const now = new Date();
   for (const p of pending) {
+    // Quiet hours: no push (the notification still waits in the app).
+    if (inQuietHours(readPrefs(p.prefs), now)) continue;
     try {
       await webpush.sendNotification(
         { endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } },

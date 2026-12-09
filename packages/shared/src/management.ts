@@ -78,6 +78,96 @@ export const profile = z.object({
   /** Full name of the assigned region, city first ("Jakarta Selatan › Setiabudi"). */
   regionName: z.string().nullable(),
   createdAt: z.date(),
+  /** Profile photo URL (API path), null for initials. */
+  image: z.string().nullable(),
+  lastActiveAt: z.date().nullable(),
+});
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format jam HH:MM");
+
+/** What a person wants to be told, and when push may ring. */
+export const notificationPrefs = z.object({
+  /** Staff: email for each urgent report in their region. */
+  emailUrgent: z.boolean(),
+  /** Pemantau: the morning summary email. */
+  emailDaily: z.boolean(),
+  /** Pelapor: email when their report is accepted or rejected. */
+  emailReviewed: z.boolean(),
+  /** No push in this window (WIB); notifications still appear in the app. */
+  quiet: z.object({ enabled: z.boolean(), start: hhmm, end: hhmm }),
+});
+export type NotificationPrefs = z.infer<typeof notificationPrefs>;
+export const DEFAULT_PREFS: NotificationPrefs = {
+  emailUrgent: true,
+  emailDaily: true,
+  emailReviewed: true,
+  quiet: { enabled: false, start: "22:00", end: "06:00" },
+};
+/** Stored prefs over the defaults (missing or invalid fields fall back). */
+export function readPrefs(value: unknown): NotificationPrefs {
+  const v = (value && typeof value === "object" ? value : {}) as Partial<NotificationPrefs>;
+  const merged = { ...DEFAULT_PREFS, ...v, quiet: { ...DEFAULT_PREFS.quiet, ...v.quiet } };
+  return notificationPrefs.safeParse(merged).data ?? DEFAULT_PREFS;
+}
+/** Whether `now` falls in the quiet window, in Jakarta time; the window may cross midnight. */
+export function inQuietHours(prefs: NotificationPrefs, now = new Date()) {
+  if (!prefs.quiet.enabled) return false;
+  const wib = new Date(now.getTime() + 7 * 3_600_000);
+  const minutes = wib.getUTCHours() * 60 + wib.getUTCMinutes();
+  const at = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const start = at(prefs.quiet.start);
+  const end = at(prefs.quiet.end);
+  return start <= end ? minutes >= start && minutes < end : minutes >= start || minutes < end;
+}
+
+/** Staff: the reviews this person made, and the queue they share. */
+export const profilePerformance = z.object({
+  month: z.object({ reviewed: z.number(), accepted: z.number(), rejected: z.number() }),
+  all: z.object({ reviewed: z.number(), accepted: z.number(), rejected: z.number() }),
+  medianHours: z.number().nullable(),
+  /** Share of their reviews made within the review deadline (0-100). */
+  onTimeRate: z.number().nullable(),
+  weekly: z.array(z.object({ weekStart: z.string(), count: z.number() })),
+  queue: z.object({ waiting: z.number(), late: z.number(), urgent: z.number() }),
+});
+
+/** Pelapor: their own reports. */
+export const profileReports = z.object({
+  total: z.number(),
+  accepted: z.number(),
+  rejected: z.number(),
+  waiting: z.number(),
+  urgent: z.number(),
+  thisMonth: z.number(),
+  /** Place among pelapor of the same city by accepted reports (null without any). */
+  rank: z.number().nullable(),
+  rankOf: z.number(),
+});
+
+export const profileActivity = z.object({
+  items: z.array(
+    z.object({
+      at: z.date(),
+      kind: z.string(),
+      title: z.string(),
+      detail: z.string().nullable(),
+      url: z.string().nullable(),
+    }),
+  ),
+  total: z.number(),
+  page: z.number(),
+  pageSize: z.number(),
+});
+
+export const profileSecurity = z.object({
+  twoFactor: z.boolean(),
+  passwordChangedAt: z.date().nullable(),
+  /** Signed in with Google only (no password set). */
+  hasPassword: z.boolean(),
+  activeSessions: z.number(),
+  logins: z.array(
+    z.object({ at: z.date(), ip: z.string().nullable(), device: z.string().nullable() }),
+  ),
 });
 export const updateUserInput = userFields.extend({ id: z.uuid(), status: z.enum(userStatuses) });
 /** One imported row after its role label and region code are resolved; empty password means generate. */

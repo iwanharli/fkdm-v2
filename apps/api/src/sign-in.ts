@@ -33,7 +33,7 @@ export const signIn = new Hono().post("/", async (c) => {
   }
 
   const [user] = await db
-    .select({ email: schema.users.email })
+    .select({ id: schema.users.id, email: schema.users.email })
     .from(schema.users)
     .where(
       identifier.includes("@")
@@ -48,7 +48,21 @@ export const signIn = new Hono().post("/", async (c) => {
     headers: c.req.raw.headers,
     asResponse: true,
   });
-  if (response.ok) return response;
+  if (response.ok) {
+    // Login history for the profile's security tab (IP and device, never the password).
+    await db
+      .insert(schema.auditLogs)
+      .values({
+        actorId: user.id,
+        action: "auth.sign_in",
+        entityType: "user",
+        entityId: user.id,
+        ip,
+        userAgent: c.req.header("user-agent")?.slice(0, 300) ?? null,
+      })
+      .catch(() => {});
+    return response;
+  }
 
   const error = (await response.json().catch(() => ({}))) as { code?: string };
   if (error.code === "FAILED_TO_CREATE_SESSION") {

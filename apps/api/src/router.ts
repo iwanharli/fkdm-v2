@@ -50,7 +50,17 @@ import {
   unsubscribePush,
 } from "./notifications.ts";
 import { regionPerformance } from "./performance.ts";
-import { getProfile, updateProfile } from "./profile.ts";
+import {
+  getPrefs,
+  getProfile,
+  myActivity,
+  myPerformance,
+  myReports,
+  mySecurity,
+  removeAvatar,
+  savePrefs,
+  updateProfile,
+} from "./profile.ts";
 import {
   addComment,
   assignCandidates,
@@ -140,11 +150,44 @@ export const router = os.router({
     update: os.profile.update
       .use(authed)
       .handler(({ input, context }) => updateProfile(context.session.user.id, input)),
+    prefs: os.profile.prefs.use(authed).handler(({ context }) => getPrefs(context.session.user.id)),
+    savePrefs: os.profile.savePrefs
+      .use(authed)
+      .handler(({ input, context }) => savePrefs(context.session.user.id, input)),
+    performance: os.profile.performance
+      .use(authed)
+      .use(staff)
+      .handler(({ context }) => myPerformance(context.session.user.id, context.scopeCode)),
+    reports: os.profile.reports
+      .use(authed)
+      .handler(({ context }) => myReports(context.session.user.id)),
+    activity: os.profile.activity
+      .use(authed)
+      .handler(({ input, context }) =>
+        myActivity(
+          context.session.user.id,
+          isStaff(context.session.user.role),
+          input.page,
+          input.pageSize,
+        ),
+      ),
+    security: os.profile.security
+      .use(authed)
+      .handler(({ context }) => mySecurity(context.session.user.id)),
+    removeAvatar: os.profile.removeAvatar
+      .use(authed)
+      .handler(({ context }) => removeAvatar(context.session.user.id)),
   },
 
   me: os.me.use(authed).handler(async ({ context }) => {
     const { id, code, name, email, role, regionCode } = context.session.user;
+    // From the database: the session's cached copy may predate a new photo.
+    const [row] = await db
+      .select({ image: schema.users.image })
+      .from(schema.users)
+      .where(eq(schema.users.id, id));
     return {
+      image: row?.image ?? null,
       id,
       code,
       name,

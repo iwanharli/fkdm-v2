@@ -1,7 +1,7 @@
 // Who hears about a report, and how. In-app notifications are written in the report's own
 // transaction; emails are queued after it commits (a rolled-back report sends nothing).
 import { schema } from "@fkdm/db";
-import { type EmailJob, HIDDEN_REPORTER } from "@fkdm/shared";
+import { type EmailJob, HIDDEN_REPORTER, readPrefs } from "@fkdm/shared";
 import { sql } from "drizzle-orm";
 import type { db } from "./db.ts";
 import { sendEmail } from "./queue.ts";
@@ -25,7 +25,7 @@ export async function sendOutbox(outbox: Outbox) {
   }
 }
 
-type Recipient = { id: string; name: string; email: string; role: string };
+type Recipient = { id: string; name: string; email: string; role: string; prefs: unknown };
 
 /**
  * Active staff whose region covers the report's region (no region = all of Jakarta).
@@ -33,7 +33,7 @@ type Recipient = { id: string; name: string; email: string; role: string };
  */
 async function staffFor(tx: Tx, regionCode: string, reporterId: string) {
   return rows<Recipient>(
-    sql`select u.id, u.name, u.email, u.role from ${schema.users} u
+    sql`select u.id, u.name, u.email, u.role, u.prefs from ${schema.users} u
       where u.role in ('admin', 'superadmin', 'viewer') and u.status = 'active'
         and u.deleted_at is null and u.id <> ${reporterId}
         and (u.region_code is null or ${regionCode} like u.region_code || '%')`,
@@ -124,7 +124,8 @@ export async function notifyReportCreated(
     at: wib(details ? new Date(details.createdAt) : new Date()),
     url: `${WEB_URL}/admin/reports/${report.code}`,
   };
-  const reviewers = staff.filter((u) => u.role !== "viewer");
+  // Email only to those who did not turn urgent emails off (the in-app notice always stays).
+  const reviewers = staff.filter((u) => u.role !== "viewer" && readPrefs(u.prefs).emailUrgent);
   const byUser = new Map(created.map((n) => [n.userId, n.id]));
   const rowsOut = await deliveries(
     tx,
@@ -168,11 +169,11 @@ export async function notifyReportReviewed(
       data: { code: report.code, status: decision },
     })
     .returning({ id: schema.notifications.id });
-  const [reporter] = await rows<{ name: string; email: string }>(
-    sql`select name, email from ${schema.users} where id = ${report.reporterId} and deleted_at is null`,
+  const [reporter] = await rows<{ name: string; email: string; prefs: unknown }>(
+    sql`select name, email, prefs from ${schema.users} where id = ${report.reporterId} and deleted_at is null`,
     tx,
   );
-  if (!n || !reporter) return [];
+  if (!n || !reporter || !readPrefs(reporter.prefs).emailReviewed) return [];
   const [delivery] = await deliveries(tx, [n.id]);
   return [
     {
