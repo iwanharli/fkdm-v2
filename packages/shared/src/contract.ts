@@ -359,6 +359,8 @@ export const HIDDEN_REPORTER = "Dirahasiakan";
 export const reportListItem = reportSummary.extend({
   /** Null when the reporter is hidden (sensitive report). */
   reporterId: z.uuid().nullable(),
+  /** The reporter's photo or system avatar (users.image); null when none or hidden. */
+  reporterImage: z.string().nullable(),
   sensitive: z.boolean(),
   attachments: z.number(),
   /** District and city the report's village belongs to (null when the region is above them). */
@@ -424,6 +426,8 @@ export const reportDetail = z.object({
     code: z.string(),
     email: z.string(),
     phone: z.string().nullable(),
+    /** Photo or system avatar; null when none or hidden. */
+    image: z.string().nullable(),
   }),
   reviewer: z.object({ name: z.string(), reviewedAt: z.date().nullable() }).nullable(),
   attachments: z.array(
@@ -455,6 +459,9 @@ export const reportDetail = z.object({
       toStatus: z.enum(reportStatuses).nullable(),
       body: z.string().nullable(),
       actorName: z.string().nullable(),
+      /** Photo or system avatar and role of the actor; null when hidden or shown as "Petugas". */
+      actorImage: z.string().nullable(),
+      actorRole: z.string().nullable(),
       createdAt: z.date(),
     }),
   ),

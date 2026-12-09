@@ -14,12 +14,12 @@ import {
   MoreHorizontal,
   Paperclip,
   Pencil,
-  UserRound,
   Zap,
 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/account/avatar";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { StatusBadge } from "@/components/report/status-badge";
 import { Popover } from "@/components/ui/popover";
@@ -243,9 +243,12 @@ export function ReportTable({
                     title={`Tampilkan laporan dari ${r.reporterName}`}
                     className="flex max-w-full items-center gap-2 rounded-md text-left text-tinta/85 hover:text-ondel hover:underline"
                   >
-                    <UserRound
-                      className="hidden size-4 shrink-0 text-tinta/70 2xl:block"
-                      aria-hidden="true"
+                    <Avatar
+                      name={r.reporterName}
+                      image={r.reporterImage}
+                      userRole="member"
+                      ring={1.5}
+                      className="size-7 text-[10px]"
                     />
                     <span className="truncate">{r.reporterName}</span>
                   </button>

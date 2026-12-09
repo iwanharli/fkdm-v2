@@ -6,6 +6,7 @@ import { CalendarDays, Camera, Inbox, MapPin, MessageSquare, UserRound } from "l
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Avatar } from "@/components/account/avatar";
 import { FALLBACK_COLOR, iconForField } from "@/components/report/category-icon";
 import { SensitiveBadge, StatusBadge, UrgentBadge } from "@/components/report/status-badge";
 import { ErrorState } from "@/components/ui/error-state";
@@ -211,8 +212,18 @@ function MasonryCard({ r }: { r: ReportListItem }) {
           </span>
         </div>
         <div className="flex items-center gap-3 border-t border-malam/[0.06] pt-3 text-xs text-tinta/65">
-          <span className="inline-flex min-w-0 items-center gap-1">
-            <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="inline-flex min-w-0 items-center gap-2">
+            {r.reporterId ? (
+              <Avatar
+                name={r.reporterName}
+                image={r.reporterImage}
+                userRole="member"
+                ring={1.5}
+                className="size-6 text-[9px]"
+              />
+            ) : (
+              <UserRound className="size-3.5 shrink-0" aria-hidden="true" />
+            )}
             <span className="truncate">{r.reporterName}</span>
           </span>
           {r.comments > 0 && (

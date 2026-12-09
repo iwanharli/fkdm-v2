@@ -30,6 +30,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import { Avatar } from "@/components/account/avatar";
 import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
@@ -201,7 +202,20 @@ export function ReportDetailView() {
               </span>
             )}
           </Fact>
-          <Fact icon={UserRound} label="Pelapor">
+          <Fact
+            icon={UserRound}
+            label="Pelapor"
+            media={
+              r.reporter.code ? (
+                <Avatar
+                  name={r.reporter.name}
+                  image={r.reporter.image}
+                  userRole="member"
+                  className="size-10 text-sm"
+                />
+              ) : undefined
+            }
+          >
             <Link
               href={`/admin/members/${r.reporter.code}`}
               className="hover:text-ondel hover:underline"
@@ -381,15 +395,18 @@ const shortDate = (d: Date) =>
 function Fact({
   icon: Icon,
   label,
+  media,
   children,
 }: {
   icon: LucideIcon;
   label: string;
+  /** Shown in place of the icon, e.g. the reporter's photo. */
+  media?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-w-0 items-start gap-3 border-malam/[0.07] px-6 py-4 not-first:border-l max-lg:[&:nth-child(3)]:border-l-0 max-lg:[&:nth-child(n+3)]:border-t">
-      <Icon className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
+      {media ?? <Icon className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />}
       <div className="min-w-0">
         <dt className="text-xs font-bold text-tinta/65">{label}</dt>
         <dd className="mt-0.5 truncate font-bold text-malam">{children}</dd>

@@ -1,6 +1,5 @@
 "use client";
 
-// Report detail building blocks shared by the staff and volunteer pages.
 import { distanceMeters, photoWarnings, type ReportDetail } from "@fkdm/shared";
 import {
   Camera,
@@ -18,6 +17,8 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
+// Report detail building blocks shared by the staff and volunteer pages.
+import { Avatar } from "@/components/account/avatar";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/form";
 import { API_URL } from "@/lib/auth";
@@ -312,8 +313,19 @@ export function Timeline({ events }: { events: ReportDetail["events"] }) {
             </span>
             <div className="min-w-0 pt-1">
               <p className="text-sm font-bold text-malam">{label}</p>
-              <p className="text-xs text-tinta/70">
-                {e.actorName ?? "Sistem"} · {dateTime(e.createdAt)}
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-tinta/70">
+                {e.actorName && (
+                  <Avatar
+                    name={e.actorName}
+                    image={e.actorImage}
+                    userRole={e.actorRole ?? undefined}
+                    ring={1.5}
+                    className="size-5 text-[8px]"
+                  />
+                )}
+                <span>
+                  {e.actorName ?? "Sistem"} · {dateTime(e.createdAt)}
+                </span>
               </p>
               {e.body && (
                 <p className="mt-2 rounded-2xl rounded-tl-sm bg-krem px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-tinta/85">

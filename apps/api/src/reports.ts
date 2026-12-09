@@ -223,7 +223,8 @@ export async function listReports(access: Access, input: ListInput) {
         r.occurred_at as "occurredAt", r.created_at as "createdAt",
         c.name as "categoryName", g.name as "regionName",
         case when ${visible} then u.name else ${HIDDEN_REPORTER} end as "reporterName",
-        case when ${visible} then u.id end as "reporterId", r.sensitive,
+        case when ${visible} then u.id end as "reporterId",
+        case when ${visible} then u.image end as "reporterImage", r.sensitive,
         (select count(*)::int from ${schema.reportAttachments} a where a.report_id = r.id) as attachments,
         d.name as "districtName", city.name as "cityName",
         -- Field (bidang) = the category's ancestor just below the root; a root counts as itself.
@@ -471,7 +472,7 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
       r.suggested_action as "suggestedAction", r.stakeholder, r.custom_category as "customCategory",
       r.region_code as "regionCode", r.category_id as "categoryId",
       r.sensitive, ${reporterVisible(viewerAccess(viewer))} as "reporterVisible", r.reporter_id as "reporterId",
-      u.name as "reporterName", u.code as "reporterCode", u.email as "reporterEmail", u.phone as "reporterPhone",
+      u.name as "reporterName", u.code as "reporterCode", u.email as "reporterEmail", u.phone as "reporterPhone", u.image as "reporterImage",
       rv.name as "reviewerName", r.reviewed_at as "reviewedAt"
     from ${schema.reports} r
     join ${schema.users} u on u.id = r.reporter_id
@@ -506,9 +507,9 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
       .from(schema.reportAttachments)
       .where(eq(schema.reportAttachments.reportId, id))
       .orderBy(schema.reportAttachments.createdAt),
-    rows<ReportDetail["events"][number] & { actorRole: string | null; actorId: string | null }>(sql`
+    rows<ReportDetail["events"][number] & { actorId: string | null }>(sql`
       select e.id, e.type, e.from_status as "fromStatus", e.to_status as "toStatus", e.body,
-        u.name as "actorName", u.role as "actorRole", e.actor_id as "actorId", e.created_at as "createdAt"
+        u.name as "actorName", u.role as "actorRole", u.image as "actorImage", e.actor_id as "actorId", e.created_at as "createdAt"
       from ${schema.reportEvents} e left join ${schema.users} u on u.id = e.actor_id
       where e.report_id = ${id} order by e.created_at, e.id
     `),
@@ -556,12 +557,13 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
     regionPath,
     sensitive: Boolean(r.sensitive),
     reporter: !r.reporterVisible
-      ? { name: HIDDEN_REPORTER, code: "", email: "", phone: null }
+      ? { name: HIDDEN_REPORTER, code: "", email: "", phone: null, image: null }
       : {
           name: r.reporterName as string,
           code: r.reporterCode as string,
           email: forMember && !ownReport ? "" : (r.reporterEmail as string),
           phone: forMember && !ownReport ? null : ((r.reporterPhone as string | null) ?? null),
+          image: (r.reporterImage as string | null) ?? null,
         },
     reviewer: r.reviewerName
       ? {
@@ -583,16 +585,24 @@ export async function getReport(code: string, viewer: Viewer): Promise<ReportDet
           },
       originalUrl: canDownloadOriginal(viewer.role) ? `/files/${a.id}/original` : undefined,
     })),
-    events: events.map(({ actorRole, actorId, ...e }) => ({
-      ...e,
-      actorName:
-        forMember && actorRole && isStaff(actorRole)
-          ? STAFF_NAME
-          : !r.reporterVisible && actorId === r.reporterId
-            ? HIDDEN_REPORTER
-            : e.actorName,
-      createdAt: new Date(e.createdAt),
-    })),
+    events: events.map(({ actorRole, actorId, actorImage, ...e }) => {
+      // Pelapor see staff as "Petugas"; a hidden reporter stays hidden: no face, no role.
+      const masked =
+        (forMember && !!actorRole && isStaff(actorRole)) ||
+        (!r.reporterVisible && actorId === r.reporterId);
+      return {
+        ...e,
+        actorName:
+          forMember && actorRole && isStaff(actorRole)
+            ? STAFF_NAME
+            : !r.reporterVisible && actorId === r.reporterId
+              ? HIDDEN_REPORTER
+              : e.actorName,
+        actorImage: masked ? null : (actorImage ?? null),
+        actorRole: masked ? null : (actorRole ?? null),
+        createdAt: new Date(e.createdAt),
+      };
+    }),
     assignees: assignees.map((a) => ({ ...a, assignedAt: new Date(a.assignedAt) })),
     canReview: rights.canReview,
     canComment: rights.canComment,
