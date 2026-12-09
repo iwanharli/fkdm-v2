@@ -1,10 +1,17 @@
 "use client";
 
-import type { auditGroups } from "@fkdm/shared";
+import {
+  AUDIT_ACTION_LABEL as ACTION_LABEL,
+  auditDetails,
+  type auditGroups,
+  AUDIT_ENTITY_LABEL as ENTITY_LABEL,
+  AUDIT_GROUP_LABEL as GROUP_LABEL,
+} from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ScrollText, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ExportLink } from "@/components/admin/export-link";
 import { PageHeader } from "@/components/admin/page-header";
 import { TableSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
@@ -15,83 +22,6 @@ import { orpc } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
-
-/** What each recorded action means, in plain words. */
-const ACTION_LABEL: Record<string, string> = {
-  "user.create": "Membuat pengguna",
-  "user.create_cli": "Membuat akun (baris perintah)",
-  "user.update": "Mengubah pengguna",
-  "user.remove": "Menghapus pengguna",
-  "user.reset_password": "Mengatur ulang kata sandi pengguna",
-  "user.reset_two_factor": "Mematikan verifikasi dua langkah pengguna",
-  "auth.password_reset": "Mengatur ulang kata sandi (lupa sandi)",
-  "auth.password_change": "Mengganti kata sandi sendiri",
-  "profile.update": "Mengubah profil",
-  "profile.biodata": "Mengubah biodata",
-  "export.reports": "Mengekspor daftar laporan",
-  "export.report_pdf": "Mengunduh PDF laporan",
-  "attachment.download_original": "Mengunduh foto asli (dengan EXIF)",
-  "category.create": "Membuat kategori",
-  "category.update": "Mengubah kategori",
-  "category.remove": "Menghapus kategori",
-  "area_alert.create": "Mengirim imbauan wilayah",
-  "area_alert.end": "Mengakhiri imbauan wilayah",
-  "settings.urgent_emails": "Mengubah email laporan mendesak",
-  "settings.rules": "Mengubah tenggat & ambang peringatan",
-  "release.create": "Menambah catatan rilis",
-  "release.update": "Mengubah catatan rilis",
-  "release.delete": "Menghapus catatan rilis",
-};
-
-const GROUP_LABEL: Record<keyof typeof auditGroups, string> = {
-  akun: "Akun & akses",
-  profil: "Profil & biodata",
-  ekspor: "Ekspor & unduhan",
-  kategori: "Kategori",
-  imbauan: "Imbauan wilayah",
-  sistem: "Pengaturan & rilis",
-};
-
-const ENTITY_LABEL: Record<string, string> = {
-  report: "Laporan",
-  report_attachment: "Lampiran",
-  user: "Pengguna",
-  category: "Kategori",
-  area_alert: "Imbauan",
-  setting: "Pengaturan",
-  release: "Catatan rilis",
-};
-
-const META_LABEL: Record<string, string> = {
-  rows: "baris",
-  total: "total",
-  format: "format",
-  filters: "filter",
-  columns: "kolom",
-  photos: "foto",
-  report: "laporan",
-  regionCode: "wilayah",
-  recipients: "penerima",
-};
-
-/** Details worth a glance; long values (filters, column lists) are cut short. */
-function details(meta: Record<string, unknown> | null) {
-  if (!meta) return "";
-  return Object.entries(meta)
-    .filter(([, v]) => v !== undefined && v !== null && v !== "")
-    .map(([k, v]) => {
-      const text =
-        typeof v === "boolean"
-          ? v
-            ? "ya"
-            : "tidak"
-          : typeof v === "object"
-            ? JSON.stringify(v)
-            : String(v);
-      return `${META_LABEL[k] ?? k}: ${text.length > 60 ? `${text.slice(0, 60)}…` : text}`;
-    })
-    .join(" · ");
-}
 
 /** Superadmin: who did what, newest first. */
 export function AuditView() {
@@ -144,6 +74,7 @@ export function AuditView() {
             ))}
           </Select>
         </div>
+        <ExportLink dataset="audit" />
       </div>
 
       {list.isError ? (
@@ -207,7 +138,7 @@ export function AuditView() {
                       )}
                     </td>
                     <td className="max-w-md py-3 pr-5 pl-3 text-xs break-words text-tinta/70 max-xl:hidden">
-                      {details(e.meta)}
+                      {auditDetails(e.meta, 60)}
                       {e.ip && <span className="block text-tinta/65">IP {e.ip}</span>}
                     </td>
                   </tr>

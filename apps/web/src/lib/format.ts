@@ -37,12 +37,7 @@ export function bucketLabel(start: string, bucket: Bucket, long = false): string
   return long ? `${d} ${month} ${y}` : `${d} ${month}`;
 }
 
-export const ROLE_LABEL: Record<string, string> = {
-  member: "Pelapor",
-  admin: "Admin",
-  superadmin: "Superadmin",
-  viewer: "Pemantau",
-};
+export { ROLE_LABEL } from "@fkdm/shared";
 
 /** One or two initials for an avatar: first and last word of the name. */
 export function initials(name: string) {

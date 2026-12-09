@@ -2,6 +2,7 @@ import {
   Activity,
   ChartColumn,
   ClipboardCheck,
+  FileDown,
   FileText,
   LayoutDashboard,
   type LucideIcon,
@@ -59,6 +60,7 @@ export const NAV: {
     items: [
       { href: "/admin/reports", label: "Laporan", icon: FileText },
       { href: "/admin/early-warning", label: "Peringatan Dini", icon: Activity },
+      { href: "/admin/export", label: "Ekspor Data", icon: FileDown },
     ],
   },
   {

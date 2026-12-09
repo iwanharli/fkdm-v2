@@ -1,6 +1,12 @@
 // Rows for list exports: the same filters and scope as the report list, every column at once.
 import { schema } from "@fkdm/db";
-import { HIDDEN_REPORTER, type ReportStatus, type reportsListInput, type z } from "@fkdm/shared";
+import {
+  HIDDEN_REPORTER,
+  type ReportStatus,
+  type reportExportOrders,
+  type reportsListInput,
+  type z,
+} from "@fkdm/shared";
 import { sql } from "drizzle-orm";
 import { type Access, reporterVisible, reportFilters } from "../reports.ts";
 import { rows } from "../sql.ts";
@@ -40,8 +46,19 @@ export type ExportRow = {
   attachments: number;
 };
 
-/** Up to `limit` reports and how many match in total, oldest incident first like v1's documents. */
-export async function exportRows(access: Access, filters: Filters, limit: number) {
+/** Up to `limit` reports and how many match in total; by default oldest incident first like v1's documents. */
+const ORDER = {
+  occurredAsc: sql`r.occurred_at, r.created_at, r.id`,
+  createdDesc: sql`r.created_at desc, r.id`,
+  createdAsc: sql`r.created_at, r.id`,
+} satisfies Record<keyof typeof reportExportOrders, unknown>;
+
+export async function exportRows(
+  access: Access,
+  filters: Filters,
+  limit: number,
+  order: keyof typeof reportExportOrders = "occurredAsc",
+) {
   const where = reportFilters(access, filters);
   const visible = reporterVisible(access);
   const hide = (col: ReturnType<typeof sql>, hidden: string | null) =>
@@ -77,7 +94,7 @@ export async function exportRows(access: Access, filters: Filters, limit: number
     left join ${schema.categories} p on p.id = c.parent_id
     left join ${schema.categories} gp on gp.id = p.parent_id
     where ${where}${status}
-    order by r.occurred_at, r.created_at, r.id
+    order by ${ORDER[order]}
     limit ${limit}
   `);
   const total = found[0]?.total ?? 0;

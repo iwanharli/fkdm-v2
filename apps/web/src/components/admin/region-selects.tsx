@@ -27,13 +27,8 @@ const regionsOf = (parent: string) =>
  * Levels inside the staff member's own region are fixed to it, so they can only narrow down
  * within what they may see.
  */
-export function RegionMenu({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (code: string) => void;
-}) {
+/** The region the top bar applies (inside the staff scope) and its short name. */
+export function useRegionLabel(value: string) {
   const scope = staffRegionScope(useStaff());
   // The scope's own levels are locked; the chosen value can only go deeper.
   const code = effectiveRegion(value, scope);
@@ -48,6 +43,17 @@ export function RegionMenu({
   const name = siblings.data?.find((r) => r.code === code)?.name;
   const label =
     depth < 0 ? "Semua wilayah" : name ? `${LEVELS[depth]?.prefix}${shortRegion(name)}` : "…";
+  return { scope, code, parents, label };
+}
+
+export function RegionMenu({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+}) {
+  const { scope, code, parents, label } = useRegionLabel(value);
 
   return (
     <Popover

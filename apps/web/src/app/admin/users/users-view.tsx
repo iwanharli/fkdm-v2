@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
+import { ExportLink } from "@/components/admin/export-link";
 import { PageHeader } from "@/components/admin/page-header";
 import { TableSkeleton } from "@/components/skeletons";
 import { DataTable } from "@/components/ui/data-table";
@@ -338,6 +339,7 @@ export function UsersView() {
         subtitle="Akun pelapor dan petugas beserta peran dan wilayahnya"
         actions={
           <div className="flex flex-wrap gap-2">
+            <ExportLink dataset="users" />
             <button
               type="button"
               className={buttonClass.secondary}

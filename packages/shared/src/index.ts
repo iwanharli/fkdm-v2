@@ -1,6 +1,7 @@
 // Zod schemas, enums and the API contract shared by api, worker, web and mobile.
 export { z } from "zod";
 export * from "./alertness.ts";
+export * from "./audit-labels.ts";
 export * from "./biodata.ts";
 export * from "./content.ts";
 export * from "./contract.ts";

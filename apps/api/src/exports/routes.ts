@@ -1,13 +1,13 @@
 // Downloads: GET /exports/reports/:code.pdf (one report, for anyone who may open it) and
-// POST /exports/reports (the filtered report list as Excel, CSV or a PDF documentation pack, staff only).
+// POST /exports/:dataset (reports, users or the audit log as Excel or CSV, reports also as a PDF
+// documentation pack) and POST /exports/:dataset/preview (the first rows, for the export page).
 import { schema } from "@fkdm/db";
 import {
-  type ExportColumnKey,
+  EXPORT_PREVIEW_ROWS,
+  type ExportDataset,
+  exportDatasets,
   isStaff,
   PDF_EXPORT_LIMIT,
-  reportsExportInput,
-  SHEET_EXPORT_LIMIT,
-  seesSensitive,
 } from "@fkdm/shared";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Hono } from "hono";
@@ -16,8 +16,16 @@ import { auth } from "../auth.ts";
 import { db } from "../db.ts";
 import { displayPhoto } from "../display-photo.ts";
 import { audit } from "../management.ts";
-import { getReport, staffScope } from "../reports.ts";
+import { getReport } from "../reports.ts";
 import { exportRows, exportSummary } from "./data.ts";
+import {
+  BadRequest,
+  describeReportFilters,
+  type Exporter,
+  Forbidden,
+  loaders,
+  reportRequest,
+} from "./datasets.ts";
 import { wibText } from "./format.ts";
 import { documentationHtml, esc, type Photo, reportHtml } from "./html.ts";
 import { htmlToPdf, PdfUnavailable } from "./pdf.ts";
@@ -151,151 +159,117 @@ export const exportsRoute = new Hono()
       throw error;
     }
   })
-  .post("/reports", async (c) => {
-    const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    const user = session?.user;
-    if (user?.status !== "active") return c.json({ message: "Unauthorized" }, 401);
-    if (!isStaff(user.role)) return c.json({ message: "Forbidden" }, 403);
-    const parsed = reportsExportInput.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ message: "Permintaan ekspor tidak valid" }, 400);
-    const { format, columns, photos } = parsed.data;
-    const filters = {
-      ...parsed.data.filters,
-      reviewer: parsed.data.filters.reviewer === "me" ? user.id : parsed.data.filters.reviewer,
-    };
-    const scope = staffScope(user);
-    const access = { scopeCode: scope, seesSensitive: seesSensitive(user) };
-    const limit = format === "pdf" ? PDF_EXPORT_LIMIT : SHEET_EXPORT_LIMIT;
-    const { items, total } = await exportRows(access, filters, limit);
-    const info = await describeFilters(filters, scope, user.name, total, items.length);
-    const name = `laporan-fkdm-${stamp()}`;
-    await audit({ id: user.id }, "export.reports", "report", "list", {
-      format,
-      filters,
-      columns: format === "pdf" ? undefined : columns,
-      rows: items.length,
-      total,
-    });
-
-    if (format === "csv")
-      return download(
-        buildCsv(items, columns as ExportColumnKey[], WEB_URL),
-        "text/csv; charset=utf-8",
-        `${name}.csv`,
-      );
-    if (format === "xlsx") {
-      const xlsx = await buildXlsx(items, columns as ExportColumnKey[], WEB_URL, {
-        title: "Ekspor Laporan FKDM DKI Jakarta",
-        lines: info,
+  // First rows of any dataset as text, for the export page's preview.
+  .post("/:dataset/preview", async (c) => {
+    const user = await exporter(c.req.raw.headers);
+    if (!user) return c.json({ message: "Unauthorized" }, 401);
+    const load = loaderFor(c.req.param("dataset"));
+    if (!load) return c.json({ message: "Not found" }, 404);
+    return handle(async () => {
+      const data = await load(user, await c.req.json().catch(() => null), EXPORT_PREVIEW_ROWS);
+      const rows = data.rows(false);
+      return Response.json({
+        columns: data.columns.map(({ key, label }) => ({ key, label })),
+        rows: rows.map((r) => r.map((v) => (v === null ? "" : String(v)))),
+        /** Per row, the keys of cells to highlight (e.g. "Mendesak"). */
+        alerts: rows.map((_, i) =>
+          data.columns.filter((col) => data.alert?.(i, col.key)).map((col) => col.key),
+        ),
+        total: data.total,
+        limit: data.limit,
       });
-      return download(
-        new Uint8Array(xlsx),
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        `${name}.xlsx`,
-      );
-    }
-
-    const pictures = photos
-      ? await photosOf(
-          // Photos of sensitive reports stay out of documents meant to be passed around.
-          items.filter((r) => !r.sensitive).map((r) => r.id),
-          520,
-          6,
-        )
-      : new Map<string, Photo[]>();
-    const html = documentationHtml({
-      logo: await logoUri(),
-      rows: items.map((r) => {
-        const list = pictures.get(r.id) ?? [];
-        return { ...r, photos: list, documents: r.attachments - list.length };
-      }),
-      summary: await exportSummary(access, filters, filters.regionCode ?? scope),
-      filters: info.filter(([k]) => !["Diekspor oleh", "Waktu ekspor", "Jumlah baris"].includes(k)),
-      printedBy: user.name,
-      limit: PDF_EXPORT_LIMIT,
     });
-    try {
-      const pdf = await htmlToPdf(html, "FKDM DKI Jakarta · Dokumentasi Laporan");
-      return download(new Uint8Array(pdf), "application/pdf", `dokumentasi-${name}.pdf`);
-    } catch (error) {
-      if (error instanceof PdfUnavailable) return pdfUnavailable();
-      throw error;
-    }
+  })
+  // The whole file: Excel or CSV for every dataset, a PDF documentation pack for reports.
+  .post("/:dataset", async (c) => {
+    const user = await exporter(c.req.raw.headers);
+    if (!user) return c.json({ message: "Unauthorized" }, 401);
+    const dataset = c.req.param("dataset");
+    const load = loaderFor(dataset);
+    if (!load) return c.json({ message: "Not found" }, 404);
+    const body = await c.req.json().catch(() => null);
+    return handle(async () => {
+      const data = await load(user, body);
+      await audit(
+        { id: user.id },
+        data.audit.action,
+        data.audit.entityType,
+        "list",
+        data.audit.meta,
+      );
+      const name = `${data.name}-${stamp()}`;
+      if (data.format === "csv")
+        return download(
+          buildCsv(data.columns, data.rows(false)),
+          "text/csv; charset=utf-8",
+          `${name}.csv`,
+        );
+      if (data.format === "xlsx") {
+        const xlsx = await buildXlsx({
+          sheet: data.sheet,
+          columns: data.columns,
+          rows: data.rows(true),
+          info: { title: data.title, lines: data.info },
+          alert: data.alert,
+        });
+        return download(
+          new Uint8Array(xlsx),
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          `${name}.xlsx`,
+        );
+      }
+      return documentationPdf(user, body, name);
+    });
   });
 
-const STATUS = { submitted: "Menunggu", accepted: "Diterima", rejected: "Ditolak" } as const;
+/** The signed-in, active account, or null. */
+async function exporter(headers: globalThis.Headers): Promise<Exporter | null> {
+  const user = (await auth.api.getSession({ headers }))?.user;
+  if (user?.status !== "active") return null;
+  return { id: user.id, name: user.name, role: user.role, regionCode: user.regionCode ?? null };
+}
 
-/** The filters in words, for the export's info sheet and the PDF cover. */
-async function describeFilters(
-  f: {
-    regionCode?: string;
-    categoryId?: string;
-    status?: keyof typeof STATUS;
-    urgency?: string;
-    q?: string;
-    days: number | null;
-    from?: string;
-    to?: string;
-    dateField: string;
-    waitingDays?: number;
-    attachments?: string;
-    reporterId?: string;
-    reviewer?: string;
-  },
-  scope: string | null,
-  by: string,
-  total: number,
-  shown: number,
-): Promise<[string, string][]> {
-  const code = f.regionCode ?? scope;
-  const [region] = code
-    ? await db
-        .select({ name: schema.regions.name })
-        .from(schema.regions)
-        .where(eq(schema.regions.code, code))
-    : [];
-  const [category] = f.categoryId
-    ? await db
-        .select({ name: schema.categories.name })
-        .from(schema.categories)
-        .where(eq(schema.categories.id, f.categoryId))
-    : [];
-  const [reporter] = f.reporterId
-    ? await db
-        .select({ name: schema.users.name })
-        .from(schema.users)
-        .where(eq(schema.users.id, f.reporterId))
-    : [];
-  const [reviewer] = f.reviewer
-    ? await db
-        .select({ name: schema.users.name })
-        .from(schema.users)
-        .where(eq(schema.users.id, f.reviewer))
-    : [];
-  const dateOf = f.dateField === "occurred" ? "kejadian" : "laporan";
-  const period =
-    f.from || f.to
-      ? `${f.from ?? "awal"} s.d. ${f.to ?? "hari ini"} (tanggal ${dateOf})`
-      : f.days
-        ? `${f.days} hari terakhir (tanggal ${dateOf})`
-        : "Semua waktu";
-  const lines: [string, string][] = [
-    ["Wilayah", region?.name ?? "Seluruh DKI Jakarta"],
-    ["Periode", period],
-    ["Status", f.status ? STATUS[f.status] : "Semua status"],
-  ];
-  if (f.urgency === "high") lines.push(["Urgensi", "Hanya mendesak"]);
-  if (category) lines.push(["Kategori", category.name]);
-  if (f.q) lines.push(["Pencarian", f.q]);
-  if (reporter) lines.push(["Pelapor", reporter.name]);
-  if (reviewer) lines.push(["Peninjau", reviewer.name]);
-  if (f.waitingDays) lines.push(["Menunggu lebih dari", `${f.waitingDays} hari`]);
-  if (f.attachments)
-    lines.push(["Lampiran", f.attachments === "with" ? "Ada lampiran" : "Tanpa lampiran"]);
-  lines.push(
-    ["Jumlah baris", shown < total ? `${shown} dari ${total} (dibatasi)` : String(total)],
-    ["Diekspor oleh", by],
-    ["Waktu ekspor", `${wibText(new Date())} WIB`],
-  );
-  return lines;
+const loaderFor = (dataset: string) =>
+  (exportDatasets as readonly string[]).includes(dataset)
+    ? loaders[dataset as ExportDataset]
+    : null;
+
+/** Turns a loader's refusals into HTTP answers. */
+async function handle(run: () => Promise<Response>) {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof Forbidden) return Response.json({ message: "Forbidden" }, { status: 403 });
+    if (error instanceof BadRequest)
+      return Response.json({ message: "Permintaan ekspor tidak valid" }, { status: 400 });
+    if (error instanceof PdfUnavailable) return pdfUnavailable();
+    throw error;
+  }
+}
+
+/** The report list as a PDF documentation pack: cover with totals, then each report. */
+async function documentationPdf(user: Exporter, body: unknown, name: string) {
+  const req = reportRequest(user, body);
+  const { items } = await exportRows(req.access, req.filters, PDF_EXPORT_LIMIT, req.order);
+  const pictures = req.photos
+    ? await photosOf(
+        // Photos of sensitive reports stay out of documents meant to be passed around.
+        items.filter((r) => !r.sensitive).map((r) => r.id),
+        520,
+        6,
+      )
+    : new Map<string, Photo[]>();
+  const html = documentationHtml({
+    logo: await logoUri(),
+    rows: items.map((r) => {
+      const list = pictures.get(r.id) ?? [];
+      return { ...r, photos: list, documents: r.attachments - list.length };
+    }),
+    summary: await exportSummary(req.access, req.filters, req.filters.regionCode ?? req.scope),
+    filters: await describeReportFilters(req.filters, req.scope),
+    printedBy: user.name,
+    limit: PDF_EXPORT_LIMIT,
+  });
+  const pdf = await htmlToPdf(html, "FKDM DKI Jakarta · Dokumentasi Laporan");
+  return download(new Uint8Array(pdf), "application/pdf", `dokumentasi-${name}.pdf`);
 }

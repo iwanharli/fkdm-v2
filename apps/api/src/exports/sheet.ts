@@ -1,67 +1,50 @@
 // Spreadsheet exports: Excel with a styled, filterable sheet plus an info sheet, or plain CSV.
-import { type ExportColumnKey, exportColumns } from "@fkdm/shared";
+// Any dataset (reports, users, audit log) comes in as columns and rows of cells.
 import ExcelJS from "exceljs";
-import type { ExportRow } from "./data.ts";
-import { cellValue, csvLine } from "./format.ts";
+import { type Cell, csvLine } from "./format.ts";
 
-const WIDTH: Partial<Record<ExportColumnKey, number>> = {
-  code: 16,
-  title: 40,
-  description: 70,
-  suggestedAction: 40,
-  stakeholder: 30,
-  kind: 20,
-  field: 22,
-  category: 30,
-  urgency: 11,
-  status: 11,
-  reviewer: 22,
-  reviewNote: 40,
-  city: 22,
-  district: 20,
-  village: 22,
-  locationText: 40,
-  reporter: 24,
-  reporterCode: 18,
-  reporterEmail: 28,
-  assignees: 34,
-  link: 44,
+export type SheetColumn = {
+  key: string;
+  label: string;
+  width?: number;
+  /** date: dd/mm/yyyy hh:mm; long: wrapped text; coord: 6 decimals; link: a hyperlink. */
+  kind?: "date" | "long" | "coord" | "link";
 };
-const LONG = new Set<ExportColumnKey>([
-  "description",
-  "suggestedAction",
-  "stakeholder",
-  "reviewNote",
-  "locationText",
-]);
-const DATES = new Set<ExportColumnKey>(["occurredAt", "createdAt", "reviewedAt"]);
-
-const labelOf = (key: ExportColumnKey) => exportColumns.find((c) => c.key === key)?.label ?? key;
 
 export type SheetInfo = { title: string; lines: [string, string][] };
 
-export async function buildXlsx(
-  rows: ExportRow[],
-  keys: ExportColumnKey[],
-  webUrl: string,
-  info: SheetInfo,
-) {
+export async function buildXlsx({
+  sheet,
+  columns,
+  rows,
+  info,
+  alert,
+}: {
+  /** Name of the data sheet. */
+  sheet: string;
+  columns: SheetColumn[];
+  rows: Cell[][];
+  info: SheetInfo;
+  /** Cells to show in bold red (e.g. "Mendesak"). */
+  alert?: (row: number, key: string) => boolean;
+}) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "FKDM DKI Jakarta";
   wb.created = new Date();
 
-  const ws = wb.addWorksheet("Laporan", { views: [{ state: "frozen", ySplit: 1 }] });
-  ws.columns = keys.map((key) => ({
-    header: labelOf(key),
-    key,
-    width: WIDTH[key] ?? (DATES.has(key) ? 18 : 14),
-    style: DATES.has(key)
-      ? { numFmt: "dd/mm/yyyy hh:mm" }
-      : key === "lat" || key === "lng"
-        ? { numFmt: "0.000000" }
-        : LONG.has(key)
-          ? { alignment: { wrapText: true, vertical: "top" } }
-          : { alignment: { vertical: "top" } },
+  const ws = wb.addWorksheet(sheet, { views: [{ state: "frozen", ySplit: 1 }] });
+  ws.columns = columns.map((c) => ({
+    header: c.label,
+    key: c.key,
+    width: c.width ?? (c.kind === "date" ? 18 : 14),
+    style:
+      c.kind === "date"
+        ? { numFmt: "dd/mm/yyyy hh:mm" }
+        : c.kind === "coord"
+          ? { numFmt: "0.000000" }
+          : c.kind === "long"
+            ? { alignment: { wrapText: true, vertical: "top" } }
+            : { alignment: { vertical: "top" } },
   }));
   const header = ws.getRow(1);
   header.height = 22;
@@ -71,18 +54,19 @@ export async function buildXlsx(
     cell.alignment = { vertical: "middle" };
   });
 
-  for (const r of rows) {
-    const row = ws.addRow(Object.fromEntries(keys.map((k) => [k, cellValue(r, k, webUrl, true)])));
-    if (keys.includes("link")) {
-      const cell = row.getCell("link");
-      cell.value = { text: String(cell.value), hyperlink: String(cell.value) };
-      cell.font = { color: { argb: "FF1D4ED8" }, underline: true };
-    }
-    if (keys.includes("urgency") && r.urgency === "high")
-      row.getCell("urgency").font = { bold: true, color: { argb: "FFD62839" } };
-  }
+  rows.forEach((cells, i) => {
+    const row = ws.addRow(cells);
+    columns.forEach((c, j) => {
+      const cell = row.getCell(j + 1);
+      if (c.kind === "link" && cell.value) {
+        cell.value = { text: String(cell.value), hyperlink: String(cell.value) };
+        cell.font = { color: { argb: "FF1D4ED8" }, underline: true };
+      }
+      if (alert?.(i, c.key)) cell.font = { bold: true, color: { argb: "FFD62839" } };
+    });
+  });
   if (rows.length)
-    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: keys.length } };
+    ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };
 
   const meta = wb.addWorksheet("Info");
   meta.columns = [{ width: 24 }, { width: 70 }];
@@ -94,8 +78,8 @@ export async function buildXlsx(
 }
 
 /** CSV with a BOM so Excel reads UTF-8 names correctly. */
-export function buildCsv(rows: ExportRow[], keys: ExportColumnKey[], webUrl: string) {
-  let out = `﻿${csvLine(keys.map(labelOf))}`;
-  for (const r of rows) out += csvLine(keys.map((k) => cellValue(r, k, webUrl, false)));
+export function buildCsv(columns: SheetColumn[], rows: Cell[][]) {
+  let out = `﻿${csvLine(columns.map((c) => c.label))}`;
+  for (const r of rows) out += csvLine(r);
   return out;
 }

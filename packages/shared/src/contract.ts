@@ -249,7 +249,9 @@ export const reportSummary = z.object({
 });
 
 /** Dashboard period in days; null = all time. */
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD");
+export const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus berformat YYYY-MM-DD");
 
 export const dashboardInput = z.object({
   days: z.number().int().min(1).max(3660).nullable(),

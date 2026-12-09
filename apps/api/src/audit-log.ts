@@ -2,7 +2,7 @@
 import { schema } from "@fkdm/db";
 import { auditGroups, type auditListInput, type z } from "@fkdm/shared";
 import { type SQL, sql } from "drizzle-orm";
-import { rows } from "./sql.ts";
+import { rows, TZ } from "./sql.ts";
 
 type Entry = {
   id: string;
@@ -17,8 +17,16 @@ type Entry = {
   total: number;
 };
 
-export async function listAudit(input: z.output<typeof auditListInput>) {
+export async function listAudit(
+  input: z.output<typeof auditListInput>,
+  /** Export only: WIB date range (inclusive) and oldest first. */
+  extra: { from?: string; to?: string; oldest?: boolean } = {},
+) {
   const where: SQL[] = [sql`true`];
+  if (extra.from)
+    where.push(sql`l.created_at >= (${extra.from}::date)::timestamp at time zone ${TZ}`);
+  if (extra.to)
+    where.push(sql`l.created_at < (${extra.to}::date + 1)::timestamp at time zone ${TZ}`);
   if (input.group) {
     const prefixes = auditGroups[input.group].map((p) => sql`l.action like ${`${p}%`}`);
     where.push(sql`(${sql.join(prefixes, sql` or `)})`);
@@ -34,7 +42,7 @@ export async function listAudit(input: z.output<typeof auditListInput>) {
       count(*) over ()::int as total
     from ${schema.auditLogs} l left join ${schema.users} u on u.id = l.actor_id
     where ${sql.join(where, sql` and `)}
-    order by l.created_at desc, l.id desc
+    order by l.created_at ${sql.raw(extra.oldest ? "asc" : "desc")}, l.id
     limit ${input.pageSize} offset ${(input.page - 1) * input.pageSize}`);
   return {
     items: found.map(({ total: _, ...e }) => ({ ...e, createdAt: new Date(e.createdAt) })),

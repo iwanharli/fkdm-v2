@@ -2,10 +2,11 @@
 
 import { type ReportsListInput, reportSortFields } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Download, Inbox, Search, X, Zap } from "lucide-react";
+import { Inbox, Search, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
+import { ExportLink } from "@/components/admin/export-link";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
 import {
@@ -24,7 +25,6 @@ import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
 import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
-import { ExportDialog } from "./export-dialog";
 import { activeChips, FILTER_KEYS } from "./filter-chips";
 import { MoreFilters } from "./more-filters";
 import { ReportTable } from "./report-table";
@@ -36,7 +36,6 @@ export function ReportsView() {
   const toast = useToast();
   const { get, set } = useStoredFilters("admin.reports");
   const [q, setQ] = useState(get("q"));
-  const [exporting, setExporting] = useState(false);
 
   // Debounce typing into the URL.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the typed text should restart the timer
@@ -216,25 +215,8 @@ export function ReportsView() {
           </Select>
         </div>
         <MoreFilters get={get} set={set} reviewers={reviewers.data} reporterName={reporterName} />
-        <button
-          type="button"
-          onClick={() => setExporting(true)}
-          aria-label="Ekspor laporan"
-          title="Ekspor laporan"
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold whitespace-nowrap text-malam ring-1 ring-malam/15 transition hover:bg-malam hover:text-white"
-        >
-          <Download className="size-4" aria-hidden="true" />
-          {/* Icon only on laptop widths so the filter bar stays one row. */}
-          <span className="hidden 2xl:inline">Ekspor</span>
-        </button>
+        <ExportLink dataset="reports" compact />
       </div>
-      <ExportDialog
-        open={exporting}
-        onClose={() => setExporting(false)}
-        filters={(({ page: _p, pageSize: _s, ...rest }) => rest)(input)}
-        total={data?.total ?? null}
-        onDone={toast.show}
-      />
 
       {chips.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
