@@ -38,9 +38,14 @@ const SUPERADMIN = ["superadmin"];
  * the situation, the pelapor community, and administration (superadmin). Related pages share one
  * entry and are reached by tabs, so the sidebar stays short.
  */
-export const NAV: { title: string; items: NavItem[] }[] = [
+export const NAV: {
+  title: string /** Group colour on the navy sidebar. */;
+  accent: string;
+  items: NavItem[];
+}[] = [
   {
     title: "Utama",
+    accent: "#f5b82e",
     items: [
       { href: "/admin", label: "Dasbor", icon: LayoutDashboard },
       { href: "/admin/queue", label: "Perlu Tindakan", icon: ClipboardCheck, roles: ACTORS },
@@ -48,6 +53,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Laporan",
+    accent: "#5eb3ff",
     items: [
       {
         href: "/admin/reports",
@@ -63,6 +69,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Analitik",
+    accent: "#a78bfa",
     items: [
       {
         href: "/admin/analysis",
@@ -78,6 +85,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Komunitas",
+    accent: "#34c38f",
     items: [
       { href: "/admin/members", label: "Pelapor", icon: UsersRound },
       {
@@ -93,6 +101,7 @@ export const NAV: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Administrasi",
+    accent: "#ff8a8a",
     items: [
       { href: "/admin/users", label: "Pengguna & Akses", icon: UserCog, roles: SUPERADMIN },
       {

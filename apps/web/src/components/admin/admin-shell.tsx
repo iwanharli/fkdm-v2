@@ -288,16 +288,22 @@ function Sidebar({
           const items = group.items.filter(allowed);
           if (!items.length) return null;
           return (
-            <div key={group.title}>
+            <div key={group.title} style={{ "--accent": group.accent } as CSSProperties}>
               {/* The group title fades into a short rule under the icon column. */}
               <p className="relative pl-[18px] text-xs font-bold tracking-[0.2em] whitespace-nowrap text-white/65 uppercase">
-                <span className={cn("transition-opacity duration-200", collapsed && "opacity-0")}>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-2 transition-opacity duration-200",
+                    collapsed && "opacity-0",
+                  )}
+                >
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-(--accent)" />
                   {group.title}
                 </span>
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute top-1/2 left-3 h-px w-8 bg-white/20 opacity-0 transition-opacity duration-200",
+                    "absolute top-1/2 left-3 h-px w-8 bg-(--accent)/40 opacity-0 transition-opacity duration-200",
                     collapsed && "opacity-100",
                   )}
                 />
@@ -311,15 +317,20 @@ function Sidebar({
                       {active && (
                         <motion.span
                           layoutId="nav-active"
-                          className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-emas"
+                          className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-(--accent)"
                           transition={{ type: "spring", stiffness: 500, damping: 40 }}
                         />
                       )}
-                      <span className="relative shrink-0">
-                        <Icon
-                          className={cn("size-5", active ? "text-emas" : "text-white/60")}
-                          aria-hidden="true"
-                        />
+                      {/* Icon in a tile of the group colour: soft at rest, solid when active. */}
+                      <span
+                        className={cn(
+                          "relative grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
+                          active
+                            ? "bg-(--accent) text-[#0b1736] shadow-[0_4px_14px_-4px_var(--accent)]"
+                            : "bg-(--accent)/12 text-(--accent) group-hover/item:bg-(--accent)/20",
+                        )}
+                      >
+                        <Icon className="size-[17px]" aria-hidden="true" />
                         {hasChat(item) && chatUnread > 0 && (
                           <span
                             className={cn(
@@ -352,9 +363,11 @@ function Sidebar({
                     </>
                   );
                   const cls = cn(
-                    // pl 18 px: the icon sits at the centre of the 80 px rail in both widths.
-                    "relative flex items-center gap-3 rounded-xl py-2 pr-3 pl-[18px] text-sm font-semibold transition-colors",
-                    active ? "bg-white/10 text-white" : "text-white/75",
+                    // pl 14 px: the 28 px icon tile sits at the centre of the 80 px rail in both widths.
+                    "group/item relative flex items-center gap-3 rounded-xl py-1 pr-3 pl-[14px] text-sm font-semibold transition-colors",
+                    active
+                      ? "bg-gradient-to-r from-(--accent)/18 to-white/[0.03] text-white"
+                      : "text-white/75",
                     item.soon ? "cursor-default opacity-60" : "hover:bg-white/5 hover:text-white",
                   );
                   return (
