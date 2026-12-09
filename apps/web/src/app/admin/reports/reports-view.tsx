@@ -95,7 +95,8 @@ export function ReportsView() {
   const data = list.data;
   // While filtered to one reporter every row is theirs, so the list names them.
   const reporterName = get("reporter")
-    ? data?.items.find((r) => r.reporterId === get("reporter"))?.reporterName
+    ? (data?.items.find((r) => r.reporterId === get("reporter"))?.reporterName ??
+      (get("reporterName") || undefined))
     : undefined;
   const chips = activeChips({
     get,

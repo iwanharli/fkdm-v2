@@ -11,6 +11,8 @@ export const FILTER_KEYS = [
   "reviewer",
   "att",
   "reporter",
+  // Name of the filtered reporter, kept with the id so every page can show it.
+  "reporterName",
 ] as const;
 
 /** The keys the "Filter lainnya" panel sets, for its count badge. */
@@ -44,7 +46,11 @@ export function activeChips({
   if (get("urgency") === "high") add("urgency", "Mendesak", { urgency: "" });
   if (get("category"))
     add("category", `Kategori: ${categoryName(get("category")) ?? "…"}`, { category: "" });
-  if (get("reporter")) add("reporter", `Pelapor: ${reporterName ?? "…"}`, { reporter: "" });
+  if (get("reporter"))
+    add("reporter", `Pelapor: ${reporterName ?? (get("reporterName") || "…")}`, {
+      reporter: "",
+      reporterName: "",
+    });
   if (get("wait")) add("wait", `Menunggu > ${get("wait")} hari`, { wait: "" });
   if (get("reviewer"))
     add(

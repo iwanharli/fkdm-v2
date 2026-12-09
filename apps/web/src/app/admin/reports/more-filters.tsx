@@ -49,15 +49,19 @@ function Segmented({
 }
 
 /** Search volunteers who sent reports (name or member ID) and pick one. */
-function ReporterPicker({
+export function ReporterPicker({
   value,
   name,
   onChange,
+  id = "mf-reporter",
 }: {
   value: string;
   /** Name of the chosen reporter, when known. */
   name?: string;
-  onChange: (id: string) => void;
+  /** The chosen reporter's id and name; "" to clear. */
+  onChange: (id: string, name: string) => void;
+  /** Id of the search box, for its label. */
+  id?: string;
 }) {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
@@ -77,7 +81,7 @@ function ReporterPicker({
         <span className="truncate font-semibold text-malam">{name ?? "Pelapor terpilih"}</span>
         <button
           type="button"
-          onClick={() => onChange("")}
+          onClick={() => onChange("", "")}
           className="rounded-md p-1 text-tinta/65 hover:bg-ondel/10 hover:text-ondel"
           aria-label="Hapus filter pelapor"
         >
@@ -94,7 +98,7 @@ function ReporterPicker({
           aria-hidden="true"
         />
         <input
-          id="mf-reporter"
+          id={id}
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -111,7 +115,7 @@ function ReporterPicker({
           <li key={r.id}>
             <button
               type="button"
-              onClick={() => onChange(r.id)}
+              onClick={() => onChange(r.id, r.name)}
               className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-krem/60"
             >
               <span className="min-w-0">
@@ -171,7 +175,7 @@ export function MoreFilters({
             <ReporterPicker
               value={get("reporter")}
               name={reporterName}
-              onChange={(reporter) => set({ reporter })}
+              onChange={(reporter, reporterName) => set({ reporter, reporterName })}
             />
           </div>
           <div>
@@ -233,7 +237,12 @@ export function MoreFilters({
           {active > 0 && (
             <button
               type="button"
-              onClick={() => set(Object.fromEntries(MORE_FILTER_KEYS.map((k) => [k, ""])))}
+              onClick={() =>
+                set({
+                  ...Object.fromEntries(MORE_FILTER_KEYS.map((k) => [k, ""])),
+                  reporterName: "",
+                })
+              }
               className="w-full rounded-xl py-2 text-sm font-semibold text-ondel hover:bg-ondel/5"
             >
               Reset filter lainnya

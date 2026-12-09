@@ -20,8 +20,14 @@ export function ExportLink({
   dataset,
   className,
   compact = false,
+  prepare,
+  label,
 }: {
   dataset: ExportDataset;
+  /** Runs before leaving, e.g. to set the filters the export should start with. */
+  prepare?: () => void;
+  /** Text instead of "Ekspor". */
+  label?: string;
   className?: string;
   /** Icon only below 2xl, so a filter bar stays one row on laptops. */
   compact?: boolean;
@@ -29,7 +35,10 @@ export function ExportLink({
   return (
     <Link
       href="/admin/export"
-      onClick={() => handOver(EXPORT_HANDOVER, dataset)}
+      onClick={() => {
+        prepare?.();
+        handOver(EXPORT_HANDOVER, dataset);
+      }}
       title={LABEL[dataset]}
       aria-label={LABEL[dataset]}
       className={cn(
@@ -38,7 +47,7 @@ export function ExportLink({
       )}
     >
       <Download className="size-4" aria-hidden="true" />
-      <span className={cn(compact && "hidden 2xl:inline")}>Ekspor</span>
+      <span className={cn(compact && "hidden 2xl:inline")}>{label ?? "Ekspor"}</span>
     </Link>
   );
 }

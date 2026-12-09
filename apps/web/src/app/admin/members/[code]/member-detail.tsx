@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { RankedBars, TrendChart } from "@/components/admin/charts";
+import { ExportLink } from "@/components/admin/export-link";
 import { PageHeader } from "@/components/admin/page-header";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { StatusBadge, UrgentBadge } from "@/components/report/status-badge";
@@ -28,6 +29,7 @@ import { errorKind } from "@/lib/errors";
 import { ago, initials, nf, shortRegion } from "@/lib/format";
 import { patchStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
+import { FILTER_KEYS } from "../../reports/filter-chips";
 
 const GENDER = { male: "Laki-laki", female: "Perempuan" } as const;
 const day = (d: Date) =>
@@ -55,6 +57,22 @@ export function MemberDetailView() {
         <Link href="/admin/members" className="inline-flex items-center gap-1 hover:text-ondel">
           <ArrowLeft className="size-3.5" aria-hidden="true" /> Semua pelapor
         </Link>
+      }
+      actions={
+        m && m.stats.reports > 0 ? (
+          <ExportLink
+            dataset="reports"
+            label="Ekspor laporan"
+            // Only this pelapor's reports: other report filters are cleared.
+            prepare={() =>
+              patchStoredFilters("admin.reports", {
+                ...Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])),
+                reporter: m.id,
+                reporterName: m.name,
+              })
+            }
+          />
+        ) : undefined
       }
     />
   );
@@ -220,7 +238,9 @@ export function MemberDetailView() {
           s.reports > 0 && (
             <Link
               href="/admin/reports"
-              onClick={() => patchStoredFilters("admin.reports", { reporter: m.id })}
+              onClick={() =>
+                patchStoredFilters("admin.reports", { reporter: m.id, reporterName: m.name })
+              }
               className="text-sm font-bold text-ondel hover:underline"
             >
               Lihat semua di Laporan

@@ -420,7 +420,7 @@ function filterSummary(
     if (get("att")) out.push(get("att") === "with" ? "Ada lampiran" : "Tanpa lampiran");
     if (get("wait")) out.push(`Menunggu > ${get("wait")} hari`);
     if (get("reviewer")) out.push("Peninjau tertentu");
-    if (get("reporter")) out.push("Satu pelapor");
+    if (get("reporter")) out.push(`Pelapor: ${get("reporterName") || "terpilih"}`);
   } else if (dataset === "users") {
     if (get("role")) out.push(ROLE_LABEL[get("role")] ?? get("role"));
     if (get("status")) out.push(get("status") === "active" ? "Akun aktif" : "Akun nonaktif");

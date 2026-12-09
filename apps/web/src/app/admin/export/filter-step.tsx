@@ -2,9 +2,10 @@
 
 import { AUDIT_GROUP_LABEL, type ExportDataset, userRoles } from "@fkdm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarRange, MapPin, RotateCcw, Search, X } from "lucide-react";
+import { CalendarRange, MapPin, RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useGlobalFilters } from "@/components/admin/global-filters";
 import { STATUS_FILTERS } from "@/components/report/status-badge";
 import { inputClass } from "@/components/ui/form";
 import { Select } from "@/components/ui/select";
@@ -12,6 +13,7 @@ import { orpc } from "@/lib/api";
 import { ROLE_LABEL, shortRegion } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FILTER_KEYS, WAIT_OPTIONS } from "../reports/filter-chips";
+import { ReporterPicker } from "../reports/more-filters";
 import { DATASETS } from "./export-config";
 
 export type Store = { get: (k: string) => string; set: (patch: Record<string, string>) => void };
@@ -160,6 +162,8 @@ function ReportFilters({
       .map((root) => ({ root, fields: all.filter((c) => c.parentId === root.id) }));
   }, [categories.data]);
   const any = FILTER_KEYS.some((k) => get(k));
+  const global = useGlobalFilters();
+  const limited = !!(global.query.days || global.query.from || global.query.to);
 
   return (
     <>
@@ -268,22 +272,36 @@ function ReportFilters({
             ))}
           </Select>
         </Block>
+        <div className="md:col-span-2">
+          <label
+            htmlFor="export-reporter"
+            className="mb-1.5 block text-xs font-bold tracking-wide text-tinta/70 uppercase"
+          >
+            Pelapor
+          </label>
+          <ReporterPicker
+            id="export-reporter"
+            value={get("reporter")}
+            name={get("reporterName") || undefined}
+            onChange={(reporter, reporterName) => set({ reporter, reporterName })}
+          />
+          {/* A reporter's export usually means all their reports, not only this period's. */}
+          {get("reporter") && limited && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-tinta/75">
+              Hanya laporan {periodLabel.toLowerCase()} yang ikut.
+              <button
+                type="button"
+                onClick={() => global.setPeriod(null)}
+                className="font-bold text-malam underline-offset-2 hover:underline"
+              >
+                Pakai semua waktu
+              </button>
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {get("reporter") && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-malam/[0.06] py-1 pr-1.5 pl-3 text-sm font-semibold text-malam">
-            Hanya laporan satu pelapor
-            <button
-              type="button"
-              onClick={() => set({ reporter: "" })}
-              className="rounded-full p-0.5 hover:bg-malam/10"
-              aria-label="Hapus filter pelapor"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          </span>
-        )}
         {any && (
           <ResetButton onClick={() => set(Object.fromEntries(FILTER_KEYS.map((k) => [k, ""])))} />
         )}
