@@ -7,7 +7,6 @@ import {
   type LucideIcon,
   Megaphone,
   MessagesSquare,
-  Radar,
   Settings,
   UserCog,
   UsersRound,
@@ -51,7 +50,6 @@ export const NAV: {
     accent: { day: "#b87a00", night: "#f5b82e" },
     items: [
       { href: "/admin", label: "Dasbor", icon: LayoutDashboard },
-      { href: "/admin/command-center", label: "Command Center", icon: Radar },
       { href: "/admin/queue", label: "Perlu Tindakan", icon: ClipboardCheck, roles: ACTORS },
     ],
   },

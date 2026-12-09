@@ -9,6 +9,7 @@ import {
   CheckCheck,
   ChevronDown,
   LogOut,
+  Radar,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -295,9 +296,39 @@ function AccountMenu() {
 }
 
 /** Notifications and account, at the right end of every staff page header. */
+/**
+ * Way into the full-screen command center: a navy pill with a gold radar and a live dot, so it
+ * reads as the place to watch the situation, not one more menu item.
+ */
+function CommandCenterLink() {
+  return (
+    <Link
+      href="/admin/command-center"
+      title="Buka Command Center (layar penuh, live)"
+      className="group relative inline-flex h-11 items-center gap-2.5 rounded-full bg-[#0b1736] pr-1.5 pl-1.5 text-white shadow-[0_8px_24px_-12px_rgba(11,23,54,0.8)] ring-1 ring-emas/40 transition hover:shadow-[0_8px_28px_-8px_rgba(245,184,46,0.6)] hover:ring-emas/70 sm:pr-4 dark:bg-[#16244c]"
+    >
+      <span className="relative grid size-8 place-items-center rounded-full bg-gradient-to-br from-emas to-[#f97316] text-[#0b1736]">
+        <Radar
+          className="size-4 transition-transform duration-700 group-hover:rotate-180"
+          aria-hidden="true"
+        />
+        <span className="absolute -top-0.5 -right-0.5 flex size-2.5">
+          <span className="absolute inset-0 animate-ping rounded-full bg-kelapa opacity-70" />
+          <span className="relative size-2.5 rounded-full bg-kelapa ring-2 ring-[#0b1736]" />
+        </span>
+      </span>
+      <span className="hidden text-sm leading-tight font-bold whitespace-nowrap sm:block">
+        Command Center
+      </span>
+      <span className="sr-only sm:hidden">Command Center</span>
+    </Link>
+  );
+}
+
 export function HeaderControls() {
   return (
     <div className="flex items-center gap-2.5">
+      <CommandCenterLink />
       <ThemeToggle />
       <NotificationsMenu />
       <AccountMenu />

@@ -4,7 +4,7 @@ import { activeHref, NAV, sectionTabs } from "./nav";
 const items = NAV.flatMap((g) => g.items);
 
 test("a tabbed page lights its menu entry", () => {
-  expect(activeHref("/admin/command-center", items)).toBe("/admin/command-center");
+  expect(activeHref("/admin/queue", items)).toBe("/admin/queue");
   expect(activeHref("/admin/analysis/ringkasan", items)).toBe("/admin/analysis");
   expect(activeHref("/admin/audit", items)).toBe("/admin/settings");
   expect(activeHref("/admin/reports/FK-1", items)).toBe("/admin/reports");
