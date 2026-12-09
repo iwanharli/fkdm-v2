@@ -3,9 +3,9 @@
 // Building blocks of the command center: panels, the alertness gauge and scale, small charts.
 
 import { ALERT_LEVELS, type AlertLevel } from "@fkdm/shared";
-import type { LucideIcon } from "lucide-react";
+import { type LucideIcon, Maximize2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
 import { nf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +46,9 @@ export const LEVEL_STYLE: Record<
   },
 };
 
+/** Opens a panel's full-screen detail; provided by the command center. */
+export const ExpandContext = createContext<((key: string) => void) | null>(null);
+
 export function Panel({
   icon: Icon,
   title,
@@ -55,6 +58,7 @@ export function Panel({
   bodyClassName,
   children,
   label,
+  detail,
 }: {
   icon: LucideIcon;
   title: string;
@@ -66,19 +70,41 @@ export function Panel({
   children: ReactNode;
   /** Accessible name when the title alone is not enough. */
   label?: string;
+  /** Key of the full-screen detail this panel opens (an expand button in its header). */
+  detail?: string;
 }) {
+  const expand = useContext(ExpandContext);
   return (
     <section aria-label={label ?? title} className={cn(GLASS, "flex min-h-0 flex-col", className)}>
-      <header className="flex items-center gap-2.5 px-4 pt-3.5 pb-3">
-        <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg", tone)}>
-          <Icon className="size-4" aria-hidden="true" />
+      <header className="flex items-center gap-2 px-3.5 pt-3 pb-2">
+        <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", tone)}>
+          <Icon className="size-3.5" aria-hidden="true" />
         </span>
-        <h2 className="min-w-0 flex-1 truncate text-[13px] font-extrabold tracking-[0.14em] text-malam uppercase">
+        <h2 className="min-w-0 flex-1 truncate text-xs font-extrabold tracking-[0.16em] text-malam uppercase">
           {title}
         </h2>
         {aside}
+        {detail && expand && (
+          <button
+            type="button"
+            onClick={() => expand(detail)}
+            aria-label={`Buka detail ${title.toLowerCase()}`}
+            title="Lihat detail lengkap"
+            className="grid size-6 shrink-0 place-items-center rounded-md text-tinta/70 ring-1 ring-malam/15 transition hover:bg-malam/5 hover:text-malam"
+          >
+            <Maximize2 className="size-3.5" aria-hidden="true" />
+          </button>
+        )}
       </header>
-      <div className={cn("min-h-0 flex-1 px-4 pb-4", bodyClassName)}>{children}</div>
+      {/* No scrolling: what does not fit fades out at the bottom edge. */}
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-hidden px-3.5 pb-3 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent)]",
+          bodyClassName,
+        )}
+      >
+        {children}
+      </div>
     </section>
   );
 }
@@ -150,7 +176,15 @@ function arc(cx: number, cy: number, r: number, from: number, to: number) {
 }
 
 /** 0-100 dial: the level bands as a faint track, the score as a lit arc with a glowing tip. */
-export function Gauge({ score, level }: { score: number; level: AlertLevel }) {
+export function Gauge({
+  score,
+  level,
+  className = "max-w-[150px]",
+}: {
+  score: number;
+  level: AlertLevel;
+  className?: string;
+}) {
   const style = LEVEL_STYLE[level];
   const cx = 110;
   const cy = 110;
@@ -160,7 +194,7 @@ export function Gauge({ score, level }: { score: number; level: AlertLevel }) {
   return (
     <svg
       viewBox="0 0 220 196"
-      className="w-full max-w-[200px]"
+      className={cn("w-full", className)}
       role="img"
       aria-label={`Indeks ${score}, ${style.label}`}
     >
@@ -231,75 +265,65 @@ export function Gauge({ score, level }: { score: number; level: AlertLevel }) {
       <circle cx={tx} cy={ty} r="8" fill="var(--chart-gap)" stroke={style.color} strokeWidth="4" />
       <text
         x={cx}
-        y={cy + 6}
+        y={cy + 18}
         textAnchor="middle"
         className="fill-malam text-[52px] font-extrabold tracking-tight tabular-nums"
       >
         {score}
       </text>
-      <text
-        x={cx}
-        y={cy + 30}
-        textAnchor="middle"
-        className="fill-current text-[11px] font-bold tracking-[0.2em] text-tinta/70"
-      >
-        DARI 100
-      </text>
     </svg>
   );
 }
 
-/** The 0-100 scale under the map: level bands, labels and the current score. */
+/**
+ * The 0-100 scale floating over the map, without a card: a slim segmented track where the current
+ * level glows, small-caps level names, and a lit marker with the score. Shadows keep it legible
+ * over any part of the map.
+ */
 export function Scale({ score, level }: { score: number; level: AlertLevel }) {
+  const at = Math.min(Math.max(score, 0), 100);
+  const color = LEVEL_STYLE[level].color;
   return (
-    <div className="relative px-1 pt-6 pb-5">
-      <div className="absolute inset-x-1 top-0 flex">
-        {ALERT_LEVELS.map((l, i) => {
-          const to = ALERT_LEVELS[i + 1]?.from ?? 100;
-          return (
-            <span
-              key={l.level}
-              style={{ width: `${to - l.from}%` }}
-              className="flex items-center gap-1.5 text-xs font-bold text-malam"
-            >
-              <span
-                className="size-2 rounded-full"
-                style={{ background: LEVEL_STYLE[l.level].color }}
-              />
-              {l.label}
-            </span>
-          );
-        })}
-      </div>
-      <div className="flex h-2 overflow-hidden rounded-full">
-        {ALERT_LEVELS.map((l, i) => {
-          const to = ALERT_LEVELS[i + 1]?.from ?? 100;
-          return (
-            <span
-              key={l.level}
-              style={{ width: `${to - l.from}%`, background: LEVEL_STYLE[l.level].color }}
-              className="h-full opacity-70 first:rounded-l-full last:rounded-r-full"
-            />
-          );
-        })}
-      </div>
+    <div className="relative pt-7 [filter:drop-shadow(0_1px_3px_rgba(255,255,255,0.95))] dark:[filter:drop-shadow(0_1px_6px_rgba(5,11,31,0.7))]">
       <motion.div
-        className="absolute top-[18px] -translate-x-1/2"
+        className="absolute top-0 -translate-x-1/2"
         initial={false}
-        animate={{ left: `calc(${score}% * 0.99 + 4px)` }}
+        animate={{ left: `${at}%` }}
         transition={{ type: "spring", stiffness: 120, damping: 20 }}
       >
         <span
-          className="block size-5 rounded-full ring-4 ring-white/80"
-          style={{
-            background: LEVEL_STYLE[level].color,
-            boxShadow: `0 0 16px ${LEVEL_STYLE[level].color}`,
-          }}
-        />
-        <span className="absolute top-6 left-1/2 -translate-x-1/2 text-xs font-extrabold whitespace-nowrap text-malam">
+          className="block rounded-full px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-[#0b1736] tabular-nums"
+          style={{ background: color, boxShadow: `0 0 18px ${color}` }}
+        >
           IKW {score}
         </span>
+        <span className="mx-auto block h-2 w-px" style={{ background: color }} />
       </motion.div>
+      <div className="flex gap-1">
+        {ALERT_LEVELS.map((l, i) => {
+          const to = ALERT_LEVELS[i + 1]?.from ?? 100;
+          const active = l.level === level;
+          const c = LEVEL_STYLE[l.level].color;
+          return (
+            <div key={l.level} style={{ width: `${to - l.from}%` }}>
+              <span
+                className="block h-1 rounded-full transition-opacity"
+                style={{
+                  background: c,
+                  opacity: active ? 1 : 0.35,
+                  boxShadow: active ? `0 0 12px ${c}` : undefined,
+                }}
+              />
+              <span
+                className="mt-1.5 block text-xs font-bold tracking-[0.16em] uppercase"
+                style={{ color: active ? c : undefined }}
+              >
+                <span className={active ? undefined : "text-malam/75"}>{l.label}</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -310,12 +334,14 @@ export function Scale({ score, level }: { score: number; level: AlertLevel }) {
 export function TrendChart({
   points,
   labels,
+  height = 64,
 }: {
   points: { count: number; accepted: number }[];
   labels: string[];
+  height?: number;
 }) {
   const W = 340;
-  const H = 104;
+  const H = height;
   const max = Math.max(1, ...points.map((p) => p.count));
   const x = (i: number) => (points.length > 1 ? (i / (points.length - 1)) * W : W / 2);
   const y = (v: number) => H - (v / max) * (H - 10) - 2;
@@ -326,7 +352,8 @@ export function TrendChart({
     <div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-[104px] w-full overflow-visible"
+        className="w-full overflow-visible"
+        style={{ height }}
         aria-hidden="true"
       >
         <defs>
@@ -385,10 +412,12 @@ export function Donut({
   parts,
   total,
   caption,
+  className = "size-[92px]",
 }: {
   parts: { label: string; value: number; color: string }[];
   total: number;
   caption: string;
+  className?: string;
 }) {
   const r = 46;
   const c = 2 * Math.PI * r;
@@ -396,7 +425,7 @@ export function Donut({
   return (
     <svg
       viewBox="0 0 120 120"
-      className="size-[124px] shrink-0 -rotate-90"
+      className={cn("shrink-0 -rotate-90", className)}
       role="img"
       aria-label={`${total} ${caption}`}
     >
@@ -434,21 +463,83 @@ export function Donut({
       <g className="rotate-90 [transform-origin:60px_60px]">
         <text
           x="60"
-          y="60"
+          y="69"
           textAnchor="middle"
-          className="fill-malam text-[26px] font-extrabold tabular-nums"
+          className="fill-malam text-[30px] font-extrabold tabular-nums"
         >
           {nf.format(total)}
         </text>
-        <text
-          x="60"
-          y="78"
-          textAnchor="middle"
-          className="fill-current text-[9.5px] font-bold tracking-[0.18em] text-tinta/70"
-        >
-          {caption.toUpperCase()}
-        </text>
       </g>
     </svg>
+  );
+}
+
+/* ---------------------------------------------------------------- detail modal */
+
+/** Full-screen detail over the command center: its own data, scrolls inside, Esc closes. */
+export function DetailModal({
+  icon: Icon,
+  title,
+  tone,
+  subtitle,
+  onClose,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  tone: string;
+  subtitle?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    close.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 flex bg-[#050b1f]/55 p-3 backdrop-blur-sm sm:p-6 lg:p-10"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 16, scale: 0.98 }}
+        transition={{ type: "spring", stiffness: 320, damping: 30 }}
+        className="flex min-h-0 w-full flex-col overflow-hidden rounded-3xl bg-white/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.6)] ring-1 ring-malam/10"
+      >
+        <header className="flex items-center gap-3 border-b border-malam/[0.08] px-6 py-4">
+          <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tone)}>
+            <Icon className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-extrabold tracking-[0.16em] text-malam uppercase">
+              {title}
+            </h2>
+            {subtitle && <p className="truncate text-sm text-tinta/70">{subtitle}</p>}
+          </div>
+          <button
+            ref={close}
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup detail"
+            title="Tutup (Esc)"
+            className="grid size-10 place-items-center rounded-xl text-malam ring-1 ring-malam/15 transition hover:bg-malam/5"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </header>
+        <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto p-6">{children}</div>
+      </motion.div>
+    </motion.div>
   );
 }

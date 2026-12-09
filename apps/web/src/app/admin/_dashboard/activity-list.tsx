@@ -58,10 +58,22 @@ const describe = (a: Activity) =>
   a.type === "status_changed" ? ACTIVITY[a.toStatus ?? "submitted"] : ACTIVITY[a.type];
 
 /** Latest report history (created, reviewed, notes) as a timeline. */
-export function ActivityList({ items }: { items: Dashboard["activity"] }) {
+export function ActivityList({
+  items,
+  compact = false,
+}: {
+  items: Dashboard["activity"];
+  /** Tighter rows for small panels (command center). */
+  compact?: boolean;
+}) {
   if (!items.length) return <Empty />;
   return (
-    <ol className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-malam/10">
+    <ol
+      className={cn(
+        "relative before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-malam/10",
+        compact ? "space-y-2" : "space-y-4",
+      )}
+    >
       {items.map((a, i) => {
         const d = describe(a);
         return (
@@ -94,7 +106,8 @@ export function ActivityList({ items }: { items: Dashboard["activity"] }) {
             </div>
             <span
               className={cn(
-                "h-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+                "h-fit shrink-0 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap",
+                compact ? "py-0.5" : "py-1",
                 d.tone,
               )}
             >

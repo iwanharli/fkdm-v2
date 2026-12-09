@@ -38,6 +38,7 @@ export async function getDashboard(
   regionCode?: string,
   /** May see who sent sensitive reports (superadmins, province admins). */
   seesSensitive = false,
+  activityLimit = 6,
 ): Promise<Dashboard> {
   const see = seesSensitive ? sql`true` : sql`false`;
   // The access check keeps a chosen region inside the staff member's own scope.
@@ -107,7 +108,7 @@ export async function getDashboard(
       join base b on b.id = e.report_id
       left join ${schema.users} u on u.id = e.actor_id
       order by e.created_at desc
-      limit 6
+      limit ${activityLimit}::int
     `),
     scopeLabel(shown),
   ]);
