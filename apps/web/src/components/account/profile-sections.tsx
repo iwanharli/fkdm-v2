@@ -4,6 +4,7 @@ import { DEFAULT_PREFS, type NotificationPrefs } from "@fkdm/shared";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlarmClock,
+  ArrowRight,
   BellRing,
   CheckCircle2,
   CircleAlert,
@@ -11,7 +12,9 @@ import {
   Clock,
   Download,
   FileText,
+  Flame,
   History,
+  Inbox,
   KeyRound,
   LogIn,
   Mail,
@@ -146,42 +149,82 @@ export function PerformanceSection() {
             </ResponsiveContainer>
           </div>
         </Card>
-        <section className="rounded-3xl bg-white p-5 shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
-          <p className="flex items-center gap-2 font-extrabold text-malam">
-            <Clock className="size-4 text-emas" aria-hidden="true" /> Antrean di wilayah Anda
-          </p>
-          <dl className="mt-4 space-y-3 text-sm">
-            <Row label="Menunggu tinjauan" value={d.queue.waiting} />
-            <Row
+        <Card
+          icon={Clock}
+          title="Antrean wilayah Anda"
+          subtitle="Laporan yang menunggu keputusan"
+          flush
+        >
+          <div className="flex h-full flex-col gap-2.5 p-5">
+            <QueueRow
+              icon={Inbox}
+              label="Menunggu tinjauan"
+              hint="belum diputuskan"
+              value={d.queue.waiting}
+              tone="bg-[#1f6fd1]/12 text-[#1f6fd1]"
+            />
+            <QueueRow
+              icon={Flame}
               label="Mendesak"
+              hint="urgensi tinggi"
               value={d.queue.urgent}
-              tone={d.queue.urgent ? "text-ondel" : undefined}
+              tone="bg-ondel/12 text-ondel"
+              alert={d.queue.urgent > 0}
             />
-            <Row
+            <QueueRow
+              icon={AlarmClock}
               label="Lewat tenggat"
+              hint="melewati batas tinjau"
               value={d.queue.late}
-              tone={d.queue.late ? "text-ondel" : undefined}
+              tone="bg-emas/20 text-[#8a5a00]"
+              alert={d.queue.late > 0}
             />
-          </dl>
-          <Link
-            href="/admin/queue"
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-malam px-4 py-2.5 text-sm font-bold text-white transition hover:bg-malam-2"
-          >
-            Buka Perlu Tindakan
-          </Link>
-        </section>
+            <Link
+              href="/admin/queue"
+              className="group mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emas px-4 py-2.5 text-sm font-bold text-malam transition hover:brightness-105"
+            >
+              Buka Perlu Tindakan
+              <ArrowRight
+                className="size-4 transition group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+        </Card>
       </div>
     </div>
   );
 }
 
-function Row({ label, value, tone }: { label: string; value: number; tone?: string }) {
+function QueueRow({
+  icon: Icon,
+  label,
+  hint,
+  value,
+  tone,
+  alert = false,
+}: {
+  icon: typeof Clock;
+  label: string;
+  hint: string;
+  value: number;
+  tone: string;
+  alert?: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between">
-      <dt className="text-tinta/70">{label}</dt>
-      <dd className={cn("text-lg font-extrabold text-malam tabular-nums", tone)}>
+    <div className="flex items-center gap-3 rounded-2xl bg-krem/50 px-3.5 py-3 ring-1 ring-malam/[0.06]">
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", tone)}>
+        <Icon className="size-[18px]" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-sm text-malam">{label}</b>
+        <span className="block truncate text-xs text-tinta/60">{hint}</span>
+      </span>
+      <span
+        className={cn("text-2xl font-extrabold tabular-nums", alert ? "text-ondel" : "text-malam")}
+      >
         {nf.format(value)}
-      </dd>
+      </span>
     </div>
   );
 }
@@ -399,6 +442,67 @@ const KIND_TONE: Record<string, string> = {
   "report.status_changed": "bg-kelapa/15 text-[#1d6b4c]",
   "auth.sign_in": "bg-malam/[0.06] text-malam/70",
 };
+const PREFIX_TONE: [string, string][] = [
+  ["export.", "bg-[#0f8a8a]/12 text-[#0f7676]"],
+  ["attachment.", "bg-[#0f8a8a]/12 text-[#0f7676]"],
+  ["profile.", "bg-[#7a4fd6]/12 text-[#7a4fd6]"],
+  ["user.", "bg-[#1f6fd1]/12 text-[#1f6fd1]"],
+];
+
+type ActivityItem = {
+  at: Date;
+  kind: string;
+  title: string;
+  detail?: string | null;
+  url?: string | null;
+};
+const WIB = "Asia/Jakarta";
+const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: WIB });
+const clock = (d: Date) =>
+  d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: WIB });
+
+/** Groups a page by WIB day, folding back-to-back repeats (same action, same detail) into one row. */
+export function groupActivity<T extends ActivityItem>(items: T[], now = new Date()) {
+  const today = dayKey(now);
+  const yesterday = dayKey(new Date(now.getTime() - 86_400_000));
+  const days: {
+    key: string;
+    label: string;
+    date: string;
+    rows: { item: T; count: number; first: Date }[];
+  }[] = [];
+  for (const it of items) {
+    const key = dayKey(it.at);
+    let day = days.at(-1);
+    if (day?.key !== key) {
+      day = {
+        key,
+        label: key === today ? "Hari ini" : key === yesterday ? "Kemarin" : "",
+        date: it.at.toLocaleDateString("id-ID", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: WIB,
+        }),
+        rows: [],
+      };
+      days.push(day);
+    }
+    const last = day.rows.at(-1);
+    if (
+      last &&
+      last.item.kind === it.kind &&
+      last.item.title === it.title &&
+      (last.item.detail ?? "") === (it.detail ?? "") &&
+      (last.item.url ?? "") === (it.url ?? "")
+    ) {
+      last.count++;
+      last.first = it.at; // newest first, so the later item is the earlier time
+    } else day.rows.push({ item: it, count: 1, first: it.at });
+  }
+  return days;
+}
 
 export function ActivityTimeline() {
   const [page, setPage] = useState(1);
@@ -414,18 +518,7 @@ export function ActivityTimeline() {
     ) : (
       <Skeleton className="h-96 w-full rounded-3xl" />
     );
-  // Grouped by day, newest first.
-  const days = new Map<string, typeof d.items>();
-  for (const it of d.items) {
-    const key = it.at.toLocaleDateString("id-ID", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Asia/Jakarta",
-    });
-    days.set(key, [...(days.get(key) ?? []), it]);
-  }
+  const days = groupActivity(d.items);
   return (
     <Card
       icon={History}
@@ -435,63 +528,82 @@ export function ActivityTimeline() {
       {!d.items.length ? (
         <p className="py-10 text-center text-sm text-tinta/65">Belum ada aktivitas tercatat.</p>
       ) : (
-        <div className={cn("space-y-7 transition-opacity", q.isPlaceholderData && "opacity-60")}>
-          {[...days].map(([day, items]) => (
-            <div key={day}>
-              <p className="mb-3 text-xs font-bold tracking-wide text-tinta/60 uppercase">{day}</p>
-              <ol className="relative space-y-4 border-l-2 border-malam/[0.08] pl-6">
-                {items.map((it, i) => {
+        <div className={cn("space-y-6 transition-opacity", q.isPlaceholderData && "opacity-60")}>
+          {days.map((day) => (
+            <section key={day.key}>
+              <div className="mb-2.5 flex items-baseline justify-between gap-3 px-1">
+                <h3 className="text-sm font-bold text-malam">
+                  {day.label || day.date}
+                  {day.label && <span className="ml-2 font-medium text-tinta/55">{day.date}</span>}
+                </h3>
+                <span className="shrink-0 text-xs font-semibold text-tinta/55 tabular-nums">
+                  {nf.format(day.rows.reduce((n, r) => n + r.count, 0))} aktivitas
+                </span>
+              </div>
+              <ol className="divide-y divide-malam/[0.06] overflow-hidden rounded-2xl bg-krem/40 ring-1 ring-malam/[0.06]">
+                {day.rows.map(({ item: it, count, first }, i) => {
                   const Icon =
                     KIND_ICON[it.kind] ??
                     PREFIX_ICON.find(([p]) => it.kind.startsWith(p))?.[1] ??
                     BellRing;
+                  const tone =
+                    KIND_TONE[it.kind] ??
+                    PREFIX_TONE.find(([p]) => it.kind.startsWith(p))?.[1] ??
+                    "bg-emas/20 text-[#8a5a00]";
+                  const time =
+                    count > 1 && clock(first) !== clock(it.at)
+                      ? `${clock(first)} - ${clock(it.at)}`
+                      : clock(it.at);
                   const body = (
                     <>
                       <span
-                        className={cn(
-                          "absolute top-0 -left-[41px] grid size-8 place-items-center rounded-full ring-4 ring-white",
-                          KIND_TONE[it.kind] ?? "bg-emas/20 text-[#8a5a00]",
-                        )}
+                        className={cn("grid size-9 shrink-0 place-items-center rounded-xl", tone)}
                       >
-                        <Icon className="size-4" aria-hidden="true" />
+                        <Icon className="size-[18px]" aria-hidden="true" />
                       </span>
-                      <p className="text-sm font-bold text-malam">{it.title}</p>
-                      {it.detail && (
-                        <p className="mt-0.5 line-clamp-2 text-sm text-tinta/70">{it.detail}</p>
-                      )}
-                      <p className="mt-0.5 text-xs text-tinta/55">
-                        {it.at.toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          timeZone: "Asia/Jakarta",
-                        })}{" "}
-                        WIB · {ago(it.at)}
-                      </p>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <b className="truncate text-sm text-malam">{it.title}</b>
+                          {count > 1 && (
+                            <span className="shrink-0 rounded-full bg-malam/[0.07] px-2 py-0.5 text-[11px] font-bold text-malam/70 tabular-nums">
+                              {count}x
+                            </span>
+                          )}
+                        </span>
+                        {it.detail && (
+                          <span className="mt-0.5 block truncate text-[13px] text-tinta/65">
+                            {it.detail}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-sm font-semibold text-malam/80 tabular-nums">
+                          {time}
+                        </span>
+                        <span className="block text-[11px] text-tinta/50">{ago(it.at)}</span>
+                      </span>
                     </>
                   );
+                  const row = "flex items-center gap-3.5 px-4 py-3";
                   return (
                     <motion.li
                       key={`${it.at.toISOString()}-${it.kind}-${it.title}`}
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: Math.min(i, 8) * 0.03 }}
-                      className="relative"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: Math.min(i, 8) * 0.025 }}
                     >
                       {it.url ? (
-                        <Link
-                          href={it.url}
-                          className="-m-2 block rounded-xl p-2 transition hover:bg-krem/60"
-                        >
+                        <Link href={it.url} className={cn(row, "transition hover:bg-white/70")}>
                           {body}
                         </Link>
                       ) : (
-                        <div>{body}</div>
+                        <div className={row}>{body}</div>
                       )}
                     </motion.li>
                   );
                 })}
               </ol>
-            </div>
+            </section>
           ))}
         </div>
       )}
