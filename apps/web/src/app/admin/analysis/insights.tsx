@@ -3,12 +3,10 @@
 import type { Analysis, WeeklyAnalysis, WeeklySummary } from "@fkdm/shared";
 import {
   ArrowDownRight,
-  ArrowRight,
   ArrowUpRight,
-  Bot,
+  type Bot,
   Clock,
   Gauge,
-  History,
   Lightbulb,
   MapPin,
   Radar,
@@ -129,82 +127,6 @@ export function LevelBadge({ level }: { level: WeeklyAnalysis["level"] }) {
     >
       <ShieldAlert className="size-3.5" aria-hidden="true" /> {l.label}
     </span>
-  );
-}
-
-/** Last week's analysis (not the page's filters): headline, level, summary, first steps. */
-export function AiCard({ summary }: { summary: Analysis["aiSummary"] }) {
-  const a = summary?.analysis;
-  return (
-    <section className="relative flex flex-col overflow-hidden rounded-2xl bg-malam p-6 text-white shadow-[0_8px_24px_-12px_rgba(11,31,69,0.6)]">
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-emas/15 blur-2xl"
-      />
-      <div className="relative flex items-start justify-between gap-3">
-        <h3 className="flex items-center gap-2 font-extrabold">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-emas text-malam">
-            <Bot className="size-5" aria-hidden="true" />
-          </span>
-          Analisis pekan lalu
-        </h3>
-        <Link
-          href="/admin/analysis/ringkasan"
-          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white/75 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white"
-        >
-          <History className="size-3.5" aria-hidden="true" /> Riwayat
-        </Link>
-      </div>
-      {summary ? (
-        <>
-          <p className="relative mt-3 flex flex-wrap items-center gap-2 text-xs text-white/70">
-            Pekan {weekLabel(summary.weekStart, summary.weekEnd)}
-            <SourceBadge provider={summary.provider} dark />
-            {a && <LevelBadge level={a.level} />}
-          </p>
-          {a && (
-            <p className="relative mt-4 font-extrabold leading-snug text-white">{a.headline}</p>
-          )}
-          <p className="relative mt-3 mb-4 border-l-2 border-emas pl-4 text-sm leading-relaxed whitespace-pre-wrap text-white/80">
-            {summary.summary}
-          </p>
-          {a && a.recommendations.length > 0 && (
-            <div className="relative mb-4 rounded-xl bg-white/[0.06] p-3.5 ring-1 ring-white/10">
-              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-emas">
-                <Lightbulb className="size-3.5" aria-hidden="true" /> Tindak lanjut utama
-              </p>
-              <ul className="space-y-1 text-sm text-white/80">
-                {a.recommendations.slice(0, 2).map((r) => (
-                  <li key={r} className="line-clamp-2">
-                    {r}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="relative mt-auto space-y-3 border-t border-white/10 pt-4">
-            {summary.facts && <FactsRow facts={summary.facts} dark />}
-            {a && (
-              <Link
-                href="/admin/analysis/ringkasan"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-emas hover:underline"
-              >
-                Baca analisis lengkap <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-        </>
-      ) : (
-        <p className="mt-4 flex-1 text-sm leading-relaxed text-white/65">
-          Analisis mingguan belum tersedia untuk wilayah ini. Analisis ditulis setiap Senin pukul
-          06.00 WIB untuk pekan sebelumnya.
-        </p>
-      )}
-      <p className="relative mt-3 text-[11px] text-white/45">
-        Selalu pekan terakhir yang sudah selesai, di wilayah tugas Anda; tidak mengikuti filter
-        halaman.
-      </p>
-    </section>
   );
 }
 

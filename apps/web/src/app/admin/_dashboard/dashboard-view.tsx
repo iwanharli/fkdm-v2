@@ -15,6 +15,7 @@ import { shortRegion } from "@/lib/format";
 import { ActivityList } from "./activity-list";
 import { KpiTiles } from "./kpi-tiles";
 import { LatestTable } from "./latest-table";
+import { WeeklyBrief } from "./weekly-brief";
 
 export function DashboardView() {
   const filters = useGlobalFilters();
@@ -36,6 +37,11 @@ export function DashboardView() {
         subtitle={`Ringkasan aktivitas laporan FKDM ${data ? shortRegion(data.scope.name) : "Jakarta"}`}
         actions={<GlobalFilters />}
       />
+
+      {/* Last week's analysis first: the week in one look before the live numbers. */}
+      <div className="mb-6">
+        <WeeklyBrief />
+      </div>
 
       {!data ? (
         query.isError ? (

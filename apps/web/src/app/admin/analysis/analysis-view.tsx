@@ -41,7 +41,7 @@ import {
   RhythmCard,
   SERIES,
 } from "./analysis-parts";
-import { AiCard, KeywordsCard } from "./insights";
+import { KeywordsCard } from "./insights";
 
 const GRANULARITY = [
   { label: "Harian", value: "day" },
@@ -176,12 +176,11 @@ export function AnalysisView() {
             <PrintHeader filters={scopeWords} />
             <KpiRow data={data} />
 
-            <div className="grid gap-6 xl:grid-cols-3">
+            <div>
               <Card
                 icon={split === "total" ? LineChart : Layers}
                 title={split === "total" ? "Tren laporan" : "Tren per bidang"}
                 subtitle={split === "field" ? "Lima bidang terbesar, sisanya Lainnya" : undefined}
-                className="xl:col-span-2"
                 action={
                   <div className="flex flex-wrap gap-2">
                     <Pills
@@ -208,7 +207,6 @@ export function AnalysisView() {
                   <FieldTrend data={data} />
                 )}
               </Card>
-              <AiCard summary={data.aiSummary} />
             </div>
 
             <div className="grid gap-6 md:grid-cols-3">
