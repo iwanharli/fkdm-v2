@@ -1,4 +1,4 @@
-// Staff change their own sign-in email: the request needs the current password, and the new
+// Staff and pelapor change their own sign-in email: the request needs the current password, and the new
 // address only takes effect once its owner clicks the link mailed to it. Role and region stay
 // with the superadmin (management.ts).
 import { randomBytes } from "node:crypto";
@@ -7,6 +7,7 @@ import { type emailChangeInput, isPlaceholderEmail, type z } from "@fkdm/shared"
 import { ORPCError } from "@orpc/server";
 import { and, eq, gt, isNull, like, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { googleEnabled } from "./auth.ts";
 import { db } from "./db.ts";
 import { audit } from "./management.ts";
 import { passwordHasher } from "./password.ts";
@@ -65,10 +66,15 @@ export async function requestEmailChange(userId: string, input: z.output<typeof 
       message: "Terlalu banyak permintaan. Coba lagi dalam 1 jam.",
     });
   const [user] = await db
-    .select({ name: schema.users.name, email: schema.users.email })
+    .select({ name: schema.users.name, email: schema.users.email, role: schema.users.role })
     .from(schema.users)
     .where(eq(schema.users.id, userId));
   if (!user) throw new ORPCError("NOT_FOUND");
+  // With Google sign-in on, a pelapor's email is the one of their linked Google account.
+  if (googleEnabled && user.role === "member")
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Email mengikuti akun Google yang ditautkan di biodata.",
+    });
   const newEmail = input.newEmail;
   if (newEmail === user.email.toLowerCase())
     throw new ORPCError("BAD_REQUEST", { message: "Email baru sama dengan email saat ini." });

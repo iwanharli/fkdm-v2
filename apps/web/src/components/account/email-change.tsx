@@ -13,10 +13,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { apiErrorMessage, orpc } from "@/lib/api";
 
 /**
- * Staff change their sign-in email: new address plus current password; it only takes effect
+ * Change the sign-in email: new address plus current password; it only takes effect
  * after the link mailed to the new address is clicked. Role and region stay with the superadmin.
  */
-export function EmailChangeCard() {
+export function EmailChangeCard({ hideWhenUnset = false }: { hideWhenUnset?: boolean }) {
   const queryClient = useQueryClient();
   const profile = useQuery(orpc.profile.get.queryOptions()).data;
   const security = useQuery(orpc.profile.security.queryOptions()).data;
@@ -34,6 +34,8 @@ export function EmailChangeCard() {
   if (!profile || !security || pending.isPending)
     return <Skeleton className="h-40 w-full rounded-3xl" />;
   const placeholder = isPlaceholderEmail(profile.email);
+  // Pelapor type their first email in the biodata form; this card only replaces one.
+  if (hideWhenUnset && placeholder && !pending.data) return null;
   const wait = pending.data;
   const setPending = (v: typeof wait) =>
     queryClient.setQueryData(orpc.profile.emailChange.queryKey(), v ?? null);

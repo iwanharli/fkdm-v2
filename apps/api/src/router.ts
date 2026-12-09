@@ -180,15 +180,12 @@ export const router = os.router({
       .handler(({ context }) => removeAvatar(context.session.user.id)),
     emailChange: os.profile.emailChange
       .use(authed)
-      .use(staff)
       .handler(({ context }) => pendingEmailChange(context.session.user.id)),
     requestEmailChange: os.profile.requestEmailChange
       .use(authed)
-      .use(staff)
       .handler(({ input, context }) => requestEmailChange(context.session.user.id, input)),
     cancelEmailChange: os.profile.cancelEmailChange
       .use(authed)
-      .use(staff)
       .handler(({ context }) => cancelEmailChange(context.session.user.id)),
   },
 

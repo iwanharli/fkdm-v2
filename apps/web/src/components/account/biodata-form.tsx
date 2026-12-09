@@ -158,6 +158,14 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
             </Field>
             {b.emailSource === "google" ? (
               <GoogleEmail email={b.email} verified={b.emailVerified} />
+            ) : b.email ? (
+              // Replacing an email needs the confirm link (Alamat email card), not a plain save.
+              <ReadOnlyField
+                id="bd-email"
+                label={BIODATA_FIELDS.email}
+                value={b.email}
+                hint="Ganti lewat kartu Alamat email, dengan tautan konfirmasi ke email baru."
+              />
             ) : (
               <Field
                 label={BIODATA_FIELDS.email}

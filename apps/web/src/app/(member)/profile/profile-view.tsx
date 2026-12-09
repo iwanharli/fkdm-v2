@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BiodataForm } from "@/components/account/biodata-form";
 import { ChangePasswordCard } from "@/components/account/change-password";
+import { EmailChangeCard } from "@/components/account/email-change";
 import { IdentityCard } from "@/components/account/identity-card";
 import {
   ActivityTimeline,
@@ -14,6 +15,7 @@ import {
 import { SessionsCard } from "@/components/account/sessions";
 import { SettingsLayout, type SettingsSlug } from "@/components/account/settings-menu";
 import { TwoFactorCard } from "@/components/account/two-factor";
+import { GOOGLE_ENABLED } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const BASE = "/profile";
@@ -71,7 +73,12 @@ export function ProfileView({ tab = "profil" }: { tab?: ProfileTab }) {
       {tab === "aktivitas" && <ActivityTimeline />}
       {section && (
         <SettingsLayout base={BASE} userRole="member" slug={section}>
-          {section === "data-diri" && <BiodataForm />}
+          {section === "data-diri" && (
+            <div className="space-y-6">
+              <BiodataForm />
+              {!GOOGLE_ENABLED && <EmailChangeCard hideWhenUnset />}
+            </div>
+          )}
           {section === "keamanan" && (
             <div className="space-y-6">
               <div className="grid items-start gap-6 lg:grid-cols-2">

@@ -82,8 +82,14 @@ export async function saveBiodata(userId: string, input: z.output<typeof biodata
     .select({ email: schema.users.email })
     .from(schema.users)
     .where(eq(schema.users.id, userId));
-  const emailChanged =
-    !googleEnabled && !!input.email && current?.email.toLowerCase() !== input.email;
+  // The first real email is typed here; replacing one needs the confirm link (change-email.ts),
+  // so a borrowed session cannot move the account to another address.
+  const differs = !!input.email && current?.email.toLowerCase() !== input.email;
+  if (!googleEnabled && differs && current && !isPlaceholderEmail(current.email))
+    throw new ORPCError("BAD_REQUEST", {
+      message: "Email diganti lewat kartu Alamat email dengan tautan konfirmasi.",
+    });
+  const emailChanged = !googleEnabled && differs;
   const profile = {
     nik: input.nik,
     birthplace: input.birthplace,
