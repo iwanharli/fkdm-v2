@@ -40,7 +40,13 @@ F="--filter @fkdm/api... --filter @fkdm/worker... --filter @fkdm/web... --filter
 echo "› Backup database sebelum migrasi"
 bash /tmp/fkdm-v2-release/deploy/backup.sh --db-only
 
-cp -a /tmp/fkdm-v2-release/. .
+# Source folders are replaced whole, so files deleted or moved in the repo do not linger (a
+# leftover page breaks the build). Only folders that come with the release are touched.
+R=/tmp/fkdm-v2-release
+for d in apps/*/src apps/*/public apps/*/scripts packages/*/src packages/db/drizzle; do
+  [ -d "$R/$d" ] && rm -rf "$d"
+done
+cp -a $R/. .
 echo "› Memasang paket"
 $PNPM install --frozen-lockfile $F >/tmp/fkdm-v2-install.log 2>&1 || { tail -20 /tmp/fkdm-v2-install.log; exit 1; }
 set -a; . ./.env; set +a
