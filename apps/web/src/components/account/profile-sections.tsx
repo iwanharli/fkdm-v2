@@ -118,7 +118,13 @@ export function PerformanceSection() {
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Card icon={History} title="Tinjauan per pekan" subtitle="12 pekan terakhir">
-          <div className="h-44">
+          {/* Fills the card, which stretches to the queue card beside it. */}
+          <div className="relative h-full min-h-44">
+            {d.weekly.every((w) => w.count === 0) && (
+              <p className="absolute inset-x-0 top-1/3 text-center text-sm text-tinta/55">
+                Belum ada tinjauan dalam 12 pekan terakhir.
+              </p>
+            )}
             <ResponsiveContainer width="100%" height="100%" debounce={200}>
               <BarChart
                 data={d.weekly.map((w) => ({
