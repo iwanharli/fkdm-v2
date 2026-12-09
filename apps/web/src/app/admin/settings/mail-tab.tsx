@@ -75,6 +75,20 @@ function credentialsFor(host: string) {
   };
 }
 
+/** A free-mail sender sent through another provider fails that domain's DMARC: spam. */
+function freeMailOutsideItsServer(from: string, host: string) {
+  const domain = from.trim().toLowerCase().split("@")[1] ?? "";
+  const free = [
+    "gmail.com",
+    "googlemail.com",
+    "yahoo.com",
+    "yahoo.co.id",
+    "outlook.com",
+    "hotmail.com",
+  ];
+  return free.includes(domain) && !(domain.includes("gmail") && host.includes("gmail"));
+}
+
 const SECURITY: { value: MailSecurity; label: string }[] = [
   { value: "starttls", label: "STARTTLS (port 587)" },
   { value: "ssl", label: "SSL/TLS (port 465)" },
@@ -271,9 +285,16 @@ export function MailTab() {
                 type="email"
                 value={form.fromAddress}
                 onChange={(e) => set("fromAddress", e.target.value)}
-                placeholder="no-reply@fkdmjakarta.id"
+                placeholder="noreply@fkdmjakarta.id"
+                autoComplete="off"
                 className={inputClass}
               />
+              {freeMailOutsideItsServer(form.fromAddress, form.host) && (
+                <p role="alert" className="mt-1.5 text-xs font-semibold text-ondel">
+                  Alamat Gmail/Yahoo/Outlook yang dikirim lewat server lain ditandai spam. Pakai
+                  alamat di domain sendiri, misalnya noreply@fkdmjakarta.id.
+                </p>
+              )}
             </Field>
           </div>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
