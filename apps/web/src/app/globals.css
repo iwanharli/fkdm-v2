@@ -805,6 +805,12 @@ body.app-theme {
     --cc-right: 420px;
   }
 }
+/* The live strip of incoming reports along the bottom (lg and up); the columns stop above it. */
+@media (min-width: 1024px) {
+  .command-center {
+    --cc-bottom: 84px;
+  }
+}
 @media (min-width: 1024px) {
   .command-center .cc-left {
     width: var(--cc-left);
@@ -947,4 +953,24 @@ body.app-theme {
   overscroll-behavior: contain;
   transform: translateZ(0);
   will-change: scroll-position;
+}
+
+/* Live strip: the cards drift right to left without end (the list is drawn twice and the track
+   moves by half its width); hovering stops it, and it stands still for reduced motion. */
+@keyframes cc-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.cc-marquee {
+  animation: cc-marquee var(--cc-marquee-duration, 60s) linear infinite;
+}
+.cc-strip:hover .cc-marquee,
+.cc-strip:focus-within .cc-marquee {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-marquee {
+    animation: none;
+  }
 }

@@ -58,6 +58,7 @@ export function Panel({
   children,
   label,
   detail,
+  style,
 }: {
   icon: LucideIcon;
   title: string;
@@ -71,10 +72,16 @@ export function Panel({
   label?: string;
   /** Key of the full-screen detail this panel opens (an expand button in its header). */
   detail?: string;
+  /** e.g. a fixed height matched to another panel. */
+  style?: React.CSSProperties;
 }) {
   const expand = useContext(ExpandContext);
   return (
-    <section aria-label={label ?? title} className={cn(GLASS, "flex min-h-0 flex-col", className)}>
+    <section
+      aria-label={label ?? title}
+      className={cn(GLASS, "flex min-h-0 flex-col", className)}
+      style={style}
+    >
       <header className="cc-glass-head flex items-center gap-2 rounded-t-2xl px-3.5 py-2.5">
         <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", tone)}>
           <Icon className="size-3.5" aria-hidden="true" />
