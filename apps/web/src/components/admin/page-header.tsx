@@ -36,7 +36,8 @@ export function PageHeader({
   if (!slot) return null;
   return createPortal(
     <>
-      <div className="relative isolate flex flex-wrap items-center gap-x-6 gap-y-3">
+      {/* z-10: its menus (account, notifications) open over the tab bar below. */}
+      <div className="relative isolate z-10 flex flex-wrap items-center gap-x-6 gap-y-3">
         {/* Faint skyline, clipped to the top bar (-inset-y-4 = the bar's own padding) so it never
           spills over the page below; only this layer clips, menus can still overflow. */}
         <div className="pointer-events-none absolute -inset-y-4 inset-x-0 -z-10 overflow-hidden">
