@@ -1,4 +1,10 @@
+import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
+
+// The monorepo keeps one .env at the root; Next only reads apps/web/.env*. Load the root file
+// (variables already set, e.g. by deploy.sh, win) so NEXT_PUBLIC_* values reach the web build.
+const rootEnv = new URL("../../.env", import.meta.url);
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@fkdm/api-client", "@fkdm/shared"],
