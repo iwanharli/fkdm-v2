@@ -38,8 +38,8 @@ import {
 import { useStaff } from "@/components/admin/admin-shell";
 import { Empty, SegmentBar } from "@/components/admin/charts";
 import { useGlobalFilters } from "@/components/admin/global-filters";
+import { StatTile, type TONE } from "@/components/admin/stat-tile";
 import { STATUS_FILTERS } from "@/components/report/status-badge";
-import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { orpc } from "@/lib/api";
@@ -220,7 +220,7 @@ type Kpi = {
   before?: number | null;
   upIsGood?: boolean;
   icon: LucideIcon;
-  tone: string;
+  tone: keyof typeof TONE;
   note?: string;
 };
 
@@ -228,19 +228,13 @@ export function KpiRow({ data }: { data: Analysis }) {
   const p = data.previous;
   const decided = data.status.accepted + data.status.rejected;
   const items: Kpi[] = [
-    {
-      label: "Laporan",
-      value: data.total,
-      before: p?.total,
-      icon: FileText,
-      tone: "from-[#1d4fd7] to-[#3d7bf0]",
-    },
+    { label: "Laporan", value: data.total, before: p?.total, icon: FileText, tone: "blue" },
     {
       label: "Diterima",
       value: data.status.accepted,
       before: p?.accepted,
       icon: Sparkles,
-      tone: "from-[#0e9f6e] to-[#2fc28a]",
+      tone: "green",
       note: decided ? `${pct(data.status.accepted, decided)}% dari yang diputuskan` : undefined,
     },
     {
@@ -249,7 +243,7 @@ export function KpiRow({ data }: { data: Analysis }) {
       before: p?.high,
       upIsGood: false,
       icon: Siren,
-      tone: "from-[#d92d3a] to-[#f2575f]",
+      tone: "red",
       note: data.total ? `${pct(data.urgency.high, data.total)}% dari laporan` : undefined,
     },
     {
@@ -257,7 +251,7 @@ export function KpiRow({ data }: { data: Analysis }) {
       value: data.kpis.reporters,
       before: p?.reporters,
       icon: Users,
-      tone: "from-[#7a3fe0] to-[#a06cf5]",
+      tone: "violet",
       note: data.kpis.newReporters
         ? `${nf.format(data.kpis.newReporters)} pelapor baru`
         : undefined,
@@ -268,7 +262,7 @@ export function KpiRow({ data }: { data: Analysis }) {
       text: hoursText(data.kpis.medianHours),
       before: null,
       icon: Timer,
-      tone: "from-[#ef8a00] to-[#f8b52c]",
+      tone: "amber",
       note:
         p?.medianHours != null && data.kpis.medianHours != null
           ? `sebelumnya ${hoursText(p.medianHours)}`
@@ -278,38 +272,19 @@ export function KpiRow({ data }: { data: Analysis }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       {items.map((k, i) => (
-        <motion.div
+        <StatTile
           key={k.label}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="group relative overflow-hidden rounded-3xl bg-white p-5 shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07] transition hover:-translate-y-0.5"
-        >
-          <k.icon
-            className={cn(
-              "absolute -right-3 -bottom-3 size-20 text-malam/[0.04] transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6",
-            )}
-            aria-hidden="true"
-          />
-          <div className="flex items-center gap-2.5">
-            <span
-              className={cn(
-                "grid size-9 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm",
-                k.tone,
-              )}
-            >
-              <k.icon className="size-[18px]" aria-hidden="true" />
-            </span>
-            <p className="text-sm font-bold text-tinta/75">{k.label}</p>
-          </div>
-          <p className="mt-3 flex items-baseline gap-2 text-3xl font-extrabold tracking-tight text-malam tabular-nums">
-            {k.text ?? <AnimatedNumber value={k.value} />}
+          index={i}
+          label={k.label}
+          icon={k.icon}
+          tone={k.tone}
+          value={k.value}
+          text={k.text}
+          change={
             <Delta now={k.value} before={k.before} upIsGood={k.upIsGood} className="text-sm" />
-          </p>
-          <p className="mt-1 h-4 truncate text-xs text-tinta/65">
-            {k.note ?? (p ? "vs periode sebelumnya" : "sepanjang waktu")}
-          </p>
-        </motion.div>
+          }
+          note={k.note ?? (p ? "vs periode sebelumnya" : "sepanjang waktu")}
+        />
       ))}
     </div>
   );

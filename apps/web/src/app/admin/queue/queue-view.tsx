@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlarmClock, ArrowRight, CircleCheckBig, Clock, Siren } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/page-header";
+import { StatTile } from "@/components/admin/stat-tile";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { SensitiveBadge } from "@/components/report/status-badge";
 import { ListSkeleton } from "@/components/skeletons";
@@ -42,23 +43,29 @@ export function QueueView() {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
-            <Tile
+            <StatTile
+              index={0}
               icon={AlarmClock}
               label="Lewat tenggat"
+              tone={d.counts.late ? "red" : "slate"}
               value={d.counts.late}
-              tone={d.counts.late ? "bg-ondel text-white" : "bg-malam/[0.06] text-tinta/70"}
+              note={d.counts.late ? "segera putuskan" : "tidak ada yang terlambat"}
             />
-            <Tile
+            <StatTile
+              index={1}
               icon={Siren}
               label="Mendesak menunggu"
+              tone="violet"
               value={d.counts.urgent}
-              tone="bg-ondel/10 text-ondel"
+              note={rules ? `tenggat ${rules.sla.high} jam sejak masuk` : undefined}
             />
-            <Tile
+            <StatTile
+              index={2}
               icon={Clock}
               label="Biasa menunggu"
+              tone="amber"
               value={d.counts.normal}
-              tone="bg-emas/20 text-[#8a5a00]"
+              note={rules ? `tenggat ${rules.sla.normal} jam sejak masuk` : undefined}
             />
           </div>
 
@@ -82,30 +89,6 @@ export function QueueView() {
         </div>
       )}
     </>
-  );
-}
-
-function Tile({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: typeof Clock;
-  label: string;
-  value: number;
-  tone: string;
-}) {
-  return (
-    <div className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
-      <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl", tone)}>
-        <Icon className="size-6" aria-hidden="true" />
-      </span>
-      <div>
-        <p className="text-3xl font-extrabold text-malam tabular-nums">{nf.format(value)}</p>
-        <p className="text-sm text-tinta/70">{label}</p>
-      </div>
-    </div>
   );
 }
 

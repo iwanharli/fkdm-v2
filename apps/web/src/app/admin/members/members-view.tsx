@@ -2,13 +2,24 @@
 
 import type { MembersListInput } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUpDown, Medal, Search, UsersRound } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUpDown,
+  FileText,
+  Medal,
+  Search,
+  Siren,
+  Sparkles,
+  UserCheck,
+  UsersRound,
+} from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GlobalFilters, useGlobalFilters } from "@/components/admin/global-filters";
 import { PageHeader } from "@/components/admin/page-header";
+import { StatTile } from "@/components/admin/stat-tile";
 import { MembersSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ui/error-state";
 import { inputClass } from "@/components/ui/form";
@@ -84,36 +95,47 @@ export function MembersView() {
         actions={<GlobalFilters />}
       />
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {[
-          { label: "Pelapor", value: t?.members, note: "terdaftar di wilayah ini" },
-          {
-            label: "Aktif melapor",
-            value: t?.active,
-            note: t ? `${pct(t.active, t.members)}% dari pelapor` : "",
-          },
-          { label: "Laporan", value: t?.reports, note: "pada periode ini" },
-          {
-            label: "Diterima",
-            value: t?.accepted,
-            note: t ? `${pct(t.accepted, t.reports)}% dari laporan` : "",
-          },
-          {
-            label: "Mendesak",
-            value: t?.urgent,
-            note: t ? `${pct(t.urgent, t.reports)}% dari laporan` : "",
-          },
-        ].map((k) => (
-          <div
-            key={k.label}
-            className="rounded-2xl bg-white px-5 py-4 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]"
-          >
-            <p className="text-sm font-semibold text-tinta/70">{k.label}</p>
-            <p className="mt-1 text-2xl font-extrabold text-malam tabular-nums">
-              {k.value === undefined ? "-" : nf.format(k.value)}
-            </p>
-            <p className="text-xs text-tinta/70">{k.note}</p>
-          </div>
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {(
+          [
+            {
+              label: "Pelapor",
+              icon: UsersRound,
+              tone: "blue",
+              value: t?.members,
+              note: "terdaftar di wilayah ini",
+            },
+            {
+              label: "Aktif melapor",
+              icon: UserCheck,
+              tone: "violet",
+              value: t?.active,
+              note: t ? `${pct(t.active, t.members)}% dari pelapor` : "",
+            },
+            {
+              label: "Laporan",
+              icon: FileText,
+              tone: "amber",
+              value: t?.reports,
+              note: "pada periode ini",
+            },
+            {
+              label: "Diterima",
+              icon: Sparkles,
+              tone: "green",
+              value: t?.accepted,
+              note: t ? `${pct(t.accepted, t.reports)}% dari laporan` : "",
+            },
+            {
+              label: "Mendesak",
+              icon: Siren,
+              tone: "red",
+              value: t?.urgent,
+              note: t ? `${pct(t.urgent, t.reports)}% dari laporan` : "",
+            },
+          ] as const
+        ).map((k, i) => (
+          <StatTile key={k.label} index={i} {...k} />
         ))}
       </div>
 
