@@ -396,6 +396,43 @@ const SIMILAR_WITHIN_HOURS = 48;
  * SIMILAR_RADIUS_M, both within SIMILAR_WITHIN_HOURS. Staff scope applies; hidden reporters stay
  * hidden. "Same reporter" is only told to those who may know who sent it.
  */
+/**
+ * Recent reports of the same kind (same category or a sibling) within SIMILAR_RADIUS_M of a
+ * point, for the pelapor writing a new one. Only kind, status, time and distance leave the
+ * server; rejected reports are left out.
+ */
+export async function nearbyReports(
+  input: { categoryId: string; lat: number; lng: number },
+  reporterId: string,
+) {
+  const point = sql`ST_SetSRID(ST_MakePoint(${input.lng}, ${input.lat}), 4326)::geography`;
+  const found = await rows<{
+    categoryName: string | null;
+    status: ReportListItem["status"];
+    createdAt: string;
+    distanceM: number;
+    mine: boolean;
+  }>(sql`
+    with t as (select id, parent_id from ${schema.categories} where id = ${input.categoryId})
+    select c.name as "categoryName", r.status, r.created_at as "createdAt",
+      ST_Distance(r.location::geography, ${point}) as "distanceM",
+      (r.reporter_id = ${reporterId}) as mine
+    from ${schema.reports} r
+    join ${schema.categories} c on c.id = r.category_id
+    cross join t
+    where r.deleted_at is null and r.status <> 'rejected'
+      and r.created_at > now() - make_interval(hours => ${SIMILAR_WITHIN_HOURS})
+      and (r.category_id = t.id or c.parent_id = t.parent_id)
+      and ST_DWithin(r.location::geography, ${point}, ${SIMILAR_RADIUS_M})
+    order by "distanceM"
+    limit 5`);
+  return found.map((r) => ({
+    ...r,
+    createdAt: new Date(r.createdAt),
+    distanceM: Number(r.distanceM),
+  }));
+}
+
 export async function similarReports(code: string, access: Access) {
   const target = await findInScope(code, access);
   const visible = reporterVisible(access);

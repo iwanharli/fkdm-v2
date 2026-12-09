@@ -139,6 +139,11 @@ export const MAX_INCIDENT_DISTANCE_M = 300;
 export const MAX_GPS_ACCURACY_M = 100;
 /** The volunteer's position must be this recent when the report is sent. */
 export const MAX_GPS_AGE_MS = 5 * 60_000;
+/**
+ * A report sent without signal waits on the phone and goes out when the signal returns: the GPS
+ * age then counts to when the reporter pressed Kirim, for at most this long.
+ */
+export const MAX_QUEUE_AGE_MS = 24 * 60 * 60_000;
 
 const latLng = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
 
@@ -190,9 +195,20 @@ export const reportFields = z.object({
     .max(ATTACHMENT_MAX_FILES, `Maksimal ${ATTACHMENT_MAX_FILES} lampiran`),
   /** Same key on a resend: the server returns the report it already saved instead of a copy. */
   submissionKey: z.uuid().optional(),
+  /** When Kirim was pressed, for a report that waited for signal (see MAX_QUEUE_AGE_MS). */
+  sentAt: z
+    .date()
+    .refine((d) => d.getTime() <= Date.now() + 5 * 60_000, "Waktu kirim tidak valid")
+    .refine(
+      (d) => Date.now() - d.getTime() <= MAX_QUEUE_AGE_MS,
+      "Laporan tertunda lebih dari 24 jam. Buka lagi, perbarui lokasi, lalu kirim.",
+    )
+    .optional(),
 });
 
-type LocationFields = Pick<z.infer<typeof reportFields>, "location" | "reporterLocation">;
+type LocationFields = Pick<z.infer<typeof reportFields>, "location" | "reporterLocation"> & {
+  sentAt?: Date;
+};
 
 /**
  * Whether a report needs the reporter on the spot, decided by its root category: incident
@@ -219,7 +235,9 @@ export function locationIssues(
       path: "reporterLocation",
       message: `Akurasi GPS ${Math.round(me.accuracy)} m terlalu rendah (maks. ${MAX_GPS_ACCURACY_M} m). Aktifkan GPS atau pindah ke tempat terbuka, lalu perbarui lokasi.`,
     });
-  if (Date.now() - me.capturedAt.getTime() > MAX_GPS_AGE_MS)
+  // A queued report counts to when it was sent from the phone, not to when the signal came back.
+  const at = value.sentAt?.getTime() ?? Date.now();
+  if (at - me.capturedAt.getTime() > MAX_GPS_AGE_MS)
     out.push({
       path: "reporterLocation",
       message: `Posisi Anda sudah lebih dari ${MAX_GPS_AGE_MS / 60_000} menit. Perbarui lokasi Anda.`,
@@ -888,6 +906,29 @@ export const contract = {
     /** The signed-in user's own reports. */
     /** Pelapor home page (own figures, latest reports, area aggregates). */
     dashboard: oc.output(memberDashboard),
+    /**
+     * While writing a report: recent reports of the same kind near the chosen point, so a
+     * duplicate can be spotted. No titles or names: other people's reports stay private.
+     */
+    nearby: oc
+      .input(
+        z.object({
+          categoryId: z.uuid(),
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+        }),
+      )
+      .output(
+        z.array(
+          z.object({
+            categoryName: z.string().nullable(),
+            status: z.enum(reportStatuses),
+            createdAt: z.date(),
+            distanceM: z.number(),
+            mine: z.boolean(),
+          }),
+        ),
+      ),
     mine: oc.input(reportsListInput).output(reportsList),
     /**
      * A report the signed-in volunteer may open: their own, one they are tagged on, or (for

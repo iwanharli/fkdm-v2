@@ -64,3 +64,14 @@ test("both positions are required", () => {
     "Tentukan titik kejadian di peta",
   );
 });
+
+test("a report queued without signal: GPS age counts to when Kirim was pressed", () => {
+  const sentAt = new Date(Date.now() - 3 * 60 * 60_000);
+  const reporter = fix({ capturedAt: new Date(sentAt.getTime() - 60_000) });
+  const input = { ...base, location: me, reporterLocation: reporter, sentAt };
+  expect(messages(input)).toEqual([]);
+  expect(messages({ ...input, sentAt: undefined })[0]).toMatch(/lebih dari 5 menit/);
+  expect(messages({ ...input, sentAt: new Date(Date.now() - 25 * 60 * 60_000) })[0]).toMatch(
+    /tertunda lebih dari 24 jam/,
+  );
+});

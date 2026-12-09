@@ -79,6 +79,7 @@ import {
   getReport,
   listReports,
   listReviewers,
+  nearbyReports,
   reporterRecord,
   reviewQueue,
   reviewReport,
@@ -274,6 +275,10 @@ export const router = os.router({
       .use(authed)
       .use(pelaporOnly)
       .handler(({ input, context }) => createReport(input, context.session.user.id)),
+    nearby: os.reports.nearby
+      .use(authed)
+      .use(pelaporOnly)
+      .handler(({ input, context }) => nearbyReports(input, context.session.user.id)),
     dashboard: os.reports.dashboard
       .use(authed)
       .handler(({ context }) =>

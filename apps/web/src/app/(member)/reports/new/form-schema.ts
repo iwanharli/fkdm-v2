@@ -22,7 +22,8 @@ export const STEPS = [
   { title: "Kategori", fields: ["categoryId"] },
   { title: "Kejadian", fields: ["title", "description", "occurredAt", "urgency"] },
   { title: "Lokasi", fields: ["reporterLocation", "location", "locationText"] },
-  { title: "Lampiran & kirim", fields: ["suggestedAction", "stakeholder"] },
+  { title: "Lampiran", fields: ["suggestedAction", "stakeholder"] },
+  { title: "Periksa & kirim", fields: [] },
 ] as const satisfies { title: string; fields: (keyof ReportForm)[] }[];
 
 /** Current local time in the format a datetime-local input expects. */

@@ -16,6 +16,7 @@ import { Field, Input, Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
 import { shortRegion } from "@/lib/format";
 import type { ReportForm } from "./form-schema";
+import { NearbyWarning } from "./nearby-warning";
 
 const LocationMap = dynamic(() => import("./location-map"), {
   ssr: false,
@@ -28,12 +29,28 @@ const LocationMap = dynamic(() => import("./location-map"), {
 
 type GpsState = "locating" | "ready" | "denied" | "unavailable";
 
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+
+/**
+ * Name of the nearest named road within 100 m (Mapbox Tilequery on the streets data; its address
+ * search has little for Jakarta), or null when none.
+ */
+async function streetAt(p: LatLng, signal: AbortSignal): Promise<string | null> {
+  if (!MAPBOX_TOKEN) return null;
+  const url = `https://api.mapbox.com/v4/mapbox.mapbox-streets-v8/tilequery/${p.lng},${p.lat}.json?radius=100&layers=road&limit=10&access_token=${MAPBOX_TOKEN}`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { features?: { properties?: { name?: string } }[] };
+  return data.features?.find((f) => f.properties?.name)?.properties?.name ?? null;
+}
+
 const fmtTime = (d: Date) => d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
 export function LocationStep() {
   const { control, setValue, register, formState } = useFormContext<ReportForm>();
   const me = useWatch({ control, name: "reporterLocation" });
   const location = useWatch({ control, name: "location" });
+  const categoryId = useWatch({ control, name: "categoryId" });
   // Incident reports keep the point near the reporter; early information may point anywhere.
   const onSite = useWatch({ control, name: "onSite" }) ?? true;
   const [gps, setGps] = useState<GpsState>(me ? "ready" : "locating");
@@ -84,6 +101,30 @@ export function LocationStep() {
     staleTime: Number.POSITIVE_INFINITY,
   });
   const area = region.data;
+
+  // Detail lokasi fills itself from the point (street, kelurahan) until the reporter types in it.
+  const text = useWatch({ control, name: "locationText" }) ?? "";
+  const [autoText, setAutoText] = useState<string | null>(null);
+  const [street, setStreet] = useState<string | null>(null);
+  const lat = location ? location.lat.toFixed(4) : null;
+  const lng = location ? location.lng.toFixed(4) : null;
+  useEffect(() => {
+    if (!lat || !lng) return;
+    const ctrl = new AbortController();
+    streetAt({ lat: Number(lat), lng: Number(lng) }, ctrl.signal)
+      .then(setStreet)
+      .catch(() => setStreet(null));
+    return () => ctrl.abort();
+  }, [lat, lng]);
+  useEffect(() => {
+    if (!area?.village && !street) return;
+    const place = [street, area?.village ? `Kel. ${area.village.name}` : null]
+      .filter(Boolean)
+      .join(", ");
+    if (!place || (text && text !== autoText)) return;
+    setAutoText(place);
+    setValue("locationText", place, { shouldDirty: true, shouldValidate: formState.isSubmitted });
+  }, [street, area?.village, text, autoText, setValue, formState.isSubmitted]);
 
   const distance = me && location ? distanceMeters(me, location) : null;
   const lowAccuracy = onSite && !!me && me.accuracy > MAX_GPS_ACCURACY_M;
@@ -207,6 +248,7 @@ export function LocationStep() {
           {pointError}
         </Notice>
       )}
+      <NearbyWarning categoryId={categoryId} point={location} />
       {/* Filled from the incident point; read-only because the server decides the region. */}
       <fieldset>
         <legend className="mb-3 flex items-center gap-2 text-sm font-bold text-malam">
@@ -246,7 +288,11 @@ export function LocationStep() {
       <Field
         label="Detail lokasi"
         htmlFor="locationText"
-        hint="Nama jalan, RT/RW, atau patokan terdekat."
+        hint={
+          autoText && text === autoText
+            ? "Terisi otomatis dari titik di peta. Tambahkan nomor, RT/RW, atau patokan bila perlu."
+            : "Nama jalan, RT/RW, atau patokan terdekat."
+        }
         error={formState.errors.locationText?.message}
       >
         <Input

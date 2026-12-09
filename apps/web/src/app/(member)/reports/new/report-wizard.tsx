@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CreateReportInput,
   createReportInput,
   MAX_GPS_AGE_MS,
   MAX_INCIDENT_DISTANCE_M,
@@ -12,6 +13,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   History,
@@ -28,10 +30,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { scrollMemberTop, useMe } from "@/components/member-shell";
+import { OUTBOX_EVENT } from "@/components/report-outbox-banner";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Spinner } from "@/components/ui/form";
 import { orpc } from "@/lib/api";
+import { isNetworkError, putOutbox } from "@/lib/report-outbox";
 import { cn } from "@/lib/utils";
 import { AttachmentsStep } from "./attachments-step";
 import { CategoryStep } from "./category-step";
@@ -39,7 +43,8 @@ import { EventStep } from "./event-step";
 import { emptyForm, type ReportForm, reportFormSchema, STEPS } from "./form-schema";
 import { FromPrevious, type Template } from "./from-previous";
 import { LocationStep } from "./location-step";
-import { ReportSent } from "./report-sent";
+import { ReportQueued, ReportSent } from "./report-sent";
+import { ReviewStep } from "./review-step";
 import { useReportDraft } from "./use-report-draft";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -66,8 +71,13 @@ const STEP_INFO: { icon: LucideIcon; hint: string; tip: string; tipEarly?: strin
   },
   {
     icon: Paperclip,
-    hint: "Tambahkan bukti, lalu kirim",
-    tip: "Foto yang jelas mempercepat verifikasi. Periksa ringkasan di samping sebelum mengirim.",
+    hint: "Tambahkan foto atau dokumen",
+    tip: "Foto yang jelas mempercepat verifikasi. Usulan penanganan dan pihak terkait boleh dikosongkan.",
+  },
+  {
+    icon: ClipboardCheck,
+    hint: "Periksa sekali lagi, lalu kirim",
+    tip: "Tanpa sinyal? Tetap tekan Kirim: laporan disimpan di ponsel dan terkirim otomatis saat sinyal kembali.",
   },
 ];
 
@@ -89,6 +99,7 @@ export function ReportWizard() {
   const [filesError, setFilesError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [created, setCreated] = useState<string | null>(null);
+  const [queued, setQueued] = useState(false);
   const create = useMutation(orpc.reports.create.mutationOptions());
   const draft = useReportDraft({
     userId: me.id,
@@ -145,20 +156,43 @@ export function ReportWizard() {
     }
     setFilesError(undefined);
     setSubmitError(undefined);
-    try {
-      const { onSite: _form, ...report } = data;
-      const result = await create.mutateAsync({
-        ...report,
-        occurredAt: new Date(data.occurredAt),
-        suggestedAction: data.suggestedAction || undefined,
-        stakeholder: data.stakeholder || undefined,
-        customCategory: undefined,
-        attachments: files,
-        submissionKey: draft.submissionKey,
+    const { onSite: _form, ...report } = data;
+    const input = {
+      ...report,
+      occurredAt: new Date(data.occurredAt),
+      suggestedAction: data.suggestedAction || undefined,
+      stakeholder: data.stakeholder || undefined,
+      customCategory: undefined,
+      attachments: files,
+      submissionKey: draft.submissionKey,
+      // The GPS age counts to now, also if the report has to wait for signal.
+      sentAt: new Date(),
+    } as CreateReportInput;
+    // No signal: keep it on the phone; the banner sends it when the signal returns.
+    const queue = async () => {
+      await putOutbox({
+        key: draft.submissionKey,
+        userId: me.id,
+        input,
+        queuedAt: Date.now(),
       });
+      window.dispatchEvent(new Event(OUTBOX_EVENT));
+      draft.discard();
+      setQueued(true);
+    };
+    try {
+      if (!navigator.onLine) return await queue();
+      const result = await create.mutateAsync(input);
       setCreated(result.code);
       draft.discard();
     } catch (error) {
+      if (isNetworkError(error)) {
+        try {
+          return await queue();
+        } catch {
+          // Storage blocked: fall through to the plain error, the draft is still kept.
+        }
+      }
       const e = error as { message?: string; data?: { issues?: { message: string }[] } };
       setSubmitError(
         e.data?.issues?.[0]?.message ?? e.message ?? "Laporan gagal dikirim. Coba lagi.",
@@ -172,10 +206,12 @@ export function ReportWizard() {
     setFiles([]);
     setCategoryPath([]);
     setCreated(null);
+    setQueued(false);
     setStep(0);
   }
 
   if (created) return <ReportSent code={created} onAnother={startOver} />;
+  if (queued) return <ReportQueued onAnother={startOver} />;
 
   const last = step === STEPS.length - 1;
 
@@ -189,7 +225,7 @@ export function ReportWizard() {
       </div>
 
       {/* Stepper */}
-      <ol className="mb-5 grid grid-cols-4 gap-1 rounded-2xl bg-white p-1.5 shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
+      <ol className="mb-5 grid grid-cols-5 gap-1 rounded-2xl bg-white p-1.5 shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
         {STEPS.map((s, i) => {
           const done = i < step;
           const current = i === step;
@@ -336,6 +372,16 @@ export function ReportWizard() {
                 {step === 2 && <LocationStep />}
                 {step === 3 && (
                   <AttachmentsStep files={files} onFilesChange={setFiles} error={filesError} />
+                )}
+                {step === 4 && (
+                  <ReviewStep
+                    categoryLabel={categoryPath
+                      .map((id) => categoryName(id))
+                      .filter(Boolean)
+                      .join(" › ")}
+                    files={files}
+                    onEdit={goTo}
+                  />
                 )}
               </motion.div>
             </AnimatePresence>

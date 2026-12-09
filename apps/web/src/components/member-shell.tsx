@@ -20,6 +20,7 @@ import { Avatar } from "@/components/account/avatar";
 import { useChatStatus } from "@/components/chat/chat-view";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
+import { ReportOutboxBanner } from "@/components/report-outbox-banner";
 import { MemberShellSkeleton } from "@/components/skeletons";
 import { useSplash } from "@/components/splash";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -255,6 +256,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
                 <span className="font-bold whitespace-nowrap text-ondel">Lengkapi</span>
               </Link>
             )}
+            <ReportOutboxBanner userId={user.id} />
             {children}
           </div>
         </main>

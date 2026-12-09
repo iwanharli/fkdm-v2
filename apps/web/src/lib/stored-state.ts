@@ -44,6 +44,8 @@ export function clearStored() {
       if (key.startsWith(PREFIX)) window.sessionStorage.removeItem(key);
     // Photos of unsent reports (see draft-files.ts).
     window.indexedDB?.deleteDatabase("fkdm-drafts");
+    // Reports waiting for signal (report-outbox.ts): a shared phone keeps nothing of the account.
+    window.indexedDB?.deleteDatabase("fkdm-outbox");
   } catch {}
 }
 

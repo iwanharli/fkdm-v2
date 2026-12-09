@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleCheckBig, Copy } from "lucide-react";
+import { Check, CircleCheckBig, CloudUpload, Copy } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -50,6 +50,49 @@ export function ReportSent({ code, onAnother }: { code: string; onAnother: () =>
           className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
         >
           Lihat laporan
+        </Link>
+        <button
+          type="button"
+          onClick={onAnother}
+          className="rounded-full border border-white/25 px-6 py-3 font-semibold transition hover:border-white/50"
+        >
+          Buat laporan lain
+        </button>
+      </div>
+    </motion.section>
+  );
+}
+
+/** Shown when there was no signal: the report waits on this phone and goes out by itself. */
+export function ReportQueued({ onAnother }: { onAnother: () => void }) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.5, ease }}
+      className="relative mx-auto max-w-xl overflow-hidden rounded-[2rem] bg-malam px-8 py-14 text-center text-white"
+    >
+      <KembangKelapa className="absolute -top-16 -left-16 size-52 animate-spin-slow opacity-25" />
+      <KembangKelapa className="absolute -right-16 -bottom-16 size-52 animate-spin-slower opacity-25" />
+      <motion.span
+        initial={{ scale: 0, rotate: -30 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.15 }}
+        className="relative mx-auto flex size-20 items-center justify-center rounded-full bg-[#1f6fd1] shadow-[0_0_0_10px_rgba(31,111,209,0.25)]"
+      >
+        <CloudUpload className="size-10" aria-hidden="true" />
+      </motion.span>
+      <h1 className="relative mt-7 text-3xl font-extrabold">Menunggu sinyal</h1>
+      <p className="relative mx-auto mt-3 max-w-sm text-white/75">
+        Laporan Anda tersimpan di ponsel ini dan akan terkirim otomatis begitu sinyal kembali,
+        selama aplikasi FKDM dibuka. Jangan keluar dari akun sebelum laporan terkirim.
+      </p>
+      <div className="relative mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+        <Link
+          href="/dashboard"
+          className="rounded-full bg-emas px-6 py-3 font-bold text-malam transition hover:bg-emas-2"
+        >
+          Ke beranda
         </Link>
         <button
           type="button"
