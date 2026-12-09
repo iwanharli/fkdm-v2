@@ -68,7 +68,6 @@ import {
   LEVEL_STYLE,
   Lines,
   Panel,
-  Scale,
   TrendChart,
   WELL,
 } from "./cc-ui";
@@ -197,6 +196,11 @@ export function CommandCenter() {
     ...orpc.regions.shapes.queryOptions({ input: { parentCode: shapesParent } }),
     staleTime: Number.POSITIVE_INFINITY,
     placeholderData: keepPreviousData,
+  });
+  // DKI Jakarta's outline, for the veil over everything outside it.
+  const province = useQuery({
+    ...orpc.regions.shape.queryOptions({ input: { code: "31" } }),
+    staleTime: Number.POSITIVE_INFINITY,
   });
   const points = useQuery({
     ...orpc.admin.mapPoints.queryOptions({
@@ -369,6 +373,7 @@ export function CommandCenter() {
             layers={layers}
             recenter={recenter}
             onMap={setMapRef}
+            jakarta={province.data ? [province.data] : undefined}
             onRegionClick={(shape) => pickRegion(shape.code)}
             onPointClick={openReport}
           />
@@ -381,7 +386,10 @@ export function CommandCenter() {
 
         {/* ------------------------------------------------ top bar */}
         <header
-          className={cn(GLASS, "absolute inset-x-3 top-3 z-20 flex h-14 items-center gap-4 px-3")}
+          className={cn(
+            GLASS,
+            "absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-4 rounded-none px-4 ring-0 border-b border-malam/10",
+          )}
         >
           <Link href="/admin" className="flex items-center gap-3" aria-label="Kembali ke dasbor">
             <span className="grid size-9 place-items-center rounded-lg bg-[#0b1736] ring-1 ring-emas/40">
@@ -430,7 +438,7 @@ export function CommandCenter() {
         </header>
 
         {/* ------------------------------------------------ over the map: one compact row */}
-        <div className="cc-center pointer-events-none absolute top-[80px] right-3 left-3 z-10 flex flex-wrap items-center justify-center gap-1.5 max-lg:top-[80px] [&>*]:pointer-events-auto">
+        <div className="cc-center pointer-events-none absolute top-[68px] right-3 left-3 z-10 flex flex-wrap items-center justify-center gap-1.5 max-lg:top-[68px] [&>*]:pointer-events-auto">
           {index && <StatusPill score={index.score} level={index.level} scope={scopeName} />}
           <nav
             aria-label="Wilayah"
@@ -487,13 +495,18 @@ export function CommandCenter() {
           </button>
         </div>
 
-        <MapControls map={mapRef} />
+        <MapControls
+          map={mapRef}
+          tilt={layers.tilt}
+          onTilt={() => setLayers((l) => ({ ...l, tilt: !l.tilt }))}
+          onRecenter={() => setRecenter((n) => n + 1)}
+        />
 
         {/* Map layers */}
         <div
           className={cn(
             GLASS,
-            "cc-layers absolute top-[80px] z-10 hidden flex-col gap-0.5 rounded-xl p-1 lg:flex",
+            "cc-layers absolute top-[68px] z-10 hidden flex-col gap-0.5 rounded-xl p-1 lg:flex",
           )}
           role="toolbar"
           aria-label="Lapisan peta"
@@ -513,28 +526,7 @@ export function CommandCenter() {
           >
             <MapPin className="size-4" />
           </LayerButton>
-          <LayerButton
-            label="Tampilan 3D"
-            on={layers.tilt}
-            onClick={() => setLayers((l) => ({ ...l, tilt: !l.tilt }))}
-          >
-            <Box className="size-4" />
-          </LayerButton>
-          <span className="mx-2 my-0.5 h-px bg-malam/10" />
-          <LayerButton label="Pusatkan wilayah" onClick={() => setRecenter((n) => n + 1)}>
-            <LocateFixed className="size-4" />
-          </LayerButton>
         </div>
-
-        {/* Alertness scale along the bottom of the open map */}
-        {index && (
-          <div className="cc-scale absolute z-10 hidden lg:block">
-            {/* A soft glow of the page colour behind it (no card) keeps map labels out of the way. */}
-            <div className="relative isolate mx-auto max-w-xl before:absolute before:-inset-x-16 before:-inset-y-6 before:-z-10 before:rounded-full before:bg-krem/90 before:blur-xl">
-              <Scale score={index.score} level={index.level} />
-            </div>
-          </div>
-        )}
 
         {/* Urgent arrival */}
         <AnimatePresence>
@@ -549,7 +541,7 @@ export function CommandCenter() {
                 openReport(alert.code);
                 setAlert(null);
               }}
-              className="absolute top-[124px] left-1/2 z-30 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-2xl bg-ondel p-3 pr-4 text-left text-white shadow-[0_20px_50px_-12px_rgba(214,40,57,0.7)] ring-4 ring-ondel/25"
+              className="absolute top-[112px] left-1/2 z-30 flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-2xl bg-ondel p-3 pr-4 text-left text-white shadow-[0_20px_50px_-12px_rgba(214,40,57,0.7)] ring-4 ring-ondel/25"
             >
               <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-white/15">
                 <span className="absolute inset-0 animate-ping rounded-xl bg-white/20" />
@@ -571,7 +563,7 @@ export function CommandCenter() {
         {/* ------------------------------------------------ left column */}
         <aside
           aria-label="Kewaspadaan"
-          className="cc-left pointer-events-none absolute top-[84px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
+          className="cc-left pointer-events-none absolute top-[68px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
         >
           <AlertnessPanel index={index} dash={dash.data} />
           <RankingPanel rows={perf.data?.rows} level={perf.data?.level} onPick={pickRegion} />
@@ -581,7 +573,7 @@ export function CommandCenter() {
         {/* ------------------------------------------------ right column */}
         <aside
           aria-label="Sorotan"
-          className="cc-right pointer-events-none absolute top-[84px] right-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
+          className="cc-right pointer-events-none absolute top-[68px] right-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
         >
           <SpotlightPanel
             items={urgentWaiting.data?.items}
@@ -835,7 +827,17 @@ function LayerButton({
 }
 
 /** Zoom and compass, in the command center's own style (the map's built-in controls are off). */
-function MapControls({ map }: { map: MapRef | null }) {
+function MapControls({
+  map,
+  tilt,
+  onTilt,
+  onRecenter,
+}: {
+  map: MapRef | null;
+  tilt: boolean;
+  onTilt: () => void;
+  onRecenter: () => void;
+}) {
   const [bearing, setBearing] = useState(0);
   useEffect(() => {
     if (!map) return;
@@ -853,7 +855,7 @@ function MapControls({ map }: { map: MapRef | null }) {
     <div
       className={cn(
         GLASS,
-        "cc-zoom absolute top-[80px] left-3 z-10 flex flex-col gap-0.5 rounded-xl p-1 max-lg:top-[124px]",
+        "cc-zoom absolute top-[68px] left-3 z-10 flex flex-col gap-0.5 rounded-xl p-1 max-lg:top-[112px]",
       )}
       role="toolbar"
       aria-label="Kontrol peta"
@@ -879,9 +881,30 @@ function MapControls({ map }: { map: MapRef | null }) {
       >
         <Minus className="size-4" />
       </button>
+      <span className="mx-2 my-0.5 h-px bg-malam/10" />
+      <button
+        type="button"
+        className={button}
+        disabled={!map}
+        onClick={onRecenter}
+        aria-label="Pusatkan wilayah"
+        title="Pusatkan wilayah"
+      >
+        <LocateFixed className="size-4" />
+      </button>
       {MAPBOX && (
         <>
-          <span className="mx-2 my-0.5 h-px bg-malam/10" />
+          <button
+            type="button"
+            className={cn(button, tilt && "bg-malam text-white hover:bg-malam")}
+            disabled={!map}
+            onClick={onTilt}
+            aria-pressed={tilt}
+            aria-label="Tampilan 3D"
+            title="Tampilan 3D"
+          >
+            <Box className="size-4" />
+          </button>
           <button
             type="button"
             className={button}

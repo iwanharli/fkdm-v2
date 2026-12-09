@@ -24,6 +24,18 @@ export async function getRegionShapes(parentCode: string): Promise<RegionShape[]
   }));
 }
 
+export async function getRegionShape(code: string): Promise<RegionShape | null> {
+  const [r] = await rows<{ code: string; name: string; level: number; geometry: string }>(sql`
+    select code, name, level,
+      ST_AsGeoJSON(ST_SimplifyPreserveTopology(boundary, ${TOLERANCE[code.split(".").length] ?? 0.0005}), 6) as geometry
+    from ${schema.regions}
+    where code = ${code} and boundary is not null
+  `);
+  return r
+    ? { code: r.code, name: r.name, level: r.level, geometry: JSON.parse(r.geometry) }
+    : null;
+}
+
 // shortcut: returns every matching point (capped); switch to server-side clustering or tiles past ~20k reports.
 const MAX_POINTS = 10_000;
 

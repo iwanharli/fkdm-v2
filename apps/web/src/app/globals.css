@@ -828,13 +828,9 @@ body.app-theme {
   .command-center .cc-bottom {
     height: var(--cc-bottom);
   }
-  .command-center .cc-center,
-  .command-center .cc-scale {
+  .command-center .cc-center {
     left: calc(var(--cc-left) + 24px);
     right: calc(var(--cc-right) + 80px);
-  }
-  .command-center .cc-scale {
-    bottom: calc(var(--cc-bottom) + var(--cc-gap));
   }
   .command-center .cc-layers {
     right: calc(var(--cc-right) + 24px);
@@ -842,13 +838,10 @@ body.app-theme {
   .command-center .cc-zoom {
     left: calc(var(--cc-left) + 24px);
   }
+  /* Logo and credits: bottom right of the map, just above the activity panel. */
   .command-center :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right) {
-    right: calc(var(--cc-right) + 16px);
-    bottom: calc(var(--cc-bottom) + var(--cc-gap) + 84px);
-  }
-  .command-center :is(.mapboxgl-ctrl-bottom-left, .maplibregl-ctrl-bottom-left) {
-    left: calc(var(--cc-left) + 16px);
-    bottom: calc(var(--cc-bottom) + var(--cc-gap) + 96px);
+    right: 4px;
+    bottom: calc(var(--cc-bottom) + var(--cc-gap) - 10px);
   }
 }
 /* The global region and period menus, smaller inside the command center top bar. */
@@ -869,4 +862,34 @@ body.app-theme {
   .command-center :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right) {
     bottom: 88px;
   }
+}
+
+/* Command center map credits: one small, quiet row (logo, then an (i) that opens the credits). */
+.command-center :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right) {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
+}
+.command-center
+  :is(.mapboxgl-ctrl-bottom-right, .maplibregl-ctrl-bottom-right)
+  :is(.mapboxgl-ctrl.mapboxgl-ctrl, .maplibregl-ctrl.maplibregl-ctrl) {
+  margin: 0;
+}
+.command-center .mapboxgl-ctrl-logo {
+  opacity: 0.55;
+  transform: scale(0.8);
+  transform-origin: right center;
+}
+.command-center
+  :is(.mapboxgl-ctrl-attrib.mapboxgl-compact, .maplibregl-ctrl-attrib.maplibregl-compact) {
+  min-height: 22px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.7);
+  font-size: 11px;
+  backdrop-filter: blur(8px);
+}
+[data-theme="dark"] .app-theme.command-center :is(.mapboxgl-ctrl-attrib, .maplibregl-ctrl-attrib),
+[data-theme="dark"] .app-theme .command-center :is(.mapboxgl-ctrl-attrib, .maplibregl-ctrl-attrib) {
+  background: rgb(10 19 48 / 0.7);
 }

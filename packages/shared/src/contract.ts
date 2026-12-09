@@ -774,6 +774,8 @@ export const contract = {
     children: oc.input(z.object({ parentCode: regionCode.nullable() })).output(z.array(region)),
     /** Simplified outlines of a region's children (DKI Jakarta's cities when parentCode is "31"). */
     shapes: oc.input(z.object({ parentCode: regionCode })).output(z.array(regionShape)),
+    /** Simplified outline of one region (e.g. "31", DKI Jakarta as a whole); null without a boundary. */
+    shape: oc.input(z.object({ code: regionCode })).output(regionShape.nullable()),
     /** Administrative regions containing a point, from city down to village. */
     locate: oc
       .input(z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }))

@@ -275,59 +275,6 @@ export function Gauge({
   );
 }
 
-/**
- * The 0-100 scale floating over the map, without a card: a slim segmented track where the current
- * level glows, small-caps level names, and a lit marker with the score. Shadows keep it legible
- * over any part of the map.
- */
-export function Scale({ score, level }: { score: number; level: AlertLevel }) {
-  const at = Math.min(Math.max(score, 0), 100);
-  const color = LEVEL_STYLE[level].color;
-  return (
-    <div className="relative pt-7 [filter:drop-shadow(0_1px_3px_rgba(255,255,255,0.95))] dark:[filter:drop-shadow(0_1px_6px_rgba(5,11,31,0.7))]">
-      <motion.div
-        className="absolute top-0 -translate-x-1/2"
-        initial={false}
-        animate={{ left: `${at}%` }}
-        transition={{ type: "spring", stiffness: 120, damping: 20 }}
-      >
-        <span
-          className="block rounded-full px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-[#0b1736] tabular-nums"
-          style={{ background: color, boxShadow: `0 0 18px ${color}` }}
-        >
-          IKW {score}
-        </span>
-        <span className="mx-auto block h-2 w-px" style={{ background: color }} />
-      </motion.div>
-      <div className="flex gap-1">
-        {ALERT_LEVELS.map((l, i) => {
-          const to = ALERT_LEVELS[i + 1]?.from ?? 100;
-          const active = l.level === level;
-          const c = LEVEL_STYLE[l.level].color;
-          return (
-            <div key={l.level} style={{ width: `${to - l.from}%` }}>
-              <span
-                className="block h-1 rounded-full transition-opacity"
-                style={{
-                  background: c,
-                  opacity: active ? 1 : 0.35,
-                  boxShadow: active ? `0 0 12px ${c}` : undefined,
-                }}
-              />
-              <span
-                className="mt-1.5 block text-xs font-bold tracking-[0.16em] uppercase"
-                style={{ color: active ? c : undefined }}
-              >
-                <span className={active ? undefined : "text-malam/75"}>{l.label}</span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 /* ---------------------------------------------------------------- charts */
 
 /** Two series over time: reports received (area) and accepted (line). */

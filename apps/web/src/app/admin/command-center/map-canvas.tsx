@@ -22,11 +22,13 @@ import { cn } from "@/lib/utils";
 // map. Both react-map-gl endpoints take the same props, so one body serves both.
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 const lib = (MAPBOX_TOKEN ? mapbox : maplibre) as unknown as typeof maplibre;
-const { default: MapView, Layer, Marker, Source } = lib;
+const { default: MapView, AttributionControl, Layer, Marker, Source } = lib;
 const MAPBOX_PROPS = MAPBOX_TOKEN
   ? {
       mapboxAccessToken: MAPBOX_TOKEN,
       mapStyle: "mapbox://styles/mapbox/standard",
+      // Mapbox-only option, so hidden from the MapLibre typing this file is written against.
+      ...({ logoPosition: "bottom-right" } as object),
       language: "id",
       maxPitch: 70,
       // Loaded unbundled from public/vendor (scripts/copy-map-workers.mjs); typed against the
@@ -49,12 +51,49 @@ function loadMapboxGl() {
 
 /** Region shapes sit under the 3D buildings and the labels of the Standard style. */
 const UNDER_3D = MAPBOX_TOKEN ? { slot: "middle" } : {};
+/** Mapbox Standard dims custom layers with its night light; full emissive strength keeps them lit. */
+const LIT = (kind: "fill" | "line") => (MAPBOX_TOKEN ? { [`${kind}-emissive-strength`]: 1 } : {});
+
+/** The whole world minus Jakarta: one polygon whose holes are the outer rings of its outline. */
+function outsideOf(jakarta: RegionShape[]) {
+  const holes: number[][][] = [];
+  for (const c of jakarta) {
+    const g = c.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
+    const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+    for (const poly of polys) if (poly[0]) holes.push(poly[0]);
+  }
+  return {
+    type: "Feature" as const,
+    properties: {},
+    geometry: {
+      type: "Polygon" as const,
+      coordinates: [
+        [
+          [-180, -85],
+          [180, -85],
+          [180, 85],
+          [-180, 85],
+          [-180, -85],
+        ],
+        ...holes,
+      ],
+    },
+  };
+}
 
 // Same colours as the v1 map: cities blue, districts green, villages red.
 const LEVEL_STYLE: Record<number, { color: string; fill: number; line: number }> = {
   2: { color: "#2563eb", fill: 0.22, line: 2 },
   3: { color: "#16a34a", fill: 0.3, line: 1.5 },
   4: { color: "#dc2626", fill: 0.3, line: 1 },
+};
+
+// The same levels at night: lighter tones, a denser fill and thicker edges, so the region
+// shapes stand out on the dark (night) base map.
+const LEVEL_STYLE_NIGHT: Record<number, { color: string; fill: number; line: number }> = {
+  2: { color: "#60a5fa", fill: 0.18, line: 2.5 },
+  3: { color: "#4ade80", fill: 0.2, line: 2 },
+  4: { color: "#f87171", fill: 0.2, line: 1.6 },
 };
 
 export const JAKARTA_VIEW = {
@@ -115,6 +154,7 @@ export default function MapCanvas({
   layers = { regions: true, points: true, tilt: true },
   recenter = 0,
   onMap,
+  jakarta,
   onRegionClick,
   onPointClick,
 }: {
@@ -137,6 +177,8 @@ export default function MapCanvas({
   recenter?: number;
   /** The map once loaded, for the page's own controls (zoom, compass). */
   onMap?: (map: MapRef) => void;
+  /** Jakarta's cities: everything outside them is veiled (labels too), so Jakarta stands out. */
+  jakarta?: RegionShape[];
   onRegionClick: (shape: RegionShape) => void;
   onPointClick: (code: string) => void;
 }) {
@@ -159,6 +201,9 @@ export default function MapCanvas({
       setConfigProperty: (scope: string, key: string, value: unknown) => void;
     };
     m?.setConfigProperty("basemap", "lightPreset", theme === "dark" ? "night" : "day");
+    // Place names of the base map cover the whole area, Bekasi and Tangerang included; the map
+    // shows its own region names (Jakarta only, see "regions-label") instead.
+    m?.setConfigProperty("basemap", "showPlaceLabels", false);
   }, [loaded, theme]);
 
   const collection = useMemo(
@@ -170,6 +215,7 @@ export default function MapCanvas({
         properties: {
           code: s.code,
           name: s.name,
+          label: shortRegion(s.name),
           level: s.level,
           selected: s.code === selectedCode ? 1 : 0,
         },
@@ -178,8 +224,34 @@ export default function MapCanvas({
     }),
     [shapes, selectedCode],
   );
+  // One label point per region (the centre of its largest part's box): polygon labels would repeat on
+  // every map tile the shape crosses.
+  const labels = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: shapes.map((s) => {
+        const g = s.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
+        const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+        const ring = polys.map((p) => p[0] ?? []).sort((a, b) => b.length - a.length)[0] ?? [];
+        const xs = ring.map((c) => c[0] ?? 0);
+        const ys = ring.map((c) => c[1] ?? 0);
+        return {
+          type: "Feature" as const,
+          properties: { label: shortRegion(s.name) },
+          geometry: {
+            type: "Point" as const,
+            coordinates: [
+              (Math.min(...xs) + Math.max(...xs)) / 2,
+              (Math.min(...ys) + Math.max(...ys)) / 2,
+            ],
+          },
+        };
+      }),
+    }),
+    [shapes],
+  );
   const level = shapes[0]?.level ?? 2;
-  const style = LEVEL_STYLE[level] ?? LEVEL_STYLE[2];
+  const style = (theme === "dark" ? LEVEL_STYLE_NIGHT : LEVEL_STYLE)[level] ?? LEVEL_STYLE[2];
 
   const index = useMemo(() => {
     const sc = new Supercluster<PointProps, ClusterProps>({
@@ -266,6 +338,7 @@ export default function MapCanvas({
         minZoom={9.5}
         {...MAPBOX_PROPS}
         style={{ width: "100%", height: "100%" }}
+        attributionControl={false}
         interactiveLayerIds={["regions-fill"]}
         onLoad={() => {
           sync();
@@ -283,6 +356,22 @@ export default function MapCanvas({
         cursor={hover ? "pointer" : "grab"}
       >
         {!MAPBOX_TOKEN && <MapTheme />}
+        {/* Credits folded into an (i) button, beside the logo (see .command-center in globals.css). */}
+        <AttributionControl compact position="bottom-right" />
+        {jakarta && jakarta.length > 0 && (
+          <Source id="outside" type="geojson" data={outsideOf(jakarta)}>
+            <Layer
+              // No slot: above every layer of the style, place labels included.
+              id="outside-veil"
+              type="fill"
+              paint={{
+                "fill-color": theme === "dark" ? "#0a1330" : "#f6f1e6",
+                "fill-opacity": 0.86,
+                ...LIT("fill"),
+              }}
+            />
+          </Source>
+        )}
         {layers.regions && (
           <Source id="regions" type="geojson" data={collection}>
             <Layer
@@ -291,6 +380,7 @@ export default function MapCanvas({
               type="fill"
               paint={{
                 "fill-color": style.color,
+                ...LIT("fill"),
                 // Fades when zoomed in, so streets and 3D buildings stay clear under the tint.
                 "fill-opacity": [
                   "interpolate",
@@ -314,12 +404,35 @@ export default function MapCanvas({
               type="line"
               paint={{
                 "line-color": style.color,
+                ...LIT("line"),
                 "line-width": [
                   "case",
                   ["==", ["get", "selected"], 1],
                   style.line + 2.5,
                   style.line,
                 ],
+              }}
+            />
+          </Source>
+        )}
+        {layers.regions && MAPBOX_TOKEN && (
+          <Source id="region-labels" type="geojson" data={labels}>
+            <Layer
+              id="regions-label"
+              type="symbol"
+              layout={{
+                "text-field": ["get", "label"],
+                "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+                "text-size": 13,
+                "text-letter-spacing": 0.04,
+                "text-max-width": 8,
+                "symbol-placement": "point",
+              }}
+              paint={{
+                "text-color": theme === "dark" ? "#e6ecf8" : "#0b1736",
+                "text-halo-color": theme === "dark" ? "#0a1330" : "#ffffff",
+                "text-halo-width": 1.6,
+                ...({ "text-emissive-strength": 1 } as object),
               }}
             />
           </Source>

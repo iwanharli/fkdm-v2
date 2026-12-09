@@ -36,7 +36,7 @@ import {
   updateCategory,
   updateUser,
 } from "./management.ts";
-import { getMapPoints, getRegionShapes } from "./map.ts";
+import { getMapPoints, getRegionShape, getRegionShapes } from "./map.ts";
 import { chatStatus } from "./matrix/status.ts";
 import { memberDashboard } from "./member-dashboard.ts";
 import { getMember, listMembers } from "./members.ts";
@@ -185,6 +185,7 @@ export const router = os.router({
     ),
 
     shapes: os.regions.shapes.use(authed).handler(({ input }) => getRegionShapes(input.parentCode)),
+    shape: os.regions.shape.use(authed).handler(({ input }) => getRegionShape(input.code)),
 
     locate: os.regions.locate.use(authed).handler(async ({ input }) => {
       const point = sql`ST_SetSRID(ST_MakePoint(${input.lng}, ${input.lat}), 4326)`;
