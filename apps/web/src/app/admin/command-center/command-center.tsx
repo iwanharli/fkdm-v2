@@ -242,6 +242,22 @@ export function CommandCenter() {
     placeholderData: keepPreviousData,
     ...live,
   });
+  // Urgent reports of the region the top-regions slider is showing (or the whole area).
+  const spotlight = useQuery({
+    ...orpc.admin.reports.list.queryOptions({
+      input: {
+        ...filters.query,
+        regionCode: highlight ?? filters.query.regionCode,
+        urgency: "high",
+        sort: "createdAt",
+        desc: true,
+        page: 1,
+        pageSize: 10,
+      },
+    }),
+    staleTime: 30_000,
+    ...live,
+  });
   const perf = useQuery({
     ...orpc.admin.performance.queryOptions({ input: filters.query }),
     placeholderData: keepPreviousData,
@@ -634,8 +650,13 @@ export function CommandCenter() {
           )}
         >
           <SpotlightPanel
-            items={urgentWaiting.data?.items}
-            total={urgentWaiting.data?.total}
+            items={spotlight.data?.items}
+            total={spotlight.data?.total}
+            regionName={
+              highlight
+                ? shortRegion(perf.data?.rows.find((x) => x.code === highlight)?.name ?? "")
+                : undefined
+            }
             onPick={openReport}
           />
           <SummaryPanel dash={dash.data} queue={queue.data?.counts} sla={rules?.sla} />
@@ -1382,20 +1403,26 @@ function RankingPanel({
 
 /* ================================================================ right */
 
+/** Urgent reports of the region shown in the top-regions slider, as a quick slider of their own. */
 function SpotlightPanel({
   items,
   total,
+  regionName,
   onPick,
 }: {
   items: ReportListItem[] | undefined;
   total: number | undefined;
+  regionName?: string;
   onPick: (code: string) => void;
 }) {
   const [i, setI] = useState(0);
   const count = items?.length ?? 0;
+  // A new region starts from its first report; several urgent reports take turns while it shows.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the list changes
+  useEffect(() => setI(0), [items]);
   useEffect(() => {
     if (count < 2) return;
-    const t = setInterval(() => setI((n) => (n + 1) % count), 9000);
+    const t = setInterval(() => setI((n) => (n + 1) % count), 3500);
     return () => clearInterval(t);
   }, [count]);
   const at = count ? i % count : 0;
@@ -1403,8 +1430,11 @@ function SpotlightPanel({
   return (
     <Panel
       icon={Siren}
-      title="Sorotan mendesak"
+      title={regionName ? `Mendesak · ${regionName}` : "Sorotan mendesak"}
       detail="spotlight"
+      // Same height with or without a report, so the cards beside and below do not jump.
+      className="min-h-[188px]"
+      bodyClassName="flex flex-col justify-center"
       tone="text-ondel bg-ondel/10"
       aside={
         count > 1 && (
@@ -1440,8 +1470,10 @@ function SpotlightPanel({
             <ShieldCheck className="size-4" aria-hidden="true" />
           </span>
           <span>
-            <span className="block text-sm font-bold text-malam">Tidak ada yang menunggu</span>
-            <span className="text-xs text-tinta/70">Semua laporan mendesak sudah diputuskan.</span>
+            <span className="block text-sm font-bold text-malam">Tidak ada laporan mendesak</span>
+            <span className="text-xs text-tinta/70">
+              {regionName ? `di ${regionName} pada periode ini.` : "pada periode ini."}
+            </span>
           </span>
         </div>
       ) : (
@@ -1457,6 +1489,22 @@ function SpotlightPanel({
           >
             <span className="flex flex-wrap items-center gap-2">
               <Chip className="bg-ondel/10 text-ondel ring-ondel/30">Mendesak</Chip>
+              <span
+                className={cn(
+                  "text-xs font-bold",
+                  r.status === "submitted"
+                    ? "text-[#8a5a00]"
+                    : r.status === "accepted"
+                      ? "text-[#1d6b4c]"
+                      : "text-tinta/70",
+                )}
+              >
+                {r.status === "submitted"
+                  ? "Menunggu"
+                  : r.status === "accepted"
+                    ? "Diterima"
+                    : "Ditolak"}
+              </span>
               <span className="inline-flex items-center gap-1 text-sm font-bold text-[#6a35c9]">
                 <MapPin className="size-3.5" aria-hidden="true" />
                 {shortRegion(r.districtName ?? r.regionName)}
@@ -1474,16 +1522,14 @@ function SpotlightPanel({
                 className="block h-full bg-gradient-to-r from-ondel to-emas"
                 initial={{ width: "0%" }}
                 animate={{ width: "100%" }}
-                transition={{ duration: count > 1 ? 9 : 0, ease: "linear" }}
+                transition={{ duration: count > 1 ? 3.5 : 0, ease: "linear" }}
               />
             </span>
           </motion.button>
         </AnimatePresence>
       )}
       {total !== undefined && total > count && (
-        <p className="mt-1 text-xs text-tinta/70">
-          dan {nf.format(total - count)} lainnya menunggu
-        </p>
+        <p className="mt-1 text-xs text-tinta/70">dan {nf.format(total - count)} lainnya</p>
       )}
     </Panel>
   );
