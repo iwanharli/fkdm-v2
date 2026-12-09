@@ -65,7 +65,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [topbar, setTopbar] = useState<HTMLElement | null>(null);
   const scroller = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [topbarHeight, setTopbarHeight] = useState(0);
   const forbidden = me.data && !isStaff(me.data.role);
   const splash = useSplash();
   const ready = !!me.data && !forbidden;
@@ -74,10 +73,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [ready, splash]);
 
   // The top bar floats over the content; its height (one or two rows) offsets the content and
-  // the scrollbar track so both start right below it.
+  // the scrollbar track so both start right below it. Written straight to the style (no React
+  // render) so it lands before the frame is painted; an empty bar (between pages) keeps the
+  // last height, so the content does not jump up.
   useEffect(() => {
     if (!topbar) return;
-    const observer = new ResizeObserver(() => setTopbarHeight(topbar.offsetHeight));
+    const observer = new ResizeObserver(() => {
+      if (topbar.offsetHeight)
+        topbar.parentElement?.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`);
+    });
     observer.observe(topbar);
     return () => observer.disconnect();
   }, [topbar]);
@@ -200,8 +204,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           scroll with it instead of stretching the document.
         */}
         <div
-          className="lg:relative lg:min-h-0 lg:flex-1 print:static"
-          style={{ "--topbar-h": `${topbarHeight}px` } as CSSProperties}
+          // 88 px, the usual one-row bar, until it is measured.
+          className="[--topbar-h:88px] lg:relative lg:min-h-0 lg:flex-1 print:static"
         >
           <header
             ref={setTopbar}
@@ -218,7 +222,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               const next = e.currentTarget.scrollTop > 4;
               if (next !== scrolled) setScrolled(next);
             }}
-            className="scroll-quiet scroll-under-topbar relative px-4 py-6 sm:px-8 lg:h-full lg:overflow-y-auto lg:px-10 lg:pt-[calc(var(--topbar-h)+1.5rem)] print:h-auto print:overflow-visible print:pt-6"
+            className="scroll-quiet scroll-under-topbar relative [scrollbar-gutter:stable] px-4 py-6 sm:px-8 lg:h-full lg:overflow-y-auto lg:px-10 lg:pt-[calc(var(--topbar-h)+1.5rem)] print:h-auto print:overflow-visible print:pt-6"
           >
             <TopbarSlot.Provider value={topbar}>
               <GlobalFiltersProvider>{children}</GlobalFiltersProvider>

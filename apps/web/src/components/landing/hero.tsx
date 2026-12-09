@@ -2,7 +2,7 @@ import { ArrowRight, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { HERO_TEXT, MARQUEE } from "./content";
 import { DaySky, SelamatDatang } from "./daylight";
-import { DaysToFiveHundred, Parallax, Reveal } from "./motion";
+import { DaysToFiveHundred, Parallax } from "./motion";
 import { GigiBalang, KembangKelapa, Sparkle } from "./ornaments";
 import { SectionLink } from "./section-link";
 import { Monas, Skyline } from "./skyline";
@@ -61,7 +61,8 @@ export function Hero() {
       <div className="relative flex min-h-[calc(100svh-2rem)] flex-col">
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 pt-24 pb-6 text-center sm:px-8 lg:pb-[13svh] lg:text-left">
           <div className="lg:max-w-[38rem] xl:max-w-[42rem]">
-            <Reveal>
+            {/* CSS, not Reveal: it runs from the first paint instead of waiting for hydration. */}
+            <div className="rise">
               <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-ondel/25 bg-white/60 px-4 py-1.5 text-xs font-semibold tracking-wide text-ondel-2 shadow-sm backdrop-blur sm:text-sm dark:border-emas/40 dark:bg-emas/10 dark:text-emas-2 dark:shadow-none">
                 <Sparkles className="size-4" aria-hidden="true" />
                 Menuju 500 Tahun Jakarta · 22 Juni 2027
@@ -69,9 +70,9 @@ export function Hero() {
                   · <DaysToFiveHundred />
                 </span>
               </p>
-            </Reveal>
+            </div>
 
-            <Reveal delay={0.1}>
+            <div className="rise" style={{ animationDelay: "60ms" }}>
               <h1 className="mx-auto mt-6 max-w-4xl text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-6xl lg:mx-0 short:sm:text-5xl short:lg:text-5xl xl:[@media(min-height:900px)]:text-7xl">
                 Jaga Jakarta,
                 <br />
@@ -95,15 +96,15 @@ export function Hero() {
                 </span>
                 .
               </h1>
-            </Reveal>
+            </div>
 
-            <Reveal delay={0.2}>
+            <div className="rise" style={{ animationDelay: "120ms" }}>
               <p className="mx-auto mt-6 max-w-3xl text-[0.95rem] lg:mx-0 lg:max-w-xl leading-relaxed text-pretty text-malam/75 sm:text-lg dark:text-white/75 short:mt-4 short:sm:text-base">
                 {HERO_TEXT}
               </p>
-            </Reveal>
+            </div>
 
-            <Reveal delay={0.3}>
+            <div className="rise" style={{ animationDelay: "180ms" }}>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start short:mt-5">
                 <Link
                   href="/login"
@@ -123,9 +124,9 @@ export function Hero() {
                   Lihat cara melapor
                 </SectionLink>
               </div>
-            </Reveal>
+            </div>
 
-            <Reveal delay={0.4}>
+            <div className="rise" style={{ animationDelay: "240ms" }}>
               <ul className="mt-7 hidden flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm font-medium text-malam/70 sm:flex lg:justify-start short:hidden dark:font-normal dark:text-white/65">
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="size-4 text-kelapa" aria-hidden="true" /> Satu pintu
@@ -139,7 +140,7 @@ export function Hero() {
                   <Sparkles className="size-4 text-emas" aria-hidden="true" /> Cepat, tepat, rahasia
                 </li>
               </ul>
-            </Reveal>
+            </div>
           </div>
         </div>
 

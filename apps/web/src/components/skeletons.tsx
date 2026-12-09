@@ -1,5 +1,6 @@
 // Page-shaped loading placeholders: each mirrors its page's real layout so nothing jumps when
 // the data arrives (see globals.css .skeleton and .appear).
+import { FkdmLogo } from "@/components/landing/logo";
 import { Loading, Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -60,38 +61,61 @@ function TableRows({ count = 8, cols = 5 }: { count?: number; cols?: number }) {
 // ---------------- Shells ----------------
 
 export function AdminShellSkeleton() {
+  // Same frame as AdminShell (sidebar, top bar, padding) so the real shell replaces it without
+  // a jump; the content stays empty until the page shows its own skeleton.
   return (
     <Loading label="panel petugas" className="min-h-dvh bg-[#f6f1e6] lg:pl-64">
       {/* Same colours as the real sidebar: pale sky by day, navy at night (literal, see Sidebar). */}
-      <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 bg-[linear-gradient(180deg,#f7f9fd_0%,#eaf1f9_55%,#dce9f5_100%)] p-5 shadow-[1px_0_0_rgba(11,23,54,0.06)] lg:flex dark:bg-[#0b1736] dark:bg-none">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-11 rounded-full" />
-          <div className="space-y-2">
-            <Skeleton className="h-3.5 w-28" />
-            <Skeleton className="h-2.5 w-20" />
-          </div>
+      <div className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[linear-gradient(180deg,#f7f9fd_0%,#eaf1f9_55%,#dce9f5_100%)] text-[#0b1736] shadow-[1px_0_0_rgba(11,23,54,0.06)] lg:flex dark:bg-[#0b1736] dark:bg-none dark:text-white">
+        <span className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-emas via-ondel to-emas" />
+        <div className="flex items-center gap-3 pt-6 pr-6 pb-8 pl-[22px]">
+          <FkdmLogo className="h-11 shrink-0" />
+          <span className="leading-tight whitespace-nowrap">
+            <span className="block text-lg font-extrabold">
+              FKDM <span className="text-[#d62839] dark:text-emas">Jakarta</span>
+            </span>
+            <span className="block text-xs text-[#0b1736]/65 dark:text-white/70">
+              Panel Petugas
+            </span>
+          </span>
         </div>
-        <div className="mt-4 space-y-3">
-          {rows(7).map((i) => (
-            <Skeleton key={i} className="h-9 w-full rounded-xl" />
+        <div className="space-y-5 px-3">
+          {/* Groups of the menu with their usual number of entries. */}
+          {(
+            [
+              ["utama", 2],
+              ["laporan", 2],
+              ["analitik", 1],
+              ["komunitas", 3],
+              ["administrasi", 2],
+            ] as const
+          ).map(([group, n]) => (
+            <div key={group} className="space-y-2">
+              <Skeleton className="ml-[18px] h-2.5 w-20" />
+              {rows(n).map((i) => (
+                <div key={i} className="flex items-center gap-3 py-1 pl-[14px]">
+                  <Skeleton className="size-7 rounded-lg" />
+                  <Skeleton className={cn("h-3", i % 2 ? "w-24" : "w-28")} />
+                </div>
+              ))}
+            </div>
           ))}
         </div>
       </div>
-      <div className="flex h-[88px] items-center justify-between bg-white px-6 lg:px-10">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-3 w-64" />
-        </div>
-        <div className="flex gap-3">
-          <Skeleton className="size-11 rounded-full" />
-          <Skeleton className="size-11 rounded-full" />
-        </div>
+      <div className="flex h-16 items-center gap-3 border-b border-malam/10 px-4 sm:px-8 lg:hidden">
+        <Skeleton className="size-10 rounded-xl" />
+        <FkdmLogo className="h-8" />
       </div>
-      <div className="grid gap-4 p-6 sm:grid-cols-3 lg:p-10">
-        {rows(3).map((i) => (
-          <Skeleton key={i} className="h-36 rounded-2xl" />
-        ))}
-        <Skeleton className="h-72 rounded-2xl sm:col-span-3" />
+      <div className="hidden h-[88px] items-center gap-6 border-b border-malam/[0.06] bg-white px-10 lg:flex">
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-7 w-52" />
+          <Skeleton className="h-3.5 w-72" />
+        </div>
+        <div className="flex gap-2.5">
+          <Skeleton className="h-10 w-40 rounded-full" />
+          <Skeleton className="size-10 rounded-full" />
+          <Skeleton className="size-10 rounded-full" />
+        </div>
       </div>
     </Loading>
   );

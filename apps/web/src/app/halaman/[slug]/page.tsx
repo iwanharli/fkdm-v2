@@ -13,6 +13,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: typeof page === "object" ? `${page.title} | FKDM Jakarta` : "FKDM Jakarta" };
 }
 
+// The pages the footer links to are rendered ahead of time, so they open without a skeleton;
+// any other slug still renders on request.
+export function generateStaticParams() {
+  return [{ slug: "tentang-kami" }, { slug: "kebijakan-privasi" }, { slug: "syarat-ketentuan" }];
+}
+
 /** Static pages such as Tentang Kami (v1 /halaman/{slug}). */
 export default function StaticPage({ params }: Props) {
   return (

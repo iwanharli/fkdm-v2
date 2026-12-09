@@ -126,10 +126,12 @@ export function MyReports() {
   return (
     <>
       {/* Title with a one-line summary; the views switch on the right. */}
+      {/* The title block's width never depends on its text (full row on phones, the space left
+          beside the tabs from sm), so the count line arriving does not move the tabs. */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <h1 className="text-2xl font-extrabold tracking-tight text-malam">{view.title}</h1>
-          <p className="mt-0.5 text-sm text-tinta/70">
+          <p className="mt-0.5 truncate text-sm text-tinta/70">
             {counts && total !== null ? (
               <>
                 {nf.format(total)} laporan · {nf.format(counts.submitted)} menunggu ·{" "}
@@ -191,16 +193,15 @@ export function MyReports() {
                 )}
               >
                 {t.label}
-                {n !== null && (
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 text-xs leading-5 tabular-nums",
-                      selected ? "bg-white/15" : "bg-malam/[0.07]",
-                    )}
-                  >
-                    {nf.format(n ?? 0)}
-                  </span>
-                )}
+                {/* Always there (empty until the counts load) so the buttons keep their width. */}
+                <span
+                  className={cn(
+                    "min-w-5 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums",
+                    selected ? "bg-white/15" : "bg-malam/[0.07]",
+                  )}
+                >
+                  {n === null ? "\u00a0" : nf.format(n)}
+                </span>
               </button>
             );
           })}

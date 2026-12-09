@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { MemberReportDetailSkeleton } from "@/components/skeletons";
 import { MyReportDetail } from "./my-report-detail";
 
 export const metadata: Metadata = { title: "Detail Laporan | FKDM Jakarta" };
@@ -10,7 +11,7 @@ export const instant = false;
 
 export default function MyReportPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<MemberReportDetailSkeleton />}>
       <MyReportDetail />
     </Suspense>
   );

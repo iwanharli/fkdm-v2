@@ -572,6 +572,16 @@
   .appear {
     animation: appear 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+  /* Landing hero text: rises in from the first paint (no JavaScript needed). */
+  .rise {
+    animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
   @keyframes skeleton-shimmer {
     to {
       transform: translateX(100%);
@@ -585,7 +595,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .skeleton::after,
-    .appear {
+    .appear,
+    .rise {
       animation: none;
     }
   }

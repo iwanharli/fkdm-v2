@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AdminPageFallback } from "@/components/admin/page-fallback";
 import { SuperadminOnly } from "@/components/admin/superadmin-only";
+import { ListSkeleton } from "@/components/skeletons";
 import { SettingsView } from "../settings-view";
 
 export const metadata: Metadata = { title: "Aturan | Pengaturan Sistem | Panel Petugas FKDM" };
@@ -11,7 +13,13 @@ export const instant = false;
 
 export default function SettingsRulesPage() {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <AdminPageFallback>
+          <ListSkeleton label="aturan" count={3} />
+        </AdminPageFallback>
+      }
+    >
       <SuperadminOnly title="Pengaturan sistem" what="Pengaturan sistem">
         <SettingsView section="aturan" />
       </SuperadminOnly>

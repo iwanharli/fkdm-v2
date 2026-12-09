@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AdminPageFallback } from "@/components/admin/page-fallback";
+import { MembersSkeleton } from "@/components/skeletons";
 import { MembersView } from "./members-view";
 
 export const metadata: Metadata = { title: "Data Pelapor | Panel Petugas FKDM" };
@@ -10,7 +12,13 @@ export const instant = false;
 
 export default function MembersPage() {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <AdminPageFallback>
+          <MembersSkeleton />
+        </AdminPageFallback>
+      }
+    >
       <MembersView />
     </Suspense>
   );

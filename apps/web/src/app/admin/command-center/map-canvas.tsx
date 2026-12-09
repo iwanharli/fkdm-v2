@@ -286,6 +286,17 @@ export default function MapCanvas({
     [index, view],
   );
 
+  const started = useRef(false);
+  function start() {
+    if (started.current || !map.current) return;
+    started.current = true;
+    // Open framed on the staff member's area (their region, or Jakarta), at once.
+    frame(map.current, fitToRef.current, paddingRef.current, 0);
+    sync();
+    setLoaded(true);
+    onMap?.(map.current);
+  }
+
   const sync = useCallback(() => {
     const m = map.current;
     if (!m) return;
@@ -345,13 +356,12 @@ export default function MapCanvas({
         style={{ width: "100%", height: "100%" }}
         attributionControl={false}
         interactiveLayerIds={["regions-fill"]}
-        onLoad={() => {
-          // Open framed on the staff member's area (their region, or Jakarta), at once.
-          if (map.current) frame(map.current, fitToRef.current, paddingRef.current, 0);
-          sync();
-          setLoaded(true);
-          if (map.current) onMap?.(map.current);
+        // Ready once the style is in, not on "load", which also waits for every first tile (3D
+        // buildings included) and kept the page's loader up for seconds; tiles fill in after.
+        onStyleData={(e) => {
+          if (e.dataType === "style") start();
         }}
+        onLoad={start}
         onMoveEnd={sync}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}

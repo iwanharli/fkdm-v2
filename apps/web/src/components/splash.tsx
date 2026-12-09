@@ -20,7 +20,7 @@ const Context = createContext<Splash>({ show: async () => {}, ready: () => {} })
 export const useSplash = () => useContext(Context);
 
 // Long enough to read the greeting, short enough not to feel like waiting.
-const MIN_MS = 1000;
+const MIN_MS = 450;
 // Never trap anyone behind the splash if the next page fails to report ready.
 const MAX_MS = 8000;
 const FADE_IN_S = 0.25;
@@ -86,21 +86,22 @@ function SplashScreen({
   const rise = (delay: number) => ({
     initial: { opacity: 0, y: 14 },
     animate: { opacity: 1, y: 0 },
-    transition: { delay, duration: 0.6, ease: [0.22, 1, 0.36, 1] as const },
+    transition: { delay: delay * 0.5, duration: 0.4, ease: [0.22, 1, 0.36, 1] as const },
   });
   return (
     <motion.div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-malam text-white"
+      // Follows the theme (theme-scope): a dark screen between two light pages flashes.
+      className="theme-scope fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#f6f1e6] text-[#0b1736] dark:bg-[#0b1736] dark:text-white"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: { duration: FADE_IN_S, ease: "easeOut" } }}
-      exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }}
-      transition={{ duration: 0.45, ease: "easeOut" }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
     >
-      <KawungPattern id="kawung-splash" className="text-white/[0.035]" />
-      <div className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emas/[0.09] blur-3xl" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-malam-2/80 to-transparent" />
+      <KawungPattern id="kawung-splash" className="text-[#0b1736]/[0.04] dark:text-white/[0.035]" />
+      <div className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emas/[0.12] blur-3xl dark:bg-emas/[0.09]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#efe6d3]/80 to-transparent dark:from-malam-2/80" />
 
       <div className="relative flex flex-col items-center px-6 text-center">
         <div className="relative flex size-36 items-center justify-center">
@@ -108,7 +109,7 @@ function SplashScreen({
             <motion.span
               key={i}
               aria-hidden="true"
-              className="absolute inset-4 rounded-full ring-1 ring-emas/50"
+              className="absolute inset-4 rounded-full ring-1 ring-emas/60"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: [0.8, 1.5], opacity: [0.6, 0] }}
               transition={{
@@ -130,11 +131,11 @@ function SplashScreen({
 
         <motion.p
           {...rise(0.25)}
-          className="mt-4 text-xs font-bold tracking-[0.3em] text-emas uppercase"
+          className="mt-4 text-xs font-bold tracking-[0.3em] text-[#b07a00] uppercase dark:text-emas"
         >
           FKDM Jakarta
         </motion.p>
-        <motion.p {...rise(0.4)} className="mt-4 text-sm text-white/60">
+        <motion.p {...rise(0.4)} className="mt-4 text-sm text-[#0b1736]/65 dark:text-white/60">
           Selamat datang,
         </motion.p>
         <motion.h2
@@ -145,7 +146,7 @@ function SplashScreen({
         </motion.h2>
 
         <motion.div {...rise(0.65)} className="mt-8 w-56">
-          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+          <div className="h-1 overflow-hidden rounded-full bg-[#0b1736]/10 dark:bg-white/10">
             <motion.div
               className="h-full rounded-full bg-gradient-to-r from-emas via-emas-2 to-ondel"
               initial={{ width: "0%" }}
@@ -158,7 +159,7 @@ function SplashScreen({
               onAnimationComplete={() => done && onFinished()}
             />
           </div>
-          <p className="mt-3 text-xs text-white/65">
+          <p className="mt-3 text-xs text-[#0b1736]/65 dark:text-white/65">
             {info.staff ? "Menyiapkan panel petugas" : "Menyiapkan halaman Anda"}
           </p>
         </motion.div>
