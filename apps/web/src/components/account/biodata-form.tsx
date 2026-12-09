@@ -9,7 +9,7 @@ import {
   tidyName,
 } from "@fkdm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, CircleCheck, IdCard, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CircleAlert, CircleCheck, IdCard, ShieldCheck } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { FormSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
@@ -424,10 +424,16 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
         <span className="min-w-0 flex-1 truncate text-malam">
           {email || <span className="text-tinta/70">Belum terhubung</span>}
         </span>
-        {verified && (
+        {verified ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-kelapa/15 px-2.5 py-1 text-xs font-bold text-[#1d6b4c]">
-            <BadgeCheck className="size-3.5" aria-hidden="true" /> Terverifikasi Google
+            <BadgeCheck className="size-3.5" aria-hidden="true" /> Terverifikasi
           </span>
+        ) : (
+          email && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emas/20 px-2.5 py-1 text-xs font-bold text-[#7a5a00]">
+              <CircleAlert className="size-3.5" aria-hidden="true" /> Belum terverifikasi
+            </span>
+          )
         )}
       </div>
       <GoogleButton onClick={link} disabled={busy || !GOOGLE_ENABLED} className="mt-2 sm:w-auto">
@@ -435,7 +441,9 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
       </GoogleButton>
       <p className="mt-1.5 text-xs text-tinta/65">
         {GOOGLE_ENABLED
-          ? "Email diambil dari akun Google Anda dan otomatis terverifikasi. Setelah terhubung, Anda juga bisa masuk dengan Google."
+          ? verified
+            ? "Email terverifikasi. Anda bisa masuk dengan akun Google beremail sama."
+            : "Hubungkan dengan Google untuk memverifikasi email. Setelah itu Anda bisa masuk dengan Google."
           : "Verifikasi Google belum diaktifkan di server ini."}
       </p>
       {error && (
