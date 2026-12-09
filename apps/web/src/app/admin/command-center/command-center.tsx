@@ -58,7 +58,6 @@ import { readStored, writeStored } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 import { CommandDetail, type DetailKey } from "./cc-details";
 import {
-  Chip,
   Donut,
   ExpandContext,
   Figure,
@@ -178,18 +177,6 @@ export function CommandCenter() {
   const [detail, setDetail] = useState<DetailKey | null>(null);
   const [mapRef, setMapRef] = useState<MapRef | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
-  // The left cards take the heights of the right cards beside them (alertness = urgent spotlight,
-  // top regions = summary), so the two columns line up row by row.
-  const rightColumn = useRef<HTMLElement>(null);
-  const [rightHeights, setRightHeights] = useState<number[]>([]);
-  useEffect(() => {
-    const cards = [...(rightColumn.current?.children ?? [])] as HTMLElement[];
-    if (!cards.length) return;
-    const measure = () => setRightHeights(cards.map((c) => c.offsetHeight));
-    const observer = new ResizeObserver(measure);
-    for (const c of cards) observer.observe(c);
-    return () => observer.disconnect();
-  }, []);
 
   const shapes = useQuery({
     ...orpc.regions.shapes.queryOptions({ input: { parentCode: shapesParent } }),
@@ -627,36 +614,26 @@ export function CommandCenter() {
           aria-label="Kewaspadaan"
           className="cc-col cc-left pointer-events-none absolute top-[68px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink"
         >
-          <AlertnessPanel index={index} dash={dash.data} height={rightHeights[0]} />
+          <AlertnessPanel index={index} dash={dash.data} />
           <RankingPanel
             rows={perf.data?.rows}
             level={perf.data?.level}
             onPick={pickRegion}
             onFocus={setHighlight}
-            height={rightHeights[1]}
             query={filters.query}
+            urgent={spotlight.data}
+            onReport={openReport}
           />
         </aside>
 
         {/* ------------------------------------------------ right column */}
         <aside
-          ref={rightColumn}
           aria-label="Sorotan"
           className={cn(
             "cc-col cc-right pointer-events-none absolute top-[68px] right-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:shrink transition-[opacity,translate] duration-300",
             openCode && "translate-x-4 opacity-0 [&>section]:pointer-events-none",
           )}
         >
-          <SpotlightPanel
-            items={spotlight.data?.items}
-            total={spotlight.data?.total}
-            regionName={
-              highlight
-                ? shortRegion(perf.data?.rows.find((x) => x.code === highlight)?.name ?? "")
-                : undefined
-            }
-            onPick={openReport}
-          />
           <SummaryPanel dash={dash.data} queue={queue.data?.counts} sla={rules?.sla} />
         </aside>
 
@@ -1151,8 +1128,9 @@ function RankingPanel({
   level,
   onPick,
   onFocus,
-  height,
   query,
+  urgent,
+  onReport,
 }: {
   rows:
     | {
@@ -1167,9 +1145,12 @@ function RankingPanel({
   level: string | undefined;
   onPick: (code: string) => void;
   onFocus: (code: string | null) => void;
-  height?: number;
   query: { regionCode?: string; days: number | null; from?: string; to?: string };
+  /** Urgent reports of the shown region (the command center fetches them as the slide changes). */
+  urgent: { items: ReportListItem[]; total: number } | undefined;
+  onReport: (code: string) => void;
 }) {
+  const expand = useContext(ExpandContext);
   const top = [...(rows ?? [])].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -1183,6 +1164,18 @@ function RankingPanel({
     staleTime: 60_000,
   });
   const fields = region.data?.byField ?? [];
+  // Several urgent reports in the region take turns while it is shown.
+  const urgentItems = urgent?.items ?? [];
+  const [u, setU] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: start again for each region's list
+  useEffect(() => setU(0), [urgent]);
+  useEffect(() => {
+    if (urgentItems.length < 2) return;
+    const t = setInterval(() => setU((n) => (n + 1) % urgentItems.length), 3500);
+    return () => clearInterval(t);
+  }, [urgentItems.length]);
+  const uAt = urgentItems.length ? u % urgentItems.length : 0;
+  const ur = urgentItems[uAt];
   const fieldSum = fields.reduce((n, f) => n + f.count, 0);
   useEffect(() => {
     if (count < 2 || paused) return;
@@ -1201,7 +1194,6 @@ function RankingPanel({
       title="Wilayah teratas"
       tone="text-[#8a5a00] bg-emas/20"
       detail="ranking"
-      style={height ? { height } : undefined}
       aside={
         level && (
           <span className="text-xs font-bold tracking-[0.1em] text-tinta/70 uppercase">
@@ -1285,53 +1277,121 @@ function RankingPanel({
               </span>
             </motion.button>
           </AnimatePresence>
-          <div className="min-h-0 flex-1 border-t border-malam/[0.08] pt-2">
+          {/* Fixed heights below (fields, urgent) so the card never changes size between slides. */}
+          <div className="h-[104px] border-t border-malam/[0.08] pt-2">
+            <p className="mb-1.5 text-xs font-extrabold tracking-[0.14em] text-tinta/70 uppercase">
+              Porsi bidang
+            </p>
             {!region.data ? (
-              <Lines n={2} />
+              <div className="space-y-2">
+                <div className="skeleton h-2 w-full" />
+                <div className="skeleton h-3 w-2/3" />
+                <div className="skeleton h-3 w-1/2" />
+              </div>
+            ) : !fields.length ? (
+              <p className="text-xs text-tinta/70">Belum ada laporan.</p>
             ) : (
-              <motion.div
-                key={r.code}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="space-y-2"
-              >
-                {fields.length > 0 && (
-                  <div>
-                    <p className="mb-1.5 text-xs font-extrabold tracking-[0.14em] text-tinta/70 uppercase">
-                      Porsi bidang
-                    </p>
-                    <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
-                      {fields.map((f) => (
-                        <motion.span
-                          key={f.code}
-                          className="h-full first:rounded-l-full last:rounded-r-full"
-                          style={{ background: f.color ?? "#64748b" }}
-                          initial={{ width: 0 }}
-                          animate={{ width: `${(f.count / fieldSum) * 100}%` }}
-                          title={`${f.name}: ${f.count}`}
-                        />
-                      ))}
-                    </div>
-                    <ul className="mt-2 space-y-1.5">
-                      {fields.slice(0, 4).map((f) => (
-                        <li key={f.code} className="flex items-center gap-2 text-xs">
-                          <span
-                            className="size-2 shrink-0 rounded-sm"
-                            style={{ background: f.color ?? "#64748b" }}
-                          />
-                          <span className="flex-1 truncate font-semibold text-malam">{f.name}</span>
-                          <span className="font-bold text-malam tabular-nums">
-                            {nf.format(f.count)}
-                          </span>
-                          <span className="w-9 text-right text-tinta/70 tabular-nums">
-                            {Math.round((f.count / fieldSum) * 100)}%
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+              <motion.div key={r.code} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+                  {fields.map((f) => (
+                    <motion.span
+                      key={f.code}
+                      className="h-full first:rounded-l-full last:rounded-r-full"
+                      style={{ background: f.color ?? "#64748b" }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(f.count / fieldSum) * 100}%` }}
+                      title={`${f.name}: ${f.count}`}
+                    />
+                  ))}
+                </div>
+                <ul className="mt-2 space-y-1">
+                  {fields.slice(0, 3).map((f) => (
+                    <li key={f.code} className="flex h-4 items-center gap-2 text-xs">
+                      <span
+                        className="size-2 shrink-0 rounded-sm"
+                        style={{ background: f.color ?? "#64748b" }}
+                      />
+                      <span className="flex-1 truncate font-semibold text-malam">{f.name}</span>
+                      <span className="font-bold text-malam tabular-nums">
+                        {nf.format(f.count)}
+                      </span>
+                      <span className="w-9 text-right text-tinta/70 tabular-nums">
+                        {Math.round((f.count / fieldSum) * 100)}%
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </motion.div>
+            )}
+          </div>
+          <div className="border-t border-malam/[0.08] pt-2">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => expand?.("spotlight")}
+                title="Lihat semua laporan mendesak"
+                className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.14em] text-tinta/70 uppercase transition hover:text-malam"
+              >
+                <Siren className="size-3.5 text-ondel" aria-hidden="true" />
+                Mendesak di {shortRegion(r.name)} ›
+              </button>
+              {urgentItems.length > 1 && (
+                <span className="text-xs font-bold text-tinta/70 tabular-nums">
+                  {uAt + 1}/{urgent?.total ?? urgentItems.length}
+                </span>
+              )}
+            </div>
+            {!urgent ? (
+              <div className="skeleton h-[52px] w-full" />
+            ) : !ur ? (
+              <div className="flex h-[52px] items-center gap-2.5 rounded-xl bg-kelapa/[0.08] px-3 ring-1 ring-kelapa/20">
+                <ShieldCheck className="size-5 shrink-0 text-[#1d6b4c]" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold whitespace-nowrap text-[#1d6b4c]">
+                    Aman terkendali
+                  </span>
+                  <span className="block truncate text-xs text-tinta/70">
+                    Tidak ada laporan mendesak.
+                  </span>
+                </span>
+              </div>
+            ) : (
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.button
+                  key={ur.code}
+                  type="button"
+                  onClick={() => onReport(ur.code)}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  className="relative flex h-[52px] w-full flex-col justify-center overflow-hidden rounded-xl bg-ondel/[0.06] pr-3 pl-3.5 text-left ring-1 ring-ondel/20 transition hover:bg-ondel/10"
+                >
+                  <span className="absolute inset-y-0 left-0 w-1 bg-ondel" />
+                  <span className="line-clamp-1 text-sm font-bold text-malam">{ur.title}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-tinta/70">
+                    <span
+                      className={cn(
+                        "font-bold",
+                        ur.status === "submitted"
+                          ? "text-[#8a5a00]"
+                          : ur.status === "accepted"
+                            ? "text-[#1d6b4c]"
+                            : "text-tinta/70",
+                      )}
+                    >
+                      {ur.status === "submitted"
+                        ? "Menunggu"
+                        : ur.status === "accepted"
+                          ? "Diterima"
+                          : "Ditolak"}
+                    </span>
+                    <span className="truncate">
+                      · {shortRegion(ur.districtName ?? ur.regionName)} · {ago(ur.createdAt)}
+                    </span>
+                  </span>
+                </motion.button>
+              </AnimatePresence>
             )}
           </div>
           {count > 1 && (
@@ -1402,144 +1462,6 @@ function RankingPanel({
 }
 
 /* ================================================================ right */
-
-/** Urgent reports of the region shown in the top-regions slider, as a quick slider of their own. */
-function SpotlightPanel({
-  items,
-  total,
-  regionName,
-  onPick,
-}: {
-  items: ReportListItem[] | undefined;
-  total: number | undefined;
-  regionName?: string;
-  onPick: (code: string) => void;
-}) {
-  const [i, setI] = useState(0);
-  const count = items?.length ?? 0;
-  // A new region starts from its first report; several urgent reports take turns while it shows.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the list changes
-  useEffect(() => setI(0), [items]);
-  useEffect(() => {
-    if (count < 2) return;
-    const t = setInterval(() => setI((n) => (n + 1) % count), 3500);
-    return () => clearInterval(t);
-  }, [count]);
-  const at = count ? i % count : 0;
-  const r = items?.[at];
-  return (
-    <Panel
-      icon={Siren}
-      accent="#d62839"
-      title={regionName ? `Mendesak · ${regionName}` : "Sorotan mendesak"}
-      detail="spotlight"
-      // Same height with or without a report, so the cards beside and below do not jump.
-      className="min-h-[188px]"
-      bodyClassName="flex flex-col justify-center"
-      tone="text-ondel bg-ondel/10"
-      aside={
-        count > 1 && (
-          <span className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Sebelumnya"
-              onClick={() => setI((n) => (n - 1 + count) % count)}
-              className="grid size-7 place-items-center rounded-lg text-malam ring-1 ring-malam/15 hover:bg-malam/5"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <span className="w-10 text-center text-xs font-bold text-tinta/70 tabular-nums">
-              {at + 1}/{count}
-            </span>
-            <button
-              type="button"
-              aria-label="Berikutnya"
-              onClick={() => setI((n) => (n + 1) % count)}
-              className="grid size-7 place-items-center rounded-lg text-malam ring-1 ring-malam/15 hover:bg-malam/5"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </span>
-        )
-      }
-    >
-      {!items ? (
-        <Lines n={2} />
-      ) : !r ? (
-        // All clear: a calm, centred message instead of a box in a box.
-        <div className="flex flex-col items-center gap-2 py-1 text-center">
-          <span className="relative grid size-12 place-items-center rounded-full bg-gradient-to-br from-kelapa/25 to-kelapa/5 text-[#1d6b4c] ring-1 ring-kelapa/30">
-            <span className="absolute -inset-1.5 animate-pulse rounded-full ring-1 ring-kelapa/20" />
-            <ShieldCheck className="size-6" aria-hidden="true" />
-          </span>
-          <span>
-            <span className="block text-base font-extrabold tracking-tight text-malam">
-              Aman terkendali
-            </span>
-            <span className="mt-0.5 block text-xs text-tinta/70">
-              Tidak ada laporan mendesak
-              {regionName ? ` di ${regionName}` : ""} pada periode ini.
-            </span>
-          </span>
-        </div>
-      ) : (
-        <AnimatePresence mode="wait">
-          <motion.button
-            type="button"
-            key={r.code}
-            onClick={() => onPick(r.code)}
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            className="block w-full text-left"
-          >
-            <span className="flex flex-wrap items-center gap-2">
-              <Chip className="bg-ondel/10 text-ondel ring-ondel/30">Mendesak</Chip>
-              <span
-                className={cn(
-                  "text-xs font-bold",
-                  r.status === "submitted"
-                    ? "text-[#8a5a00]"
-                    : r.status === "accepted"
-                      ? "text-[#1d6b4c]"
-                      : "text-tinta/70",
-                )}
-              >
-                {r.status === "submitted"
-                  ? "Menunggu"
-                  : r.status === "accepted"
-                    ? "Diterima"
-                    : "Ditolak"}
-              </span>
-              <span className="inline-flex items-center gap-1 text-sm font-bold text-[#6a35c9]">
-                <MapPin className="size-3.5" aria-hidden="true" />
-                {shortRegion(r.districtName ?? r.regionName)}
-              </span>
-              <span className="ml-auto text-xs font-semibold text-tinta/70">
-                {ago(r.createdAt)}
-              </span>
-            </span>
-            <span className="mt-1.5 line-clamp-2 block text-[15px] leading-snug font-extrabold text-malam">
-              {r.title}
-            </span>
-            <span className="mt-0.5 line-clamp-1 block text-sm text-tinta/70">{r.excerpt}</span>
-            <span className="mt-2 block h-0.5 overflow-hidden rounded-full bg-malam/[0.06]">
-              <motion.span
-                className="block h-full bg-gradient-to-r from-ondel to-emas"
-                initial={{ width: "0%" }}
-                animate={{ width: "100%" }}
-                transition={{ duration: count > 1 ? 3.5 : 0, ease: "linear" }}
-              />
-            </span>
-          </motion.button>
-        </AnimatePresence>
-      )}
-      {total !== undefined && total > count && (
-        <p className="mt-1 text-xs text-tinta/70">dan {nf.format(total - count)} lainnya</p>
-      )}
-    </Panel>
-  );
-}
 
 /** Status mix, review performance and fields in one compact card; each section opens its detail. */
 function SummaryPanel({
