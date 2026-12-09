@@ -19,6 +19,7 @@ import {
   LogIn,
   Mail,
   MessageSquare,
+  Monitor,
   Moon,
   Save,
   Settings,
@@ -321,99 +322,130 @@ export function SecurityOverview() {
   const r = 42;
   const c = 2 * Math.PI * r;
 
+  // Back-to-back sign-ins from the same device and IP fold into one row.
+  const logins: {
+    device: string | null;
+    ip: string | null;
+    last: Date;
+    first: Date;
+    count: number;
+  }[] = [];
+  for (const l of d.logins) {
+    const prev = logins.at(-1);
+    if (prev && prev.device === l.device && prev.ip === l.ip) {
+      prev.count++;
+      prev.first = l.at;
+    } else logins.push({ device: l.device, ip: l.ip, last: l.at, first: l.at, count: 1 });
+  }
+  const stamp = (x: Date) =>
+    x.toLocaleString("id-ID", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Jakarta",
+    });
+
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <Card icon={ShieldCheck} title="Skor keamanan akun">
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="relative grid size-28 shrink-0 place-items-center">
-            <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
-              <circle
-                cx="50"
-                cy="50"
-                r={r}
-                fill="none"
-                stroke="var(--chart-grid)"
-                strokeWidth="9"
-              />
-              <motion.circle
-                cx="50"
-                cy="50"
-                r={r}
-                fill="none"
-                stroke={tone}
-                strokeWidth="9"
-                strokeLinecap="round"
-                strokeDasharray={c}
-                initial={{ strokeDashoffset: c }}
-                animate={{ strokeDashoffset: c * (1 - score / 100) }}
-                transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </svg>
-            <p className="text-center leading-none">
-              <span className="text-3xl font-extrabold text-malam tabular-nums">{score}</span>
-              <span className="block text-xs text-tinta/60">dari 100</span>
-            </p>
-          </div>
-          <ul className="min-w-56 flex-1 space-y-3">
-            {checks.map((ch) => (
-              <li key={ch.label} className="flex gap-2.5">
-                {ch.ok ? (
-                  <CheckCircle2
-                    className="mt-0.5 size-5 shrink-0 text-[#1d8a5c]"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <CircleAlert
-                    className="mt-0.5 size-5 shrink-0 text-[#d97706]"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>
-                  <b className="block text-sm text-malam">{ch.label}</b>
-                  <span className="text-xs text-tinta/65">{ch.hint}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+    <Card icon={ShieldCheck} title="Keamanan akun" subtitle="Skor, pemeriksaan, dan riwayat masuk">
+      <div className="flex flex-col gap-5 md:flex-row md:items-center">
+        <div className="relative grid size-24 shrink-0 place-items-center self-center">
+          <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+            <circle cx="50" cy="50" r={r} fill="none" stroke="var(--chart-grid)" strokeWidth="9" />
+            <motion.circle
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke={tone}
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray={c}
+              initial={{ strokeDashoffset: c }}
+              animate={{ strokeDashoffset: c * (1 - score / 100) }}
+              transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </svg>
+          <p className="text-center leading-none">
+            <span className="text-2xl font-extrabold text-malam tabular-nums">{score}</span>
+            <span className="block text-[11px] text-tinta/60">dari 100</span>
+          </p>
         </div>
-      </Card>
-      <Card icon={LogIn} title="Riwayat masuk" subtitle="10 kali masuk terakhir" flush>
-        {d.logins.length ? (
-          <ul className="divide-y divide-malam/[0.06]">
-            {d.logins.map((l, i) => (
-              <li key={l.at.toISOString()} className="flex items-center gap-3 px-6 py-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-malam/[0.06] text-malam/70">
-                  <Smartphone className="size-4" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate text-sm text-malam">
-                    {l.device ?? "Perangkat tidak dikenal"}
-                  </b>
-                  <span className="text-xs text-tinta/60">
-                    {l.at.toLocaleString("id-ID", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                      timeZone: "Asia/Jakarta",
-                    })}{" "}
-                    WIB
-                    {l.ip && ` · IP ${l.ip}`}
+        <ul className="grid flex-1 gap-3 sm:grid-cols-3">
+          {checks.map((ch) => (
+            <li
+              key={ch.label}
+              className={cn(
+                "flex gap-2.5 rounded-2xl p-3.5 ring-1",
+                ch.ok ? "bg-kelapa/[0.08] ring-kelapa/20" : "bg-[#d97706]/[0.07] ring-[#d97706]/20",
+              )}
+            >
+              {ch.ok ? (
+                <CheckCircle2
+                  className="mt-0.5 size-5 shrink-0 text-[#1d8a5c]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CircleAlert className="mt-0.5 size-5 shrink-0 text-[#d97706]" aria-hidden="true" />
+              )}
+              <span className="min-w-0">
+                <b className="block text-sm leading-snug text-malam">{ch.label}</b>
+                <span className="mt-0.5 block text-xs text-tinta/65">{ch.hint}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-5 border-t border-malam/[0.08] pt-4">
+        <p className="mb-2.5 flex items-center gap-2 text-sm font-bold text-malam">
+          <LogIn className="size-4 text-tinta/60" aria-hidden="true" /> Riwayat masuk
+          <span className="font-medium text-tinta/55">10 kali terakhir</span>
+        </p>
+        {logins.length ? (
+          <ul className="grid gap-2.5 md:grid-cols-2">
+            {logins.map((l, i) => {
+              const Icon = /android|ios|iphone|ipad/i.test(l.device ?? "") ? Smartphone : Monitor;
+              return (
+                <li
+                  key={l.last.toISOString()}
+                  className="flex items-center gap-3 rounded-2xl bg-krem/50 px-3.5 py-2.5 ring-1 ring-malam/[0.06]"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-malam/[0.06] text-malam/70">
+                    <Icon className="size-4" aria-hidden="true" />
                   </span>
-                </span>
-                {i === 0 && (
-                  <span className="rounded-full bg-kelapa/12 px-2 py-0.5 text-xs font-bold text-[#1d6b4c]">
-                    Terbaru
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <b className="truncate text-sm text-malam">
+                        {l.device ?? "Perangkat tidak dikenal"}
+                      </b>
+                      {l.count > 1 && (
+                        <span className="shrink-0 rounded-full bg-malam/[0.07] px-2 py-0.5 text-[11px] font-bold text-malam/70 tabular-nums">
+                          {l.count}x
+                        </span>
+                      )}
+                    </span>
+                    <span className="block truncate text-xs text-tinta/60">
+                      {l.count > 1
+                        ? `${stamp(l.first)} - ${dayKey(l.first) === dayKey(l.last) ? clock(l.last) : stamp(l.last)}`
+                        : stamp(l.last)}{" "}
+                      WIB
+                      {l.ip && ` · IP ${l.ip}`}
+                    </span>
                   </span>
-                )}
-              </li>
-            ))}
+                  {i === 0 && (
+                    <span className="shrink-0 rounded-full bg-kelapa/12 px-2 py-0.5 text-xs font-bold text-[#1d6b4c]">
+                      Terbaru
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <p className="px-6 py-10 text-center text-sm text-tinta/65">
+          <p className="py-3 text-sm text-tinta/65">
             Riwayat mulai tercatat pada saat masuk berikutnya.
           </p>
         )}
-      </Card>
-    </div>
+      </div>
+    </Card>
   );
 }
 
