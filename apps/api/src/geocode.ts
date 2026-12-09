@@ -52,21 +52,35 @@ async function load(fresh = false): Promise<Stored> {
 const keyOf = (s: Stored) =>
   (s.apiKeyEnc ? decryptSecret(s.apiKeyEnc) : null) ?? process.env.LOCATIONIQ_KEY ?? null;
 
+/**
+ * LocationIQ accounts live in one region (US or EU) and a key only works there: try both, then
+ * remember the one that answered for this key.
+ */
+const HOSTS = ["us1", "eu1"] as const;
+const hostOf = new Map<string, (typeof HOSTS)[number]>();
+
 /** One LocationIQ reverse lookup. Throws with a readable message on failure. */
 async function lookup(key: string, lat: number, lng: number): Promise<string | null> {
-  const url = `https://us1.locationiq.com/v1/reverse?key=${encodeURIComponent(key)}&lat=${lat}&lon=${lng}&format=json&accept-language=id&zoom=18`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-  if (res.status === 429) {
-    // Daily quota or per-second limit: rest a while, the form uses Mapbox meanwhile.
-    pausedUntil = Date.now() + 10 * 60_000;
-    throw new Error("Kuota LocationIQ habis atau terlalu banyak permintaan.");
+  const known = hostOf.get(key);
+  for (const host of known ? [known] : HOSTS) {
+    const url = `https://${host}.locationiq.com/v1/reverse?key=${encodeURIComponent(key)}&lat=${lat}&lon=${lng}&format=json&accept-language=id&zoom=18`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    // Wrong region answers "Invalid key": try the other one.
+    if ((res.status === 401 || res.status === 403) && !known) continue;
+    if (res.status === 429) {
+      // Daily quota or per-second limit: rest a while, the form uses Mapbox meanwhile.
+      pausedUntil = Date.now() + 10 * 60_000;
+      throw new Error("Kuota LocationIQ habis atau terlalu banyak permintaan.");
+    }
+    if (res.status === 401 || res.status === 403) throw new Error("Kunci LocationIQ tidak valid.");
+    hostOf.set(key, host);
+    // 404: no address at this point, a normal answer.
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`LocationIQ menjawab ${res.status}.`);
+    const data = (await res.json()) as { address?: Address };
+    return streetText(data.address);
   }
-  if (res.status === 401 || res.status === 403) throw new Error("Kunci LocationIQ tidak valid.");
-  // 404: no address at this point, a normal answer.
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`LocationIQ menjawab ${res.status}.`);
-  const data = (await res.json()) as { address?: Address };
-  return streetText(data.address);
+  throw new Error("Kunci LocationIQ tidak valid di region AS maupun EU.");
 }
 
 export async function streetAt(lat: number, lng: number, userId: string) {
