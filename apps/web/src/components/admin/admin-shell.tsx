@@ -17,8 +17,9 @@ import {
   useState,
 } from "react";
 import { useChatStatus } from "@/components/chat/chat-view";
+import { SelamatDatang } from "@/components/landing/daylight";
 import { FkdmLogo } from "@/components/landing/logo";
-import { Monas, Skyline } from "@/components/landing/skyline";
+import { Skyline } from "@/components/landing/skyline";
 import { AdminShellSkeleton } from "@/components/skeletons";
 import { useSplash } from "@/components/splash";
 import { ErrorState } from "@/components/ui/error-state";
@@ -412,7 +413,7 @@ function Sidebar({
         })}
       </nav>
 
-      {/* Monas over the night city in the space the menu leaves free (never behind the menu);
+      {/* Selamat Datang over the city in the space the menu leaves free (never behind the menu);
           it shrinks with that space and is gone when the menu fills the sidebar. mt-auto keeps
           it on the sidebar's bottom edge when there is more room than its 260 px. */}
       <div
@@ -432,8 +433,8 @@ function Sidebar({
           className="absolute bottom-0 hidden h-1/2 w-full dark:block"
           monasClassName="hidden"
         />
-        <Monas
-          id={`${svgId}-monas`}
+        <SelamatDatang
+          id={`${svgId}-sd`}
           rings={0}
           className={cn(
             "absolute bottom-0 -translate-x-1/2 transition-[left,height] duration-300",
