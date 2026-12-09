@@ -49,7 +49,7 @@ export function AssigneesCard({ report }: { report: ReportDetail }) {
       }
     >
       {!report.assignees.length ? (
-        <p className="text-sm text-tinta/55">
+        <p className="text-sm text-tinta/65">
           Belum ada pelapor yang ditandai. Tandai pelapor di wilayah ini untuk membantu
           menindaklanjuti.
         </p>
@@ -62,7 +62,7 @@ export function AssigneesCard({ report }: { report: ReportDetail }) {
               </span>
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate text-sm font-bold text-malam">{a.name}</span>
-                <span className="block truncate text-xs text-tinta/55">
+                <span className="block truncate text-xs text-tinta/65">
                   <span className="font-mono">{a.code}</span>
                   {a.regionName && ` · ${shortRegion(a.regionName)}`}
                 </span>
@@ -71,7 +71,7 @@ export function AssigneesCard({ report }: { report: ReportDetail }) {
                 <button
                   type="button"
                   onClick={() => setRemoving(a)}
-                  className="rounded-lg p-1.5 text-tinta/60 transition hover:bg-ondel/10 hover:text-ondel"
+                  className="rounded-lg p-1.5 text-tinta/70 transition hover:bg-ondel/10 hover:text-ondel"
                   aria-label={`Lepas tanda ${a.name}`}
                   title="Lepas tanda"
                 >
@@ -176,7 +176,7 @@ function PickDialog({
       <label className="relative block">
         <span className="sr-only">Cari pelapor</span>
         <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/70"
           aria-hidden="true"
         />
         <input
@@ -197,7 +197,7 @@ function PickDialog({
             )}
           </div>
         ) : !list.data.length ? (
-          <p className="flex h-48 items-center justify-center px-6 text-center text-sm text-tinta/55">
+          <p className="flex h-48 items-center justify-center px-6 text-center text-sm text-tinta/65">
             {query
               ? "Tidak ada pelapor yang cocok."
               : "Tidak ada pelapor aktif lain di kecamatan ini yang bisa ditandai."}
@@ -230,7 +230,7 @@ function PickDialog({
                     </span>
                     <span className="min-w-0 flex-1 leading-tight">
                       <span className="block truncate text-sm font-bold text-malam">{c.name}</span>
-                      <span className="block truncate text-xs text-tinta/55">
+                      <span className="block truncate text-xs text-tinta/65">
                         <span className="font-mono">{c.code}</span>
                         {c.regionName && ` · ${shortRegion(c.regionName)}`}
                       </span>
@@ -290,7 +290,7 @@ export function CommentForm({ code }: { code: string }) {
             {apiErrorMessage(comment.error, "Komentar gagal dikirim.")}
           </p>
         ) : (
-          <p className="text-xs text-tinta/60">
+          <p className="text-xs text-tinta/70">
             Pembuat laporan, pelapor yang ditandai, dan petugas peninjau mendapat notifikasi.
           </p>
         )}

@@ -15,7 +15,7 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 
 /** Green from 80 %, amber from 50 %, red below; grey when there is nothing to measure. */
 function Rate({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-tinta/40">-</span>;
+  if (value === null) return <span className="text-tinta/65">-</span>;
   return (
     <span
       className={cn(
@@ -65,7 +65,7 @@ export function PerformanceView() {
       ) : !d ? (
         <TableSkeleton label="kinerja" cols={7} />
       ) : !d.rows.length ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl bg-white px-6 py-14 text-center text-tinta/60 ring-1 ring-malam/[0.07]">
+        <div className="flex flex-col items-center gap-2 rounded-3xl bg-white px-6 py-14 text-center text-tinta/70 ring-1 ring-malam/[0.07]">
           <Gauge className="size-9" aria-hidden="true" />
           <p>Belum ada laporan pada periode dan wilayah ini.</p>
         </div>
@@ -77,7 +77,7 @@ export function PerformanceView() {
           )}
         >
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-malam/[0.08] bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase">
+            <thead className="border-b border-malam/[0.08] bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/70 uppercase">
               <tr>
                 <th className="py-3 pr-3 pl-5">{d.level}</th>
                 <th className="px-3 py-3 text-right">Laporan</th>
@@ -102,7 +102,7 @@ export function PerformanceView() {
                       >
                         {shortRegion(r.name)}
                         <ChevronRight
-                          className="size-4 text-tinta/40 group-hover:text-ondel"
+                          className="size-4 text-tinta/65 group-hover:text-ondel"
                           aria-hidden="true"
                         />
                       </button>
@@ -126,7 +126,7 @@ export function PerformanceView() {
                   <td
                     className={cn(
                       "px-3 py-3 text-right font-bold tabular-nums",
-                      r.late ? "text-ondel" : "text-tinta/40",
+                      r.late ? "text-ondel" : "text-tinta/65",
                     )}
                   >
                     {nf.format(r.late)}

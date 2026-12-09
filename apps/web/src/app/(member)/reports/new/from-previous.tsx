@@ -71,7 +71,7 @@ export function FromPrevious({
       <p className="flex items-center gap-2 text-sm font-bold text-malam">
         <CopyPlus className="size-4 text-ondel" aria-hidden="true" /> Mulai dari laporan sebelumnya
       </p>
-      <p className="mt-0.5 text-xs text-tinta/60">
+      <p className="mt-0.5 text-xs text-tinta/70">
         Kategori, judul, dan uraian disalin; waktu, lokasi, dan foto tetap diisi baru.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -86,7 +86,7 @@ export function FromPrevious({
             {loading === r.code && <Spinner className="size-3.5" />}
             <span className="min-w-0">
               <span className="block max-w-64 truncate font-semibold text-malam">{r.title}</span>
-              <span className="block text-xs text-tinta/55">
+              <span className="block text-xs text-tinta/65">
                 {r.categoryName ?? "Tanpa kategori"} · {ago(r.createdAt)}
               </span>
             </span>

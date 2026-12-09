@@ -185,7 +185,7 @@ export function ReportsView() {
         <label className="relative block min-w-40 flex-1">
           <span className="sr-only">Cari laporan</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/70"
             aria-hidden="true"
           />
           <input
@@ -238,7 +238,7 @@ export function ReportsView() {
 
       {chips.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-tinta/55">Filter aktif:</span>
+          <span className="text-tinta/65">Filter aktif:</span>
           {chips.map((c) => (
             <button
               key={c.key}
@@ -271,7 +271,7 @@ export function ReportsView() {
           <ReportsTableSkeleton />
         )
       ) : !data.items.length ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/60 ring-1 ring-malam/[0.07]">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/70 ring-1 ring-malam/[0.07]">
           <Inbox className="size-9" aria-hidden="true" />
           <p>Tidak ada laporan yang cocok dengan filter.</p>
         </div>
@@ -303,10 +303,10 @@ export function ReportsView() {
                     <StatusBadge status={r.status} />
                     {r.urgency === "high" && <UrgentBadge />}
                     {r.sensitive && <SensitiveBadge />}
-                    <span className="ml-auto text-xs text-tinta/60">{ago(r.createdAt)}</span>
+                    <span className="ml-auto text-xs text-tinta/70">{ago(r.createdAt)}</span>
                   </div>
                   <p className="mt-2 font-bold text-malam">{r.title}</p>
-                  <p className="mt-1 text-xs text-tinta/55">
+                  <p className="mt-1 text-xs text-tinta/65">
                     <span className="font-mono">{r.code}</span> · {shortRegion(r.regionName)} ·{" "}
                     {r.reporterName}
                   </p>

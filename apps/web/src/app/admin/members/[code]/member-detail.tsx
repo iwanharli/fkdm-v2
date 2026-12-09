@@ -71,7 +71,7 @@ export function MemberDetailView() {
         {header}
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center ring-1 ring-malam/[0.07]">
           <p className="font-bold text-malam">Pelapor tidak ditemukan</p>
-          <p className="text-sm text-tinta/55">
+          <p className="text-sm text-tinta/65">
             Pelapor ini tidak ada atau di luar wilayah tugas Anda.
           </p>
         </div>
@@ -131,17 +131,17 @@ export function MemberDetailView() {
             </div>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tinta/65">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-4 text-tinta/60" aria-hidden="true" />
+                <MapPin className="size-4 text-tinta/70" aria-hidden="true" />
                 {m.regionPath.length
                   ? m.regionPath.map((r) => shortRegion(r.name)).join(" › ")
                   : "Tanpa wilayah"}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CalendarDays className="size-4 text-tinta/60" aria-hidden="true" /> Bergabung{" "}
+                <CalendarDays className="size-4 text-tinta/70" aria-hidden="true" /> Bergabung{" "}
                 {day(m.joinedAt)}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <LogIn className="size-4 text-tinta/60" aria-hidden="true" />
+                <LogIn className="size-4 text-tinta/70" aria-hidden="true" />
                 {m.lastSignInAt
                   ? `Terakhir masuk ${ago(m.lastSignInAt)}`
                   : "Belum pernah masuk di v2"}
@@ -153,41 +153,41 @@ export function MemberDetailView() {
                 href={`mailto:${m.email}`}
                 className="inline-flex items-center gap-1.5 text-malam hover:text-ondel"
               >
-                <Mail className="size-4 text-tinta/60" aria-hidden="true" /> {m.email}
+                <Mail className="size-4 text-tinta/70" aria-hidden="true" /> {m.email}
               </a>
               {m.phone && (
                 <a
                   href={`tel:${m.phone}`}
                   className="inline-flex items-center gap-1.5 text-malam hover:text-ondel"
                 >
-                  <Phone className="size-4 text-tinta/60" aria-hidden="true" /> {m.phone}
+                  <Phone className="size-4 text-tinta/70" aria-hidden="true" /> {m.phone}
                 </a>
               )}
             </p>
           </div>
           <div className="rounded-2xl bg-krem/70 px-5 py-4 text-center">
-            <p className="text-xs font-semibold text-tinta/55">Peringkat sepanjang waktu</p>
+            <p className="text-xs font-semibold text-tinta/65">Peringkat sepanjang waktu</p>
             {m.rank ? (
               <p className="mt-1 inline-flex items-center gap-1.5 text-2xl font-extrabold text-malam tabular-nums">
                 {m.rank <= 3 && <Medal className="size-6 text-[#d4a017]" aria-hidden="true" />}#
                 {m.rank}
-                <span className="text-sm font-semibold text-tinta/60">
+                <span className="text-sm font-semibold text-tinta/70">
                   dari {nf.format(m.rankOf)}
                 </span>
               </p>
             ) : (
-              <p className="mt-1 text-sm font-semibold text-tinta/55">Belum ada laporan</p>
+              <p className="mt-1 text-sm font-semibold text-tinta/65">Belum ada laporan</p>
             )}
           </div>
         </div>
         <dl className="grid grid-cols-2 border-t border-malam/[0.06] bg-krem/30 sm:grid-cols-3 xl:grid-cols-6">
           {tiles.map((t) => (
             <div key={t.label} className="border-malam/[0.06] px-6 py-4 not-last:border-r">
-              <dt className="text-xs font-semibold text-tinta/55">{t.label}</dt>
+              <dt className="text-xs font-semibold text-tinta/65">{t.label}</dt>
               <dd className={cn("text-2xl font-extrabold text-malam tabular-nums", t.tone)}>
                 {nf.format(t.value)}
               </dd>
-              <dd className="text-xs text-tinta/60">{t.note}</dd>
+              <dd className="text-xs text-tinta/70">{t.note}</dd>
             </div>
           ))}
         </dl>
@@ -233,7 +233,7 @@ export function MemberDetailView() {
             <Spinner className="size-6" />
           </div>
         ) : !reports.data.items.length ? (
-          <p className="px-6 py-10 text-center text-sm text-tinta/55">Belum ada laporan.</p>
+          <p className="px-6 py-10 text-center text-sm text-tinta/65">Belum ada laporan.</p>
         ) : (
           <ul className="divide-y divide-malam/[0.06]">
             {reports.data.items.map((r) => (
@@ -247,14 +247,14 @@ export function MemberDetailView() {
                     <span className="block truncate font-bold text-malam group-hover:text-ondel">
                       {r.title}
                     </span>
-                    <span className="block truncate text-xs text-tinta/55">
+                    <span className="block truncate text-xs text-tinta/65">
                       <span className="font-mono">{r.code}</span> · {shortRegion(r.regionName)}
                       {r.categoryName && ` · ${r.categoryName}`}
                     </span>
                   </span>
                   {r.urgency === "high" && <UrgentBadge />}
                   <StatusBadge status={r.status} />
-                  <span className="w-28 shrink-0 text-right text-xs text-tinta/60">
+                  <span className="w-28 shrink-0 text-right text-xs text-tinta/70">
                     {ago(r.createdAt)}
                   </span>
                 </Link>

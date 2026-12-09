@@ -31,7 +31,7 @@ export function SuperadminOnly({
         </span>
         <div>
           <p className="text-lg font-extrabold text-malam">Khusus superadmin</p>
-          <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-tinta/60">
+          <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-tinta/70">
             {what} hanya dapat dikelola superadmin. Hubungi superadmin bila ada yang perlu diubah.
           </p>
         </div>

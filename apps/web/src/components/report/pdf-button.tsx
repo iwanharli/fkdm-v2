@@ -57,10 +57,10 @@ export function ReportPdfButton({ code, className }: { code: string; className: 
                 get(true);
               }}
             >
-              <Image className="mt-0.5 size-4 text-tinta/55" aria-hidden="true" />
+              <Image className="mt-0.5 size-4 text-tinta/65" aria-hidden="true" />
               <span>
                 <span className="block text-sm font-semibold text-malam">Dengan foto</span>
-                <span className="block text-xs text-tinta/55">Lengkap untuk arsip dan laporan</span>
+                <span className="block text-xs text-tinta/65">Lengkap untuk arsip dan laporan</span>
               </span>
             </button>
             <button
@@ -72,10 +72,10 @@ export function ReportPdfButton({ code, className }: { code: string; className: 
                 get(false);
               }}
             >
-              <ImageOff className="mt-0.5 size-4 text-tinta/55" aria-hidden="true" />
+              <ImageOff className="mt-0.5 size-4 text-tinta/65" aria-hidden="true" />
               <span>
                 <span className="block text-sm font-semibold text-malam">Tanpa foto</span>
-                <span className="block text-xs text-tinta/55">Berkas kecil, cepat dibagikan</span>
+                <span className="block text-xs text-tinta/65">Berkas kecil, cepat dibagikan</span>
               </span>
             </button>
           </>

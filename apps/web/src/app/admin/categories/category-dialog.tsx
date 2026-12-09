@@ -181,7 +181,7 @@ export function CategoryDialog({
                 <button
                   type="button"
                   onClick={() => set("color", "")}
-                  className="text-xs font-semibold text-tinta/55 hover:text-ondel"
+                  className="text-xs font-semibold text-tinta/65 hover:text-ondel"
                 >
                   Tanpa warna
                 </button>
@@ -210,7 +210,7 @@ export function CategoryDialog({
           />
           <span className="text-sm">
             <b className="text-malam">Aktif</b>
-            <span className={cn("block text-xs text-tinta/55")}>
+            <span className={cn("block text-xs text-tinta/65")}>
               Kategori nonaktif tidak muncul di formulir laporan, tetapi laporan lama tetap
               memakainya.
             </span>

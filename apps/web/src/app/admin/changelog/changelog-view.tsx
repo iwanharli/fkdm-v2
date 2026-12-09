@@ -54,7 +54,7 @@ export function ChangelogView() {
           <ChangelogSkeleton />
         )
       ) : !list.data.length ? (
-        <p className="rounded-2xl bg-white p-10 text-center text-tinta/60 ring-1 ring-malam/[0.07]">
+        <p className="rounded-2xl bg-white p-10 text-center text-tinta/70 ring-1 ring-malam/[0.07]">
           Belum ada catatan rilis.
         </p>
       ) : (
@@ -79,17 +79,17 @@ export function ChangelogView() {
                     </span>
                   )}
                   {!r.isStable && (
-                    <span className="rounded-full bg-malam/[0.07] px-2 py-0.5 text-xs font-bold text-tinta/60">
+                    <span className="rounded-full bg-malam/[0.07] px-2 py-0.5 text-xs font-bold text-tinta/70">
                       Draf
                     </span>
                   )}
-                  <span className="text-sm text-tinta/55">{day(r.releasedOn)}</span>
+                  <span className="text-sm text-tinta/65">{day(r.releasedOn)}</span>
                   {canEdit && (
                     <span className="ml-auto flex gap-1">
                       <button
                         type="button"
                         onClick={() => setEditing(r)}
-                        className="rounded-lg p-2 text-tinta/60 hover:bg-krem hover:text-malam"
+                        className="rounded-lg p-2 text-tinta/70 hover:bg-krem hover:text-malam"
                         aria-label={`Ubah versi ${r.version}`}
                       >
                         <Pencil className="size-4" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function ChangelogView() {
                       <button
                         type="button"
                         onClick={() => setRemoving(r)}
-                        className="rounded-lg p-2 text-tinta/60 hover:bg-ondel/10 hover:text-ondel"
+                        className="rounded-lg p-2 text-tinta/70 hover:bg-ondel/10 hover:text-ondel"
                         aria-label={`Hapus versi ${r.version}`}
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
@@ -118,7 +118,7 @@ export function ChangelogView() {
                       />
                       <span className="text-sm leading-relaxed">
                         <span className="font-semibold text-malam">{it.text}</span>
-                        {it.subtext && <span className="block text-tinta/60">{it.subtext}</span>}
+                        {it.subtext && <span className="block text-tinta/70">{it.subtext}</span>}
                       </span>
                     </li>
                   ))}
@@ -290,7 +290,7 @@ function ReleaseEditor({
                 type="button"
                 disabled={form.items.length === 1}
                 onClick={() => setForm({ ...form, items: form.items.filter((_, j) => j !== i) })}
-                className="self-start rounded-lg p-2.5 text-tinta/60 hover:bg-ondel/10 hover:text-ondel disabled:opacity-30"
+                className="self-start rounded-lg p-2.5 text-tinta/70 hover:bg-ondel/10 hover:text-ondel disabled:opacity-30"
                 aria-label={`Hapus poin ${i + 1}`}
               >
                 <Trash2 className="size-4" aria-hidden="true" />

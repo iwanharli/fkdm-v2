@@ -87,7 +87,7 @@ export function ReportDetailView() {
     return (
       <div className="mx-auto max-w-md py-24 text-center">
         <p className="text-xl font-extrabold text-malam">Laporan tidak ditemukan</p>
-        <p className="mt-2 text-tinta/60">
+        <p className="mt-2 text-tinta/70">
           Laporan ini tidak ada atau berada di luar wilayah Anda.
         </p>
         <Link
@@ -155,13 +155,13 @@ export function ReportDetailView() {
                 {r.code} <Copy className="size-3.5" aria-hidden="true" />
               </button>
               {r.legacyCode && (
-                <span className="font-mono text-xs text-tinta/60">v1: {r.legacyCode}</span>
+                <span className="font-mono text-xs text-tinta/70">v1: {r.legacyCode}</span>
               )}
             </div>
             <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight text-balance text-malam">
               {r.title}
             </h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tinta/60">
+            <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-tinta/70">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="size-4" aria-hidden="true" /> Kejadian{" "}
                 {dateTime(r.occurredAt)}
@@ -185,7 +185,7 @@ export function ReportDetailView() {
           <Fact icon={MapPin} label="Wilayah">
             {r.regionPath.at(-1) ? shortRegion(r.regionPath.at(-1)?.name ?? "") : "-"}
             {r.regionPath.length > 1 && (
-              <span className="block truncate text-xs font-normal text-tinta/55">
+              <span className="block truncate text-xs font-normal text-tinta/65">
                 {shortRegion(r.regionPath[0]?.name ?? "")}
               </span>
             )}
@@ -195,7 +195,7 @@ export function ReportDetailView() {
             {/* Ancestors (root › field), and a volunteer's own category if they gave one. */}
             {(r.categoryPath.length > 1 || r.customCategory) && (
               <span
-                className="block truncate text-xs font-normal text-tinta/55"
+                className="block truncate text-xs font-normal text-tinta/65"
                 title={r.categoryPath.map((c) => c.name).join(" › ")}
               >
                 {r.categoryPath.length > 1
@@ -214,7 +214,7 @@ export function ReportDetailView() {
             >
               {r.reporter.name}
             </Link>
-            <span className="flex items-center gap-2 text-xs font-normal text-tinta/55">
+            <span className="flex items-center gap-2 text-xs font-normal text-tinta/65">
               <span className="truncate font-mono">{r.reporter.code}</span>
               <a
                 href={`mailto:${r.reporter.email}`}
@@ -238,7 +238,7 @@ export function ReportDetailView() {
           </Fact>
           <Fact icon={Paperclip} label="Bukti">
             {r.attachments.length} lampiran
-            <span className="block truncate text-xs font-normal text-tinta/55">
+            <span className="block truncate text-xs font-normal text-tinta/65">
               {r.distanceM !== null
                 ? `Titik ${Math.round(r.distanceM)} m dari pelapor`
                 : r.location
@@ -326,7 +326,7 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
   const dot = {
     done: "bg-malam text-white",
     current: "bg-emas text-malam ring-4 ring-emas/25",
-    todo: "bg-malam/[0.08] text-tinta/60",
+    todo: "bg-malam/[0.08] text-tinta/70",
     accepted: "bg-kelapa text-white",
     rejected: "bg-ondel text-white",
   };
@@ -360,17 +360,17 @@ function DecisionSteps({ report: r }: { report: ReportDetail }) {
               )}
             </span>
             <span className="mt-1.5 text-xs font-bold text-malam">{step.label}</span>
-            <span className="text-xs text-tinta/60">{step.detail}</span>
+            <span className="text-xs text-tinta/70">{step.detail}</span>
           </li>
         ))}
       </ol>
       {decided && (
         <div className="mt-4 rounded-xl bg-krem/60 px-3.5 py-2.5 text-sm">
-          <p className="text-xs text-tinta/55">
+          <p className="text-xs text-tinta/65">
             {[decidedBy, decidedAt && dateTime(decidedAt)].filter(Boolean).join(" · ")}
           </p>
           <p className="mt-0.5 whitespace-pre-wrap text-tinta/85">
-            {lastDecision?.body ?? <span className="text-tinta/60">Tanpa catatan.</span>}
+            {lastDecision?.body ?? <span className="text-tinta/70">Tanpa catatan.</span>}
           </p>
         </div>
       )}
@@ -395,7 +395,7 @@ function Fact({
     <div className="flex min-w-0 items-start gap-3 border-malam/[0.07] px-6 py-4 not-first:border-l max-lg:[&:nth-child(3)]:border-l-0 max-lg:[&:nth-child(n+3)]:border-t">
       <Icon className="mt-0.5 size-4 shrink-0 text-ondel" aria-hidden="true" />
       <div className="min-w-0">
-        <dt className="text-xs font-bold text-tinta/55">{label}</dt>
+        <dt className="text-xs font-bold text-tinta/65">{label}</dt>
         <dd className="mt-0.5 truncate font-bold text-malam">{children}</dd>
       </div>
     </div>
@@ -471,7 +471,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
         {report.urgency === "high" ? (
           <UrgentBadge />
         ) : (
-          <span className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-tinta/60">
+          <span className="rounded-full bg-malam/[0.05] px-2.5 py-1 text-xs font-semibold text-tinta/70">
             Prioritas biasa
           </span>
         )}
@@ -542,7 +542,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
             >
               <label htmlFor="review-note" className="block text-sm font-bold text-malam">
                 {decision === "rejected" ? "Alasan penolakan" : "Catatan tindak lanjut"}{" "}
-                <span className="font-normal text-tinta/60">wajib</span>
+                <span className="font-normal text-tinta/70">wajib</span>
               </label>
               {/* Common notes as a start; the officer completes them (e.g. which police post). */}
               <div className="flex flex-wrap gap-1.5">
@@ -570,7 +570,7 @@ function ReviewPanel({ report }: { report: ReportDetail }) {
                 }
                 className="min-h-24"
               />
-              <p className="text-xs text-tinta/60">Catatan ini terlihat oleh pelapor.</p>
+              <p className="text-xs text-tinta/70">Catatan ini terlihat oleh pelapor.</p>
               {error && (
                 <p role="alert" className="text-sm font-semibold text-ondel">
                   {error}

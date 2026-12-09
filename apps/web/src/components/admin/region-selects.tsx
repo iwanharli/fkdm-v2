@@ -116,7 +116,7 @@ function Level({
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-xs font-semibold text-tinta/60">
+      <label htmlFor={id} className="mb-1 block text-xs font-semibold text-tinta/70">
         {label}
       </label>
       <Select

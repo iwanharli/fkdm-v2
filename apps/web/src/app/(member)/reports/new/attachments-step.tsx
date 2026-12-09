@@ -54,7 +54,7 @@ export function AttachmentsStep({
       <div>
         <p className="mb-3 text-sm font-bold text-malam">
           Foto atau dokumen{" "}
-          <span className="text-xs font-medium text-tinta/60">
+          <span className="text-xs font-medium text-tinta/70">
             opsional, maks. {ATTACHMENT_MAX_FILES} file
           </span>
         </p>
@@ -80,7 +80,7 @@ export function AttachmentsStep({
             <ImagePlus className="size-7" aria-hidden="true" />
           </span>
           <span className="font-bold text-malam">Ambil foto atau pilih file</span>
-          <span className="text-sm text-tinta/55">
+          <span className="text-sm text-tinta/65">
             JPG, PNG, WebP, atau PDF · maks. 10 MB per file
           </span>
         </button>
@@ -96,7 +96,7 @@ export function AttachmentsStep({
             e.target.value = "";
           }}
         />
-        <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-tinta/60">
+        <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-tinta/70">
           <ShieldCheck className="mt-px size-3.5 shrink-0 text-kelapa" aria-hidden="true" />
           Foto tidak wajib. Jangan memotret bila membahayakan Anda, dan sebisa mungkin hindari wajah
           orang yang tidak terlibat.
@@ -128,7 +128,7 @@ export function AttachmentsStep({
                 )}
                 <div className="px-2.5 py-2">
                   <p className="truncate text-xs font-semibold text-malam">{file.name}</p>
-                  <p className="text-xs text-tinta/60">{sizeLabel(file.size)}</p>
+                  <p className="text-xs text-tinta/70">{sizeLabel(file.size)}</p>
                 </div>
                 <button
                   type="button"

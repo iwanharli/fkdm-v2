@@ -61,7 +61,7 @@ export function SimilarCard({ report }: { report: ReportDetail }) {
               </Link>
               <StatusBadge status={s.status} />
             </div>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-tinta/60">
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-tinta/70">
               <span className="font-mono">{s.code}</span>
               <span>{dateTime(s.createdAt)}</span>
               {s.distanceM !== null && <span>{Math.round(s.distanceM)} m dari titik ini</span>}

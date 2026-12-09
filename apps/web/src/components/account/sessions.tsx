@@ -94,7 +94,7 @@ export function SessionsCard() {
                         </span>
                       )}
                     </p>
-                    <p className="text-xs text-tinta/55">
+                    <p className="text-xs text-tinta/65">
                       {[s.ipAddress, `aktif ${ago(new Date(s.updatedAt))}`]
                         .filter(Boolean)
                         .join(" · ")}

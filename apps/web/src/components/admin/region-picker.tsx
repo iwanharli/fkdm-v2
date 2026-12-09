@@ -62,7 +62,7 @@ function Level({
   });
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-xs font-bold text-tinta/55">
+      <label htmlFor={id} className="text-xs font-bold text-tinta/65">
         {label}
       </label>
       <Select id={id} value={value} disabled={!parent} onChange={(e) => onChange(e.target.value)}>

@@ -94,7 +94,7 @@ function Change({
   upIsGood: boolean;
 }) {
   let value = "";
-  let tone = "text-tinta/60";
+  let tone = "text-tinta/70";
   let Icon: LucideIcon | null = null;
   if (before === 0) {
     value = now ? `+${nf.format(now)}` : "0%";
@@ -112,7 +112,7 @@ function Change({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
-      className="flex h-5 items-center gap-1 truncate text-xs whitespace-nowrap text-tinta/60"
+      className="flex h-5 items-center gap-1 truncate text-xs whitespace-nowrap text-tinta/70"
     >
       {before === null ? (
         "Sepanjang waktu"

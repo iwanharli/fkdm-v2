@@ -34,7 +34,7 @@ export function PagesTab() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-malam/[0.07] px-5 py-4">
         <div>
           <h2 className="font-extrabold text-malam">Halaman publik</h2>
-          <p className="text-sm text-tinta/55">
+          <p className="text-sm text-tinta/65">
             Tampil di footer situs dan halaman Bantuan, mis. Tentang Kami dan Kebijakan Privasi.
           </p>
         </div>
@@ -56,12 +56,12 @@ export function PagesTab() {
                 <span className="flex items-center gap-2">
                   <span className="font-bold text-malam">{p.title}</span>
                   {!p.isPublished && (
-                    <span className="rounded-full bg-malam/[0.07] px-2 py-0.5 text-xs font-bold text-tinta/60">
+                    <span className="rounded-full bg-malam/[0.07] px-2 py-0.5 text-xs font-bold text-tinta/70">
                       Draf
                     </span>
                   )}
                 </span>
-                <span className="block text-xs text-tinta/55">
+                <span className="block text-xs text-tinta/65">
                   <span className="font-mono">/halaman/{p.slug}</span> · diperbarui{" "}
                   {p.updatedAt.toLocaleDateString("id-ID", {
                     day: "numeric",
@@ -74,7 +74,7 @@ export function PagesTab() {
                 href={`/halaman/${p.slug}`}
                 target="_blank"
                 rel="noopener"
-                className="rounded-lg p-2 text-tinta/60 transition hover:bg-krem hover:text-malam"
+                className="rounded-lg p-2 text-tinta/70 transition hover:bg-krem hover:text-malam"
                 title="Lihat halaman"
                 aria-label={`Lihat ${p.title}`}
               >
@@ -83,7 +83,7 @@ export function PagesTab() {
               <button
                 type="button"
                 onClick={() => setEditing(p)}
-                className="rounded-lg p-2 text-tinta/60 transition hover:bg-krem hover:text-malam"
+                className="rounded-lg p-2 text-tinta/70 transition hover:bg-krem hover:text-malam"
                 title="Ubah"
                 aria-label={`Ubah ${p.title}`}
               >
@@ -92,7 +92,7 @@ export function PagesTab() {
               <button
                 type="button"
                 onClick={() => setRemoving(p)}
-                className="rounded-lg p-2 text-tinta/60 transition hover:bg-ondel/10 hover:text-ondel"
+                className="rounded-lg p-2 text-tinta/70 transition hover:bg-ondel/10 hover:text-ondel"
                 title="Hapus"
                 aria-label={`Hapus ${p.title}`}
               >
@@ -217,7 +217,7 @@ function PageEditor({
         </label>
         <label className="block">
           <span className="text-sm font-bold text-malam">Alamat</span>
-          <span className="mt-1.5 flex items-center rounded-xl bg-krem/60 pl-3 text-sm text-tinta/55 ring-1 ring-malam/10">
+          <span className="mt-1.5 flex items-center rounded-xl bg-krem/60 pl-3 text-sm text-tinta/65 ring-1 ring-malam/10">
             /halaman/
             <input
               value={slug}
@@ -244,7 +244,7 @@ function PageEditor({
               onClick={() => setPreview(m.on)}
               className={cn(
                 "rounded-lg px-3 py-1",
-                preview === m.on ? "bg-white text-malam shadow-sm" : "text-tinta/60",
+                preview === m.on ? "bg-white text-malam shadow-sm" : "text-tinta/70",
               )}
             >
               {m.label}

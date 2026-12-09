@@ -108,11 +108,11 @@ export function MembersView() {
             key={k.label}
             className="rounded-2xl bg-white px-5 py-4 shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]"
           >
-            <p className="text-sm font-semibold text-tinta/60">{k.label}</p>
+            <p className="text-sm font-semibold text-tinta/70">{k.label}</p>
             <p className="mt-1 text-2xl font-extrabold text-malam tabular-nums">
               {k.value === undefined ? "-" : nf.format(k.value)}
             </p>
-            <p className="text-xs text-tinta/60">{k.note}</p>
+            <p className="text-xs text-tinta/70">{k.note}</p>
           </div>
         ))}
       </div>
@@ -121,7 +121,7 @@ export function MembersView() {
         <label className="relative block flex-1">
           <span className="sr-only">Cari pelapor</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/70"
             aria-hidden="true"
           />
           <input
@@ -141,7 +141,7 @@ export function MembersView() {
           <MembersSkeleton />
         )
       ) : !data.items.length ? (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/60 ring-1 ring-malam/[0.07]">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center text-tinta/70 ring-1 ring-malam/[0.07]">
           <UsersRound className="size-9" aria-hidden="true" />
           <p>Tidak ada pelapor yang cocok.</p>
         </div>
@@ -149,7 +149,7 @@ export function MembersView() {
         <>
           <div className="appear rounded-3xl bg-white shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
             <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-3xl [&_th:last-child]:rounded-tr-3xl">
-              <thead className="bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase [&_th]:border-b [&_th]:border-malam/[0.08] [&_th]:bg-[#eef1f7]">
+              <thead className="bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/70 uppercase [&_th]:border-b [&_th]:border-malam/[0.08] [&_th]:bg-[#eef1f7]">
                 <tr>
                   {head("rank", "Peringkat", "w-32 pl-5")}
                   {head("name", "Pelapor", "")}
@@ -185,7 +185,7 @@ export function MembersView() {
                             #{m.rank}
                           </span>
                         ) : (
-                          <span className="text-tinta/60">-</span>
+                          <span className="text-tinta/70">-</span>
                         )}
                       </td>
                       <td className="py-3">
@@ -201,7 +201,7 @@ export function MembersView() {
                             >
                               {m.name}
                             </Link>
-                            <p className="truncate text-xs text-tinta/55">
+                            <p className="truncate text-xs text-tinta/65">
                               <span className="font-mono">{m.code}</span>
                               {m.status === "suspended" && (
                                 <span className="ml-2 font-semibold text-ondel">Nonaktif</span>
@@ -236,7 +236,7 @@ export function MembersView() {
                             </span>
                           </span>
                         ) : (
-                          <span className="text-tinta/60">-</span>
+                          <span className="text-tinta/70">-</span>
                         )}
                       </td>
                       <td className="py-3 pr-5 text-tinta/70">

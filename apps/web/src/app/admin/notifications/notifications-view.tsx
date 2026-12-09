@@ -96,9 +96,9 @@ export function NotificationsView() {
         )
       ) : !data.items.length ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white text-center ring-1 ring-malam/[0.07]">
-          <BellOff className="size-9 text-tinta/60" aria-hidden="true" />
+          <BellOff className="size-9 text-tinta/70" aria-hidden="true" />
           <p className="font-bold text-malam">Belum ada notifikasi</p>
-          <p className="text-sm text-tinta/55">Laporan baru di wilayah Anda akan muncul di sini.</p>
+          <p className="text-sm text-tinta/65">Laporan baru di wilayah Anda akan muncul di sini.</p>
         </div>
       ) : (
         <>
@@ -128,10 +128,10 @@ export function NotificationsView() {
                             {n.title}
                           </span>
                           {n.body && (
-                            <span className="block truncate text-sm text-tinta/60">{n.body}</span>
+                            <span className="block truncate text-sm text-tinta/70">{n.body}</span>
                           )}
                         </span>
-                        <span className="shrink-0 text-xs text-tinta/60">
+                        <span className="shrink-0 text-xs text-tinta/70">
                           {n.createdAt.toLocaleTimeString("id-ID", {
                             timeZone: "Asia/Jakarta",
                             hour: "2-digit",

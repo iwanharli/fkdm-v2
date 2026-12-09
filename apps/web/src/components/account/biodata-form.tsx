@@ -224,7 +224,7 @@ export function BiodataForm({ onSaved }: { onSaved?: () => void }) {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-malam/[0.07] pt-3">
-            <p className="inline-flex items-center gap-2 text-sm text-tinta/60">
+            <p className="inline-flex items-center gap-2 text-sm text-tinta/70">
               <ShieldCheck className="size-4 shrink-0 text-kelapa" aria-hidden="true" />
               NIK dan data kelahiran hanya dapat dilihat petugas yang berwenang.
             </p>
@@ -354,7 +354,7 @@ function BirthplacePicker({
               >
                 <span className="font-semibold text-malam">{o.name}</span>
                 <span
-                  className={`shrink-0 text-xs ${o.province === "Sesuai NIK" ? "rounded-full bg-emas/20 px-2 py-0.5 font-bold text-malam" : "text-tinta/60"}`}
+                  className={`shrink-0 text-xs ${o.province === "Sesuai NIK" ? "rounded-full bg-emas/20 px-2 py-0.5 font-bold text-malam" : "text-tinta/70"}`}
                 >
                   {o.province}
                 </span>
@@ -414,7 +414,7 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
       <p className="text-sm font-bold text-malam dark:text-white">{BIODATA_FIELDS.email}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-krem/60 px-4 py-3 ring-1 ring-malam/10">
         <span className="min-w-0 flex-1 truncate text-malam">
-          {email || <span className="text-tinta/60">Belum terhubung</span>}
+          {email || <span className="text-tinta/70">Belum terhubung</span>}
         </span>
         {verified && (
           <span className="inline-flex items-center gap-1 rounded-full bg-kelapa/15 px-2.5 py-1 text-xs font-bold text-[#1d6b4c]">
@@ -425,7 +425,7 @@ function GoogleEmail({ email, verified }: { email: string; verified: boolean }) 
       <GoogleButton onClick={link} disabled={busy || !GOOGLE_ENABLED} className="mt-2 sm:w-auto">
         {busy ? "Menunggu Google…" : verified ? "Ganti akun Google" : "Hubungkan dengan Google"}
       </GoogleButton>
-      <p className="mt-1.5 text-xs text-tinta/55">
+      <p className="mt-1.5 text-xs text-tinta/65">
         {GOOGLE_ENABLED
           ? "Email diambil dari akun Google Anda dan otomatis terverifikasi. Setelah terhubung, Anda juga bisa masuk dengan Google."
           : "Verifikasi Google belum diaktifkan di server ini."}

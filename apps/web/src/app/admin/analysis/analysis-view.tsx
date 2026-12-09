@@ -114,21 +114,21 @@ export function AnalysisView() {
                     label: "Menunggu",
                     count: data.status.submitted,
                     color: STATUS.submitted,
-                    icon: <Clock className="size-3.5 text-tinta/60" aria-hidden="true" />,
+                    icon: <Clock className="size-3.5 text-tinta/70" aria-hidden="true" />,
                   },
                   {
                     key: "a",
                     label: "Diterima",
                     count: data.status.accepted,
                     color: STATUS.accepted,
-                    icon: <CircleCheck className="size-3.5 text-tinta/60" aria-hidden="true" />,
+                    icon: <CircleCheck className="size-3.5 text-tinta/70" aria-hidden="true" />,
                   },
                   {
                     key: "r",
                     label: "Ditolak",
                     count: data.status.rejected,
                     color: STATUS.rejected,
-                    icon: <CircleX className="size-3.5 text-tinta/60" aria-hidden="true" />,
+                    icon: <CircleX className="size-3.5 text-tinta/70" aria-hidden="true" />,
                   },
                 ]}
               />
@@ -142,7 +142,7 @@ export function AnalysisView() {
                     label: "Mendesak",
                     count: data.urgency.high,
                     color: STATUS.rejected,
-                    icon: <Siren className="size-3.5 text-tinta/60" aria-hidden="true" />,
+                    icon: <Siren className="size-3.5 text-tinta/70" aria-hidden="true" />,
                   },
                 ]}
               />

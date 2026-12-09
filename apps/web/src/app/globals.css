@@ -638,6 +638,12 @@
   --chart-gap: #fff;
 }
 
+/* Small print in the signed-in panels: 13 px instead of 12, which read too small (both themes). */
+body.app-theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
+}
+
 /* Palette */
 [data-theme="dark"] body.app-theme {
   --night-page: #0a1330;
@@ -651,6 +657,8 @@
   --chart-grid: rgb(255 255 255 / 0.08);
   --chart-gap: var(--night-card);
   color-scheme: dark;
+  /* Text that inherits (table cells, plain spans) must be light too. */
+  color: var(--color-tinta);
   background: var(--night-page);
 }
 
@@ -739,7 +747,11 @@
 [data-theme="dark"] .app-theme .text-\[\#6a35c9\] {
   color: #c4a5ff;
 }
-[data-theme="dark"] .app-theme .text-ondel-2 {
+/* Ondel red as text (links, late labels) is too dark on night: a lighter red (contrast >= 4.5). */
+[data-theme="dark"] .app-theme :is(.text-ondel, .hover\:text-ondel:hover) {
+  color: #ff7480;
+}
+[data-theme="dark"] .app-theme :is(.text-ondel-2, .hover\:text-ondel-2:hover) {
   color: #ff8a94;
 }
 

@@ -94,7 +94,7 @@ function SectionTabs() {
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative inline-flex shrink-0 items-center gap-2 px-3 pt-1.5 pb-3 text-sm font-bold whitespace-nowrap transition-colors",
-              active ? "text-malam" : "text-tinta/55 hover:text-malam",
+              active ? "text-malam" : "text-tinta/65 hover:text-malam",
             )}
           >
             {t.label}

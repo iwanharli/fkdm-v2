@@ -24,7 +24,7 @@ export function IconButton({
       title={label}
       aria-label={label}
       className={cn(
-        "flex size-8 items-center justify-center rounded-lg text-tinta/55 transition disabled:pointer-events-none disabled:opacity-30",
+        "flex size-8 items-center justify-center rounded-lg text-tinta/65 transition disabled:pointer-events-none disabled:opacity-30",
         danger ? "hover:bg-ondel/10 hover:text-ondel" : "hover:bg-malam/5 hover:text-malam",
       )}
     >

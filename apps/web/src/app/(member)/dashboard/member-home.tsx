@@ -76,10 +76,10 @@ export function MemberHome() {
           <h1 className="text-2xl font-extrabold tracking-tight text-malam">
             {greeting()}, {me.name.split(" ")[0]}
           </h1>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-tinta/60">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-tinta/70">
             <MapPinned className="size-4 text-ondel" aria-hidden="true" />
             {d.regionName ? shortRegion(d.regionName) : "Wilayah belum diatur"}
-            <span className="text-tinta/60">·</span>
+            <span className="text-tinta/70">·</span>
             {new Date().toLocaleDateString("id-ID", {
               weekday: "long",
               day: "numeric",
@@ -116,7 +116,7 @@ export function MemberHome() {
             <p className="mt-0.5 text-sm leading-relaxed whitespace-pre-line text-tinta/80">
               {a.body}
             </p>
-            <p className="mt-1.5 text-xs text-tinta/60">
+            <p className="mt-1.5 text-xs text-tinta/70">
               Imbauan petugas FKDM · {a.regionName ? shortRegion(a.regionName) : "Seluruh Jakarta"}{" "}
               · berlaku sampai {dateTime(a.endsAt)}
             </p>
@@ -169,20 +169,20 @@ export function MemberHome() {
           <MonthlyBars months={d.monthly} />
           <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-malam/[0.06] pt-4 text-sm">
             <div>
-              <dt className="text-tinta/55">Laporan diterima</dt>
+              <dt className="text-tinta/65">Laporan diterima</dt>
               <dd className="text-lg font-extrabold text-malam">
                 {d.acceptedRate !== null ? `${d.acceptedRate}%` : "-"}
               </dd>
             </div>
             <div>
-              <dt className="text-tinta/55">Ditolak</dt>
+              <dt className="text-tinta/65">Ditolak</dt>
               <dd className="text-lg font-extrabold text-malam">{nf.format(d.counts.rejected)}</dd>
             </div>
           </dl>
           {/* What came of the reports: the officers' follow-up notes. */}
           {d.followUps.length > 0 && (
             <div className="mt-4 border-t border-malam/[0.06] pt-4">
-              <p className="text-xs font-bold text-tinta/55">Tindak lanjut terbaru</p>
+              <p className="text-xs font-bold text-tinta/65">Tindak lanjut terbaru</p>
               <ul className="mt-2 space-y-2.5">
                 {d.followUps.map((f) => (
                   <li key={f.code}>
@@ -194,7 +194,7 @@ export function MemberHome() {
                         />
                         <span className="line-clamp-2">{f.note}</span>
                       </span>
-                      <span className="mt-0.5 block truncate pl-6 text-xs text-tinta/55 group-hover:text-ondel">
+                      <span className="mt-0.5 block truncate pl-6 text-xs text-tinta/65 group-hover:text-ondel">
                         {f.title} · {ago(f.at)}
                       </span>
                     </Link>
@@ -242,7 +242,7 @@ export function MemberHome() {
                         <span className="block truncate font-bold text-malam group-hover:text-ondel">
                           {r.title}
                         </span>
-                        <span className="text-xs text-tinta/55">
+                        <span className="text-xs text-tinta/65">
                           <span className="font-mono">{r.code}</span>
                           {r.categoryName && ` · ${r.categoryName}`} · {ago(r.createdAt)}
                         </span>
@@ -265,7 +265,7 @@ export function MemberHome() {
           <AreaWeek week={d.area.week} lastWeek={d.area.lastWeek} />
           {d.area.topCategories.length > 0 && (
             <div className="mt-4">
-              <p className="text-xs font-semibold text-tinta/55">Terbanyak 30 hari terakhir</p>
+              <p className="text-xs font-semibold text-tinta/65">Terbanyak 30 hari terakhir</p>
               <ul className="mt-2 space-y-1.5">
                 {d.area.topCategories.map((c) => (
                   <li key={c.name} className="flex items-center justify-between gap-2 text-sm">
@@ -325,7 +325,7 @@ function Stat({
       <span className="mt-2 text-3xl font-extrabold tabular-nums text-malam">
         {nf.format(value)}
       </span>
-      <span className="mt-0.5 text-xs text-tinta/60">{note}</span>
+      <span className="mt-0.5 text-xs text-tinta/70">{note}</span>
     </button>
   );
 }
@@ -357,7 +357,7 @@ function Empty({ icon: Icon, text, hint }: { icon: typeof Clock; text: string; h
       <Icon className="mt-0.5 size-5 shrink-0 text-kelapa" aria-hidden="true" />
       <div>
         <p className="font-bold text-malam">{text}</p>
-        <p className="mt-0.5 text-sm text-tinta/60">{hint}</p>
+        <p className="mt-0.5 text-sm text-tinta/70">{hint}</p>
       </div>
     </div>
   );
@@ -368,7 +368,7 @@ function MonthlyBars({ months }: { months: MemberDashboard["monthly"] }) {
   const max = Math.max(1, ...months.map((m) => m.count));
   return (
     <figure>
-      <figcaption className="text-xs font-semibold text-tinta/55">Laporan per bulan</figcaption>
+      <figcaption className="text-xs font-semibold text-tinta/65">Laporan per bulan</figcaption>
       <div
         className="mt-3 flex h-28 items-end gap-2"
         role="img"
@@ -386,7 +386,7 @@ function MonthlyBars({ months }: { months: MemberDashboard["monthly"] }) {
                 className={cn("w-full rounded-t-md", last ? "bg-emas" : "bg-malam/15")}
                 style={{ height: `${Math.max(4, (m.count / max) * 100)}%` }}
               />
-              <span className="text-xs text-tinta/60">
+              <span className="text-xs text-tinta/70">
                 {MONTHS[Number(m.month.slice(5, 7)) - 1]}
               </span>
             </div>
@@ -404,7 +404,7 @@ function AreaWeek({ week, lastWeek }: { week: number; lastWeek: number }) {
   return (
     <div className="flex items-end justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold text-tinta/55">Laporan 7 hari terakhir</p>
+        <p className="text-xs font-semibold text-tinta/65">Laporan 7 hari terakhir</p>
         <p className="text-3xl font-extrabold tabular-nums text-malam">{nf.format(week)}</p>
       </div>
       {diff !== 0 && (

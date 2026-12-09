@@ -41,7 +41,7 @@ export function AlertsView() {
           />
         ) : (
           <Card title="Kirim imbauan" icon={Megaphone}>
-            <p className="text-sm text-tinta/60">
+            <p className="text-sm text-tinta/70">
               Pemantau dapat melihat imbauan, tetapi tidak mengirimnya.
             </p>
           </Card>
@@ -52,7 +52,7 @@ export function AlertsView() {
           ) : !list.data ? (
             <ListSkeleton label="imbauan" count={3} />
           ) : !list.data.length ? (
-            <p className="py-6 text-center text-sm text-tinta/55">Belum ada imbauan.</p>
+            <p className="py-6 text-center text-sm text-tinta/65">Belum ada imbauan.</p>
           ) : (
             <ul className="divide-y divide-malam/[0.06]">
               {list.data.map((a) => (
@@ -106,7 +106,7 @@ function SendForm({ scope, onSent }: { scope: string | null; onSent: (m: string)
         <fieldset>
           <legend className="mb-2 text-sm font-bold text-malam">Wilayah</legend>
           <RegionPicker idPrefix="alert-region" value={regionCode} onChange={setRegionCode} />
-          <p className="mt-1.5 text-xs text-tinta/55">
+          <p className="mt-1.5 text-xs text-tinta/65">
             {scope
               ? "Hanya wilayah tugas Anda. Pelapor tingkat di atasnya ikut menerima."
               : "Kosongkan untuk seluruh Jakarta. Pelapor tingkat di atasnya ikut menerima."}
@@ -180,7 +180,7 @@ function AlertRow({
         <span
           className={cn(
             "flex size-9 shrink-0 items-center justify-center rounded-xl",
-            a.active ? "bg-emas/20 text-[#8a5a00]" : "bg-malam/[0.06] text-tinta/50",
+            a.active ? "bg-emas/20 text-[#8a5a00]" : "bg-malam/[0.06] text-tinta/65",
           )}
         >
           <BellRing className="size-[18px]" aria-hidden="true" />
@@ -191,14 +191,14 @@ function AlertRow({
             <span
               className={cn(
                 "rounded-full px-2 py-0.5 text-xs font-bold",
-                a.active ? "bg-kelapa/12 text-[#1d6b4c]" : "bg-malam/[0.06] text-tinta/60",
+                a.active ? "bg-kelapa/12 text-[#1d6b4c]" : "bg-malam/[0.06] text-tinta/70",
               )}
             >
               {a.active ? `Aktif sampai ${dateTime(a.endsAt)}` : "Berakhir"}
             </span>
           </p>
           <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-tinta/75">{a.body}</p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-tinta/55">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-tinta/65">
             <span>{a.regionName ? shortRegion(a.regionName) : "Seluruh Jakarta"}</span>
             <span className="inline-flex items-center gap-1">
               <Users className="size-3.5" aria-hidden="true" /> {nf.format(a.recipients)} pelapor

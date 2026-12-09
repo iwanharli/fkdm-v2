@@ -64,7 +64,7 @@ export function AttachmentImage({
     return (
       <span
         className={cn(
-          "flex flex-col items-center justify-center gap-1 bg-krem px-2 text-center text-tinta/60",
+          "flex flex-col items-center justify-center gap-1 bg-krem px-2 text-center text-tinta/70",
           className,
         )}
       >
@@ -97,7 +97,7 @@ export function LocationCard({ report: r }: { report: ReportDetail }) {
             </button>
           </div>
         ) : (
-          <p className="px-6 pt-5 text-sm text-tinta/60">
+          <p className="px-6 pt-5 text-sm text-tinta/70">
             Laporan v1 ini tidak memiliki titik GPS.
           </p>
         )}
@@ -107,7 +107,7 @@ export function LocationCard({ report: r }: { report: ReportDetail }) {
             <span>
               <b>{r.locationText}</b>
               <br />
-              <span className="text-tinta/60">
+              <span className="text-tinta/70">
                 {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
               </span>
             </span>
@@ -159,7 +159,7 @@ export function LocationCard({ report: r }: { report: ReportDetail }) {
 export function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-bold text-tinta/60">{label}</dt>
+      <dt className="text-xs font-bold text-tinta/70">{label}</dt>
       <dd className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-tinta/85">{value}</dd>
     </div>
   );
@@ -209,7 +209,7 @@ export function Attachments({
     .map((a) => ({ ...a, facts: facts(a) }));
   const [open, setOpen] = useState<number | null>(null);
 
-  if (!items.length) return <p className="text-sm text-tinta/60">Tidak ada lampiran.</p>;
+  if (!items.length) return <p className="text-sm text-tinta/70">Tidak ada lampiran.</p>;
 
   return (
     <>
@@ -251,7 +251,7 @@ export function Attachments({
                   className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl bg-krem px-3 text-center ring-1 ring-malam/10 transition hover:bg-krem-2"
                 >
                   <FileText className="size-9 text-malam/60" aria-hidden="true" />
-                  <span className="text-xs font-bold text-tinta/60 uppercase">
+                  <span className="text-xs font-bold text-tinta/70 uppercase">
                     {a.name.split(".").pop()}
                   </span>
                 </a>
@@ -259,12 +259,12 @@ export function Attachments({
               <p className="mt-1.5 truncate text-xs font-semibold text-malam" title={a.name}>
                 {a.name}
               </p>
-              <p className="text-xs text-tinta/60">{fileSize(a.sizeBytes)}</p>
+              <p className="text-xs text-tinta/70">{fileSize(a.sizeBytes)}</p>
               {info && (
                 <p
                   className={cn(
                     "mt-0.5 flex items-start gap-1 text-xs",
-                    info.warnings.length ? "font-semibold text-[#8a5a00]" : "text-tinta/60",
+                    info.warnings.length ? "font-semibold text-[#8a5a00]" : "text-tinta/70",
                   )}
                 >
                   <Camera className="mt-px size-3.5 shrink-0" aria-hidden="true" />
@@ -312,7 +312,7 @@ export function Timeline({ events }: { events: ReportDetail["events"] }) {
             </span>
             <div className="min-w-0 pt-1">
               <p className="text-sm font-bold text-malam">{label}</p>
-              <p className="text-xs text-tinta/60">
+              <p className="text-xs text-tinta/70">
                 {e.actorName ?? "Sistem"} · {dateTime(e.createdAt)}
               </p>
               {e.body && (

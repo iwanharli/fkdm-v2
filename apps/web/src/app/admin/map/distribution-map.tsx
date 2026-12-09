@@ -129,7 +129,7 @@ export function DistributionMap() {
               const Icon = i === 0 ? Landmark : Building2;
               return (
                 <span key={c.code} className="flex items-center gap-1">
-                  {i > 0 && <ChevronRight className="size-3.5 text-tinta/60" aria-hidden="true" />}
+                  {i > 0 && <ChevronRight className="size-3.5 text-tinta/70" aria-hidden="true" />}
                   <button
                     type="button"
                     disabled={last}
@@ -179,10 +179,10 @@ export function DistributionMap() {
 
         {/* Summary and legend */}
         <div className="absolute bottom-6 left-4 z-10 rounded-2xl bg-white/95 p-4 shadow-xl ring-1 ring-malam/10 backdrop-blur sm:w-64">
-          <p className="text-xs font-bold tracking-wide text-tinta/60 uppercase">Di peta</p>
+          <p className="text-xs font-bold tracking-wide text-tinta/70 uppercase">Di peta</p>
           <p className="mt-1 text-2xl font-extrabold text-malam tabular-nums">
             {nf.format(counts.total)}{" "}
-            <span className="text-sm font-semibold text-tinta/55">laporan</span>
+            <span className="text-sm font-semibold text-tinta/65">laporan</span>
           </p>
           {counts.urgent > 0 && (
             <p className="text-sm font-semibold text-ondel-2">
@@ -207,7 +207,7 @@ export function DistributionMap() {
               Laporan, warna menurut bidang
             </li>
           </ul>
-          <p className="mt-3 hidden text-xs leading-relaxed text-tinta/60 sm:block">
+          <p className="mt-3 hidden text-xs leading-relaxed text-tinta/70 sm:block">
             Klik wilayah untuk menelusuri kota → kecamatan → kelurahan.
           </p>
         </div>
@@ -257,7 +257,7 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
             </span>
           ) : null}
           <p className="mt-2 text-lg leading-snug font-extrabold">{r?.title ?? "Memuat…"}</p>
-          <p className="mt-1 font-mono text-xs text-white/55">#{code}</p>
+          <p className="mt-1 font-mono text-xs text-white/70">#{code}</p>
         </div>
         <button
           type="button"
@@ -284,20 +284,20 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
             {r.urgency === "high" && <UrgentBadge />}
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-            <dt className="text-tinta/60">Waktu</dt>
+            <dt className="text-tinta/70">Waktu</dt>
             <dd className="font-semibold text-malam">{dateTime(r.occurredAt)}</dd>
-            <dt className="text-tinta/60">Pelapor</dt>
+            <dt className="text-tinta/70">Pelapor</dt>
             <dd className="font-semibold text-malam">
               {r.reporter.name}
               {r.reporter.phone && (
-                <span className="font-normal text-tinta/55"> ({r.reporter.phone})</span>
+                <span className="font-normal text-tinta/65"> ({r.reporter.phone})</span>
               )}
             </dd>
-            <dt className="text-tinta/60">Wilayah</dt>
+            <dt className="text-tinta/70">Wilayah</dt>
             <dd className="text-malam">
               {r.regionPath.map((g) => shortRegion(g.name)).join(" › ")}
             </dd>
-            <dt className="text-tinta/60">Lokasi</dt>
+            <dt className="text-tinta/70">Lokasi</dt>
             <dd className="text-malam">{r.locationText}</dd>
           </dl>
           {r.location && (
@@ -311,26 +311,26 @@ function IssuePanel({ code, onClose }: { code: string; onClose: () => void }) {
             </a>
           )}
           <div>
-            <p className="text-xs font-bold text-tinta/60">Uraian</p>
+            <p className="text-xs font-bold text-tinta/70">Uraian</p>
             <p className="mt-1 line-clamp-6 leading-relaxed whitespace-pre-wrap text-tinta/85">
               {r.description}
             </p>
           </div>
           {r.suggestedAction && (
             <div>
-              <p className="text-xs font-bold text-tinta/60">Usulan penanganan</p>
+              <p className="text-xs font-bold text-tinta/70">Usulan penanganan</p>
               <p className="mt-1 text-tinta/85">{r.suggestedAction}</p>
             </div>
           )}
           {r.stakeholder && (
             <div>
-              <p className="text-xs font-bold text-tinta/60">Pihak terkait</p>
+              <p className="text-xs font-bold text-tinta/70">Pihak terkait</p>
               <p className="mt-1 text-tinta/85">{r.stakeholder}</p>
             </div>
           )}
           {r.attachments.length > 0 && (
             <div>
-              <p className="flex items-center gap-1 text-xs font-bold text-tinta/60">
+              <p className="flex items-center gap-1 text-xs font-bold text-tinta/70">
                 <Paperclip className="size-3.5" aria-hidden="true" /> Lampiran (
                 {r.attachments.length})
               </p>

@@ -265,7 +265,7 @@ function Sidebar({
             <span className="block text-lg font-extrabold">
               FKDM <span className="text-emas">Jakarta</span>
             </span>
-            <span className="block text-xs text-white/55">Panel Petugas</span>
+            <span className="block text-xs text-white/70">Panel Petugas</span>
           </span>
         </Link>
         {onClose && (
@@ -355,7 +355,7 @@ function Sidebar({
                           </span>
                         )}
                         {item.soon && (
-                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold tracking-wide text-white/55 uppercase">
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold tracking-wide text-white/70 uppercase">
                             Segera
                           </span>
                         )}
@@ -400,9 +400,10 @@ function Sidebar({
       </nav>
 
       {/* Monas over the night city in the space the menu leaves free (never behind the menu);
-          it shrinks with that space and is gone when the menu fills the sidebar. */}
+          it shrinks with that space and is gone when the menu fills the sidebar. mt-auto keeps
+          it on the sidebar's bottom edge when there is more room than its 260 px. */}
       <div
-        className="pointer-events-none relative max-h-[260px] min-h-0 flex-1 overflow-hidden"
+        className="pointer-events-none relative mt-auto max-h-[260px] min-h-0 flex-1 overflow-hidden"
         aria-hidden="true"
       >
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_40%_100%,#3a2a6b_0%,transparent_70%)]" />

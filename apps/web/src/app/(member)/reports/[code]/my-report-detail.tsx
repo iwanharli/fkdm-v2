@@ -57,7 +57,7 @@ export function MyReportDetail() {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
         <p className="text-xl font-extrabold text-malam">Laporan tidak ditemukan</p>
-        <p className="mt-2 text-tinta/60">Laporan ini tidak ada atau tidak dapat Anda buka.</p>
+        <p className="mt-2 text-tinta/70">Laporan ini tidak ada atau tidak dapat Anda buka.</p>
         <Link href="/reports" className="mt-6 inline-block font-bold text-ondel hover:underline">
           ← Kembali ke laporan
         </Link>
@@ -83,7 +83,7 @@ export function MyReportDetail() {
     <div className="space-y-6">
       <Link
         href="/reports"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-tinta/60 hover:text-malam"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-tinta/70 hover:text-malam"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> {own ? "Laporan saya" : "Laporan"}
       </Link>
@@ -259,7 +259,7 @@ function Outcome({ report }: { report: ReportDetail }) {
         <p className="mt-1 text-sm leading-relaxed opacity-85">{config.text}</p>
         {report.status !== "submitted" && decision?.body && (
           <blockquote className="mt-3 rounded-2xl bg-white/70 px-4 py-3 text-sm leading-relaxed text-tinta">
-            <span className="block text-xs font-bold text-tinta/60">
+            <span className="block text-xs font-bold text-tinta/70">
               Catatan petugas · {dateTime(decision.createdAt)}
             </span>
             {decision.body}
@@ -287,7 +287,7 @@ function Note({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <dt className="text-xs font-bold text-tinta/60">{label}</dt>
+        <dt className="text-xs font-bold text-tinta/70">{label}</dt>
         <dd className="mt-0.5 text-sm leading-relaxed text-malam">{value}</dd>
       </div>
     </div>
@@ -297,7 +297,7 @@ function Note({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 border-b border-malam/[0.06] pb-3 last:border-0 last:pb-0">
-      <dt className="shrink-0 text-tinta/60">{label}</dt>
+      <dt className="shrink-0 text-tinta/70">{label}</dt>
       <dd className="text-right font-semibold text-malam">{value}</dd>
     </div>
   );
@@ -347,7 +347,7 @@ function Steps({ report }: { report: ReportDetail }) {
             <span
               className={cn(
                 "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
-                s.done ? `${tone} text-white` : "bg-malam/10 text-tinta/60",
+                s.done ? `${tone} text-white` : "bg-malam/10 text-tinta/70",
                 s.current && "animate-pulse",
               )}
             >
@@ -358,13 +358,13 @@ function Steps({ report }: { report: ReportDetail }) {
           <p
             className={cn(
               "mt-2 truncate text-sm font-bold",
-              s.done ? "text-malam" : "text-tinta/60",
+              s.done ? "text-malam" : "text-tinta/70",
             )}
           >
             <span className="sm:hidden">{s.short}</span>
             <span className="hidden sm:inline">{s.label}</span>
           </p>
-          <p className="text-xs text-tinta/60 sm:truncate">
+          <p className="text-xs text-tinta/70 sm:truncate">
             {s.at ? dateTime(s.at) : s.current ? "Menunggu petugas" : "-"}
           </p>
         </li>

@@ -187,7 +187,7 @@ export function UserFormDialog({
             value={form.regionCode}
             onChange={(code) => set("regionCode", code)}
           />
-          <p className="mt-1.5 text-xs text-tinta/55">
+          <p className="mt-1.5 text-xs text-tinta/65">
             Petugas hanya melihat laporan di wilayahnya. Kosongkan untuk seluruh Jakarta.
           </p>
         </fieldset>

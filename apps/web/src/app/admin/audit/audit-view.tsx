@@ -119,7 +119,7 @@ export function AuditView() {
         <label className="relative block min-w-56 flex-1">
           <span className="sr-only">Cari</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/60"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-tinta/70"
             aria-hidden="true"
           />
           <input
@@ -151,7 +151,7 @@ export function AuditView() {
       ) : !list.data ? (
         <TableSkeleton label="log audit" cols={5} />
       ) : !list.data.items.length ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl bg-white px-6 py-14 text-center text-tinta/60 ring-1 ring-malam/[0.07]">
+        <div className="flex flex-col items-center gap-2 rounded-3xl bg-white px-6 py-14 text-center text-tinta/70 ring-1 ring-malam/[0.07]">
           <ScrollText className="size-9" aria-hidden="true" />
           <p>Tidak ada catatan yang cocok.</p>
         </div>
@@ -164,7 +164,7 @@ export function AuditView() {
             )}
           >
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-malam/[0.08] bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase">
+              <thead className="border-b border-malam/[0.08] bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/70 uppercase">
                 <tr>
                   <th className="py-3 pr-3 pl-5">Waktu</th>
                   <th className="px-3 py-3">Pelaku</th>
@@ -182,12 +182,12 @@ export function AuditView() {
                     <td className="px-3 py-3">
                       <p className="font-semibold text-malam">{e.actorName ?? "Sistem"}</p>
                       {e.actorCode && (
-                        <p className="font-mono text-xs text-tinta/55">{e.actorCode}</p>
+                        <p className="font-mono text-xs text-tinta/65">{e.actorCode}</p>
                       )}
                     </td>
                     <td className="px-3 py-3">
                       <p className="text-malam">{ACTION_LABEL[e.action] ?? e.action}</p>
-                      <p className="font-mono text-xs text-tinta/45">{e.action}</p>
+                      <p className="font-mono text-xs text-tinta/65">{e.action}</p>
                     </td>
                     <td className="px-3 py-3 max-lg:hidden">
                       {e.entityType === "report" && e.entityId && /^FK-/.test(e.entityId) ? (
@@ -198,7 +198,7 @@ export function AuditView() {
                           {e.entityId}
                         </Link>
                       ) : (
-                        <span className="text-xs break-all text-tinta/60">
+                        <span className="text-xs break-all text-tinta/70">
                           {e.entityType ? (ENTITY_LABEL[e.entityType] ?? e.entityType) : ""}
                           {e.entityId && e.entityId !== "list" && (
                             <span className="font-mono"> · {e.entityId.slice(0, 13)}</span>
@@ -206,9 +206,9 @@ export function AuditView() {
                         </span>
                       )}
                     </td>
-                    <td className="max-w-md py-3 pr-5 pl-3 text-xs break-words text-tinta/60 max-xl:hidden">
+                    <td className="max-w-md py-3 pr-5 pl-3 text-xs break-words text-tinta/70 max-xl:hidden">
                       {details(e.meta)}
-                      {e.ip && <span className="block text-tinta/45">IP {e.ip}</span>}
+                      {e.ip && <span className="block text-tinta/65">IP {e.ip}</span>}
                     </td>
                   </tr>
                 ))}

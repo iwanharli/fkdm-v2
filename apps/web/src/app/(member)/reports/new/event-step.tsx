@@ -107,7 +107,7 @@ export function EventStep() {
                 </span>
                 <span>
                   <span className="block font-extrabold text-malam">{label}</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-tinta/60">{text}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-tinta/70">{text}</span>
                 </span>
               </button>
             );
@@ -134,7 +134,7 @@ export function EventStep() {
         </span>
         <span>
           <span className="block font-extrabold text-malam">Laporan sensitif</span>
-          <span className="mt-1 block text-sm leading-relaxed text-tinta/60">
+          <span className="mt-1 block text-sm leading-relaxed text-tinta/70">
             Centang bila Anda khawatir identitas Anda diketahui, mis. laporan tentang konflik,
             radikalisme, atau orang di lingkungan Anda. Nama Anda hanya terlihat oleh admin FKDM
             provinsi, dan foto tidak mencantumkan kelurahan.

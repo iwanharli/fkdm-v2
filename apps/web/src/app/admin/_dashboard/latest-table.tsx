@@ -13,7 +13,7 @@ export function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
   if (!reports.length) return <Empty />;
   return (
     <table className="w-full text-left text-sm">
-      <thead className="text-xs text-tinta/55">
+      <thead className="text-xs text-tinta/65">
         <tr className="border-b border-malam/[0.07]">
           <th className="py-3 pl-5 font-bold">No.</th>
           <th className="px-3 py-3 font-bold">Tanggal</th>
@@ -32,7 +32,7 @@ export function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
             transition={{ duration: 0.3, delay: i * 0.03 }}
             className="transition-colors hover:bg-krem/40"
           >
-            <td className="py-3 pl-5 text-tinta/60 tabular-nums">{i + 1}</td>
+            <td className="py-3 pl-5 text-tinta/70 tabular-nums">{i + 1}</td>
             <td className="px-3 py-2.5 whitespace-nowrap">
               <span className="block text-tinta/85">
                 {r.createdAt.toLocaleDateString("id-ID", {
@@ -41,7 +41,7 @@ export function LatestTable({ reports }: { reports: Dashboard["latest"] }) {
                   year: "numeric",
                 })}
               </span>
-              <span className="block text-xs text-tinta/60">
+              <span className="block text-xs text-tinta/70">
                 {r.createdAt.toLocaleTimeString("id-ID", {
                   hour: "2-digit",
                   minute: "2-digit",

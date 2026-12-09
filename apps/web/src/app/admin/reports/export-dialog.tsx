@@ -166,7 +166,7 @@ export function ExportDialog({
                 <span
                   className={cn(
                     "mt-0.5 block text-xs",
-                    format === f.value ? "text-white/70" : "text-tinta/55",
+                    format === f.value ? "text-white/70" : "text-tinta/65",
                   )}
                 >
                   {f.hint}
@@ -187,7 +187,7 @@ export function ExportDialog({
           />
           <span className="text-sm leading-snug">
             <b className="text-malam">Sertakan foto</b>
-            <span className="block text-tinta/60">
+            <span className="block text-tinta/70">
               Hingga 6 foto per laporan. Tanpa foto, berkas jauh lebih kecil.
             </span>
           </span>
@@ -196,7 +196,7 @@ export function ExportDialog({
         <fieldset className="mt-5">
           <div className="mb-2 flex items-center justify-between">
             <legend className="text-sm font-bold text-malam">
-              Kolom <span className="font-normal text-tinta/60">({columns.size} dipilih)</span>
+              Kolom <span className="font-normal text-tinta/70">({columns.size} dipilih)</span>
             </legend>
             <span className="flex gap-3 text-xs font-semibold">
               <button
@@ -208,7 +208,7 @@ export function ExportDialog({
               </button>
               <button
                 type="button"
-                className="text-tinta/55 hover:text-malam hover:underline"
+                className="text-tinta/65 hover:text-malam hover:underline"
                 onClick={() => setColumns(new Set())}
               >
                 Kosongkan
@@ -218,7 +218,7 @@ export function ExportDialog({
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
             {GROUPS.map((group) => (
               <div key={group}>
-                <p className="mb-1.5 text-xs font-bold tracking-wide text-tinta/60 uppercase">
+                <p className="mb-1.5 text-xs font-bold tracking-wide text-tinta/70 uppercase">
                   {group}
                 </p>
                 <ul className="space-y-1">

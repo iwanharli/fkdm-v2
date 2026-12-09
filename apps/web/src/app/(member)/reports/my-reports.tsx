@@ -129,7 +129,7 @@ export function MyReports() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-extrabold tracking-tight text-malam">{view.title}</h1>
-          <p className="mt-0.5 text-sm text-tinta/60">
+          <p className="mt-0.5 text-sm text-tinta/70">
             {counts && total !== null ? (
               <>
                 {nf.format(total)} laporan · {nf.format(counts.submitted)} menunggu ·{" "}
@@ -194,7 +194,7 @@ export function MyReports() {
                 {n !== null && (
                   <span
                     className={cn(
-                      "rounded-full px-1.5 text-[11px] leading-5 tabular-nums",
+                      "rounded-full px-1.5 text-xs leading-5 tabular-nums",
                       selected ? "bg-white/15" : "bg-malam/[0.07]",
                     )}
                   >
@@ -221,7 +221,7 @@ export function MyReports() {
         <label className="relative min-w-48 flex-1">
           <span className="sr-only">Cari laporan</span>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/60"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/70"
             aria-hidden="true"
           />
           <input
@@ -235,7 +235,7 @@ export function MyReports() {
         <label className="relative inline-flex shrink-0 items-center">
           <span className="sr-only">Urutkan</span>
           <ArrowDownUp
-            className="pointer-events-none absolute left-3 size-4 text-tinta/60"
+            className="pointer-events-none absolute left-3 size-4 text-tinta/70"
             aria-hidden="true"
           />
           <select
@@ -257,7 +257,7 @@ export function MyReports() {
               setQ("");
               set({ status: "", urgent: "", q: "" });
             }}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-semibold text-tinta/60 hover:text-ondel"
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-semibold text-tinta/70 hover:text-ondel"
           >
             <X className="size-4" aria-hidden="true" /> Reset
           </button>
@@ -283,7 +283,7 @@ export function MyReports() {
             <p className="text-lg font-extrabold text-malam">
               {filtered ? "Tidak ada laporan yang cocok dengan filter" : view.empty}
             </p>
-            <p className="mt-1 text-sm text-tinta/60">{view.hint}</p>
+            <p className="mt-1 text-sm text-tinta/70">{view.hint}</p>
           </div>
           {!view.value && (
             <Link
@@ -303,7 +303,7 @@ export function MyReports() {
               </li>
             ))}
           </ul>
-          <div ref={end} className="flex justify-center py-6 text-sm text-tinta/60">
+          <div ref={end} className="flex justify-center py-6 text-sm text-tinta/70">
             {isFetchingNextPage ? (
               <span className="inline-flex items-center gap-2">
                 <Spinner className="size-4" /> Memuat laporan berikutnya

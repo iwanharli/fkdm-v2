@@ -44,7 +44,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-malam/[0.07]">
       {/* No scroll box: only the page scrolls. */}
       <table className="w-full text-left text-sm">
-          <thead className="border-b border-malam/[0.08] bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase">
+          <thead className="border-b border-malam/[0.08] bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/70 uppercase">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {group.headers.map((header) => {
@@ -88,7 +88,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
           <tbody className={cn("divide-y divide-malam/[0.06] transition-opacity", loading && "opacity-50")}>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={table.getAllLeafColumns().length} className="px-5 py-16 text-center text-tinta/60">
+                <td colSpan={table.getAllLeafColumns().length} className="px-5 py-16 text-center text-tinta/70">
                   <Inbox className="mx-auto mb-2 size-8" aria-hidden="true" />
                   {empty}
                 </td>

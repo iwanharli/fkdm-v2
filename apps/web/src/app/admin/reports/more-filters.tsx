@@ -25,7 +25,7 @@ function Segmented({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-xs font-bold text-tinta/60">{label}</legend>
+      <legend className="mb-1.5 text-xs font-bold text-tinta/70">{label}</legend>
       <div className="flex gap-1 rounded-xl bg-krem/70 p-1">
         {options.map((o) => (
           <button
@@ -78,7 +78,7 @@ function ReporterPicker({
         <button
           type="button"
           onClick={() => onChange("")}
-          className="rounded-md p-1 text-tinta/55 hover:bg-ondel/10 hover:text-ondel"
+          className="rounded-md p-1 text-tinta/65 hover:bg-ondel/10 hover:text-ondel"
           aria-label="Hapus filter pelapor"
         >
           <X className="size-4" />
@@ -90,7 +90,7 @@ function ReporterPicker({
     <div>
       <div className="relative">
         <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/60"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tinta/70"
           aria-hidden="true"
         />
         <input
@@ -105,7 +105,7 @@ function ReporterPicker({
       </div>
       <ul className="scroll-quiet mt-1.5 max-h-44 overflow-y-auto rounded-xl ring-1 ring-malam/[0.07]">
         {results.data?.length === 0 && (
-          <li className="px-3 py-2.5 text-xs text-tinta/60">Tidak ada pelapor yang cocok.</li>
+          <li className="px-3 py-2.5 text-xs text-tinta/70">Tidak ada pelapor yang cocok.</li>
         )}
         {results.data?.map((r) => (
           <li key={r.id}>
@@ -116,9 +116,9 @@ function ReporterPicker({
             >
               <span className="min-w-0">
                 <span className="block truncate font-semibold text-malam">{r.name}</span>
-                <span className="block font-mono text-xs text-tinta/60">{r.code}</span>
+                <span className="block font-mono text-xs text-tinta/70">{r.code}</span>
               </span>
-              <span className="shrink-0 text-xs text-tinta/60">{nf.format(r.reports)} laporan</span>
+              <span className="shrink-0 text-xs text-tinta/70">{nf.format(r.reports)} laporan</span>
             </button>
           </li>
         ))}
@@ -165,7 +165,7 @@ export function MoreFilters({
       {() => (
         <div className="space-y-4">
           <div>
-            <label htmlFor="mf-reporter" className="mb-1.5 block text-xs font-bold text-tinta/60">
+            <label htmlFor="mf-reporter" className="mb-1.5 block text-xs font-bold text-tinta/70">
               Pelapor
             </label>
             <ReporterPicker
@@ -175,7 +175,7 @@ export function MoreFilters({
             />
           </div>
           <div>
-            <label htmlFor="mf-wait" className="mb-1.5 block text-xs font-bold text-tinta/60">
+            <label htmlFor="mf-wait" className="mb-1.5 block text-xs font-bold text-tinta/70">
               Lama menunggu
             </label>
             <Select
@@ -193,7 +193,7 @@ export function MoreFilters({
             </Select>
           </div>
           <div>
-            <label htmlFor="mf-reviewer" className="mb-1.5 block text-xs font-bold text-tinta/60">
+            <label htmlFor="mf-reviewer" className="mb-1.5 block text-xs font-bold text-tinta/70">
               Ditinjau oleh
             </label>
             <Select

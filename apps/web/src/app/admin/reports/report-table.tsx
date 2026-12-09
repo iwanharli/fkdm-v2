@@ -37,12 +37,12 @@ function Region({ r }: { r: ReportListItem }) {
   return (
     <div className="flex items-start gap-2" title={r.regionName}>
       <MapPin
-        className="mt-0.5 hidden size-4 shrink-0 text-tinta/60 2xl:block"
+        className="mt-0.5 hidden size-4 shrink-0 text-tinta/70 2xl:block"
         aria-hidden="true"
       />
       <div className="min-w-0 leading-tight">
         <p className="truncate font-semibold text-malam">{top}</p>
-        {below && <p className="truncate text-xs text-tinta/55">{below}</p>}
+        {below && <p className="truncate text-xs text-tinta/65">{below}</p>}
       </div>
     </div>
   );
@@ -71,7 +71,7 @@ function RowMenu({ code, onCopied }: { code: string; onCopied: (m: string) => vo
             onClick={() => copy(code, `Kode ${code} disalin.`, close)}
             className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm hover:bg-krem/60"
           >
-            <Copy className="size-4 text-tinta/55" aria-hidden="true" /> Salin kode
+            <Copy className="size-4 text-tinta/65" aria-hidden="true" /> Salin kode
           </button>
           <button
             type="button"
@@ -84,7 +84,7 @@ function RowMenu({ code, onCopied }: { code: string; onCopied: (m: string) => vo
             }
             className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm hover:bg-krem/60"
           >
-            <Link2 className="size-4 text-tinta/55" aria-hidden="true" /> Salin tautan
+            <Link2 className="size-4 text-tinta/65" aria-hidden="true" /> Salin tautan
           </button>
         </>
       )}
@@ -173,7 +173,7 @@ export function ReportTable({
     // Separate borders let the header and last row keep the card's rounded corners.
     <div className="appear rounded-3xl bg-white shadow-[0_20px_50px_-40px_rgba(11,23,54,0.5)] ring-1 ring-malam/[0.07]">
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:last-child_td:first-child]:rounded-bl-3xl [&_tbody_tr:last-child_td:last-child]:rounded-br-3xl [&_td]:border-b [&_td]:border-malam/[0.06] [&_th:first-child]:rounded-tl-3xl [&_th:last-child]:rounded-tr-3xl">
-        <thead className="bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/60 uppercase [&_th]:border-b [&_th]:border-malam/[0.08] [&_th]:bg-[#eef1f7]">
+        <thead className="bg-[#eef1f7] text-xs font-bold tracking-wide text-tinta/70 uppercase [&_th]:border-b [&_th]:border-malam/[0.08] [&_th]:bg-[#eef1f7]">
           <tr>
             <SortHeader field="title" label="Laporan" className="pl-5" {...head} />
             <SortHeader field="region" label="Wilayah" className="w-[16%] px-3" {...head} />
@@ -206,7 +206,7 @@ export function ReportTable({
                     >
                       {r.title}
                     </Link>
-                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-tinta/55">
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-tinta/65">
                       <span className="shrink-0 font-mono whitespace-nowrap">{r.code}</span>
                       {r.sensitive && (
                         <span
@@ -244,14 +244,14 @@ export function ReportTable({
                     className="flex max-w-full items-center gap-2 rounded-md text-left text-tinta/85 hover:text-ondel hover:underline"
                   >
                     <UserRound
-                      className="hidden size-4 shrink-0 text-tinta/60 2xl:block"
+                      className="hidden size-4 shrink-0 text-tinta/70 2xl:block"
                       aria-hidden="true"
                     />
                     <span className="truncate">{r.reporterName}</span>
                   </button>
                 ) : (
                   <span
-                    className="flex items-center gap-2 text-tinta/55 italic"
+                    className="flex items-center gap-2 text-tinta/65 italic"
                     title="Laporan sensitif: identitas pelapor hanya untuk admin provinsi"
                   >
                     <EyeOff className="hidden size-4 shrink-0 2xl:block" aria-hidden="true" />
@@ -268,14 +268,14 @@ export function ReportTable({
                     <Zap className="size-3.5" aria-hidden="true" /> Mendesak
                   </span>
                 ) : (
-                  <span className="inline-flex w-16 justify-center rounded-full bg-malam/[0.06] py-1 text-xs text-tinta/60">
+                  <span className="inline-flex w-16 justify-center rounded-full bg-malam/[0.06] py-1 text-xs text-tinta/70">
                     <span className="sr-only">Biasa</span>–
                   </span>
                 )}
               </td>
               <td className="px-3 py-3 whitespace-nowrap">
                 <span className="flex items-center gap-2">
-                  <CalendarDays className="size-4 shrink-0 text-tinta/60" aria-hidden="true" />
+                  <CalendarDays className="size-4 shrink-0 text-tinta/70" aria-hidden="true" />
                   <span className="leading-tight">
                     <span className="block text-tinta/85">
                       {r.createdAt.toLocaleDateString("id-ID", {
@@ -284,7 +284,7 @@ export function ReportTable({
                         year: "numeric",
                       })}
                     </span>
-                    <span className="block text-xs text-tinta/60">
+                    <span className="block text-xs text-tinta/70">
                       {r.createdAt.toLocaleTimeString("id-ID", {
                         hour: "2-digit",
                         minute: "2-digit",

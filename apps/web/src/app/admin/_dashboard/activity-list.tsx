@@ -87,7 +87,7 @@ export function ActivityList({ items }: { items: Dashboard["activity"] }) {
               >
                 Laporan {a.reportCode} {d.text}
               </Link>
-              <p className="truncate text-xs text-tinta/55">
+              <p className="truncate text-xs text-tinta/65">
                 {ago(a.createdAt)}
                 {a.actorName && ` · oleh ${a.actorName}`}
               </p>

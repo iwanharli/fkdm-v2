@@ -62,9 +62,9 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
   if (!data.enabled)
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white px-6 text-center ring-1 ring-malam/[0.07]">
-        <MessageSquareOff className="size-9 text-tinta/60" aria-hidden="true" />
+        <MessageSquareOff className="size-9 text-tinta/70" aria-hidden="true" />
         <p className="font-bold text-malam">Chat belum diaktifkan</p>
-        <p className="max-w-md text-sm text-tinta/55">
+        <p className="max-w-md text-sm text-tinta/65">
           Server chat belum tersambung. Hubungi admin FKDM bila Anda membutuhkannya.
         </p>
       </div>
@@ -123,10 +123,10 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
               </span>
               Ruang wilayah Anda
             </h2>
-            <span className="text-xs text-tinta/60">{nf.format(data.rooms.length)} ruang</span>
+            <span className="text-xs text-tinta/70">{nf.format(data.rooms.length)} ruang</span>
           </header>
           {!data.rooms.length ? (
-            <p className="px-5 py-10 text-center text-sm text-tinta/55">
+            <p className="px-5 py-10 text-center text-sm text-tinta/65">
               Ruang wilayah Anda disiapkan saat chat pertama kali dibuka.
             </p>
           ) : (
@@ -160,7 +160,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
                           {name}
                         </span>
                         {code && (
-                          <span className="text-xs text-tinta/60">
+                          <span className="text-xs text-tinta/70">
                             {LEVEL[code.length] ?? "Wilayah"} ·{" "}
                             <span className="font-mono">{code}</span>
                           </span>
@@ -173,7 +173,7 @@ export function ChatView({ failed = false }: { failed?: boolean }) {
                         </span>
                       )}
                       <ChevronRight
-                        className="size-4 text-tinta/60 transition group-hover:translate-x-0.5 group-hover:text-malam"
+                        className="size-4 text-tinta/70 transition group-hover:translate-x-0.5 group-hover:text-malam"
                         aria-hidden="true"
                       />
                     </a>

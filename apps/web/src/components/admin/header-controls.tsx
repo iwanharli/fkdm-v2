@@ -97,7 +97,7 @@ export function PeriodMenu({
                   {p.days === null ? "Semua waktu" : `${p.label} terakhir`}
                 </span>
                 {p.days !== null && (
-                  <span className="block text-xs text-tinta/60">{periodRangeText(p.days)}</span>
+                  <span className="block text-xs text-tinta/70">{periodRangeText(p.days)}</span>
                 )}
               </span>
               {!custom && value === p.days && (
@@ -113,7 +113,7 @@ export function PeriodMenu({
                 {custom && <Check className="size-4 text-ondel" aria-hidden="true" />}
               </p>
               <div className="mt-2 space-y-2">
-                <label className="flex items-center gap-2 text-xs text-tinta/60">
+                <label className="flex items-center gap-2 text-xs text-tinta/70">
                   <span className="w-12">Dari</span>
                   <input
                     type="date"
@@ -123,7 +123,7 @@ export function PeriodMenu({
                     className={cn(inputClass, "flex-1 py-1.5 text-sm")}
                   />
                 </label>
-                <label className="flex items-center gap-2 text-xs text-tinta/60">
+                <label className="flex items-center gap-2 text-xs text-tinta/70">
                   <span className="w-12">Sampai</span>
                   <input
                     type="date"
@@ -168,7 +168,7 @@ function NotificationsMenu() {
         <span className="relative flex size-11 items-center justify-center rounded-full bg-white text-malam shadow-sm ring-1 ring-malam/10 transition hover:ring-malam/25">
           <Bell className="size-5" aria-hidden="true" />
           {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-ondel px-1 text-[11px] leading-5 font-bold text-white ring-2 ring-[#f6f1e6]">
+            <span className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-ondel px-1 text-xs leading-5 font-bold text-white ring-2 ring-[#f6f1e6]">
               {unread > 9 ? "9+" : unread}
             </span>
           )}
@@ -197,7 +197,7 @@ function NotificationsMenu() {
               <Spinner className="size-5" />
             </div>
           ) : list.data.items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-tinta/55">Belum ada notifikasi.</p>
+            <p className="px-4 py-8 text-center text-sm text-tinta/65">Belum ada notifikasi.</p>
           ) : (
             <ul className="scroll-quiet max-h-96 divide-y divide-malam/[0.06] overflow-y-auto">
               {list.data.items.map((n) => (
@@ -214,9 +214,9 @@ function NotificationsMenu() {
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-malam">{n.title}</span>
                       {n.body && (
-                        <span className="line-clamp-2 text-xs text-tinta/60">{n.body}</span>
+                        <span className="line-clamp-2 text-xs text-tinta/70">{n.body}</span>
                       )}
-                      <span className="mt-0.5 block text-xs text-tinta/60">{ago(n.createdAt)}</span>
+                      <span className="mt-0.5 block text-xs text-tinta/70">{ago(n.createdAt)}</span>
                     </span>
                     {!n.readAt && (
                       <span className="mt-1.5 size-2 shrink-0 rounded-full bg-ondel">
@@ -258,10 +258,10 @@ function AccountMenu() {
         <>
           <div className="border-b border-malam/[0.07] px-4 py-3">
             <p className="truncate font-bold text-malam">{me.name}</p>
-            <p className="truncate text-xs text-tinta/55">
+            <p className="truncate text-xs text-tinta/65">
               {ROLE_LABEL[me.role] ?? me.role} · {me.code}
             </p>
-            <p className="truncate text-xs text-tinta/55">{me.email}</p>
+            <p className="truncate text-xs text-tinta/65">{me.email}</p>
           </div>
           <Link
             href="/admin/profile"

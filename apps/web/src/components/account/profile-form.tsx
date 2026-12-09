@@ -14,7 +14,7 @@ import { initials, ROLE_LABEL, shortRegion } from "@/lib/format";
 function ReadOnly({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <dt className="text-xs font-bold text-tinta/55">{label}</dt>
+      <dt className="text-xs font-bold text-tinta/65">{label}</dt>
       <dd className={`mt-1 text-sm font-semibold text-malam ${mono ? "font-mono" : ""}`}>
         {value}
       </dd>
@@ -73,7 +73,7 @@ export function ProfileForm() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-lg font-extrabold text-malam">{p.name}</p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-tinta/60">
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-tinta/70">
                 <span className="rounded-full bg-malam px-2.5 py-0.5 text-xs font-bold text-emas">
                   {ROLE_LABEL[p.role] ?? p.role}
                 </span>
@@ -116,7 +116,7 @@ export function ProfileForm() {
                 }
               />
             </dl>
-            <p className="text-xs text-tinta/55">
+            <p className="text-xs text-tinta/65">
               Email, peran, dan wilayah tugas diatur oleh superadmin. Hubungi superadmin bila perlu
               diubah.
             </p>

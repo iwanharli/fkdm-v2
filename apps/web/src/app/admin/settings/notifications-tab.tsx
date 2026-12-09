@@ -50,7 +50,7 @@ export function NotificationsTab() {
     <section className="max-w-3xl rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
       <header className="border-b border-malam/[0.07] px-5 py-4">
         <h2 className="font-extrabold text-malam">Email laporan mendesak</h2>
-        <p className="text-sm text-tinta/55">
+        <p className="text-sm text-tinta/65">
           Admin dan superadmin di wilayah laporan selalu mendapat email untuk laporan mendesak.
           Alamat di bawah ini (mis. piket atau pimpinan) ikut menerima email itu untuk seluruh
           Jakarta.
@@ -59,7 +59,7 @@ export function NotificationsTab() {
       <div className="space-y-4 p-5">
         <ul className="flex flex-wrap gap-2">
           {emails.length === 0 && (
-            <li className="text-sm text-tinta/60">Belum ada alamat tambahan.</li>
+            <li className="text-sm text-tinta/70">Belum ada alamat tambahan.</li>
           )}
           {emails.map((e) => (
             <li
@@ -70,7 +70,7 @@ export function NotificationsTab() {
               <button
                 type="button"
                 onClick={() => setEmails(emails.filter((x) => x !== e))}
-                className="rounded-full p-0.5 text-tinta/60 hover:bg-ondel/10 hover:text-ondel"
+                className="rounded-full p-0.5 text-tinta/70 hover:bg-ondel/10 hover:text-ondel"
                 aria-label={`Hapus ${e}`}
               >
                 <X className="size-3.5" aria-hidden="true" />

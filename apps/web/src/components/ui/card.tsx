@@ -45,7 +45,7 @@ export function Card({
             <h2 className="truncate font-extrabold tracking-tight text-malam dark:text-white">
               {title}
             </h2>
-            {subtitle && <p className="text-xs text-tinta/55">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-tinta/65">{subtitle}</p>}
           </div>
         </div>
         {action}

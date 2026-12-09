@@ -183,7 +183,7 @@ export function ReportWizard() {
     <FormProvider {...form}>
       <div className="mb-5">
         <h1 className="text-2xl font-extrabold tracking-tight text-malam">Buat laporan</h1>
-        <p className="mt-0.5 text-sm text-tinta/60">
+        <p className="mt-0.5 text-sm text-tinta/70">
           Laporan diteruskan ke petugas wilayah setelah dikirim. Isi sejujur dan sejelas mungkin.
         </p>
       </div>
@@ -213,7 +213,7 @@ export function ReportWizard() {
                       ? "bg-emas text-malam"
                       : done
                         ? "bg-kelapa/15 text-kelapa"
-                        : "bg-malam/[0.06] text-tinta/50",
+                        : "bg-malam/[0.06] text-tinta/65",
                   )}
                 >
                   {done ? (
@@ -226,7 +226,7 @@ export function ReportWizard() {
                   <span
                     className={cn(
                       "block text-xs",
-                      current ? "text-white/65" : done ? "text-kelapa" : "text-tinta/55",
+                      current ? "text-white/65" : done ? "text-kelapa" : "text-tinta/65",
                     )}
                   >
                     {done ? "Selesai" : `Langkah ${i + 1}`}
@@ -234,7 +234,7 @@ export function ReportWizard() {
                   <span
                     className={cn(
                       "block truncate text-sm font-bold",
-                      current ? "text-white" : done ? "text-malam" : "text-tinta/60",
+                      current ? "text-white" : done ? "text-malam" : "text-tinta/70",
                     )}
                   >
                     {s.title}
@@ -286,7 +286,7 @@ export function ReportWizard() {
             icon={STEP_INFO[step]?.icon}
             action={
               draft.savedAt && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-tinta/55">
+                <span className="inline-flex items-center gap-1.5 text-xs text-tinta/65">
                   <Save className="size-3.5" aria-hidden="true" /> Draf tersimpan{" "}
                   {new Date(draft.savedAt).toLocaleTimeString("id-ID", {
                     hour: "2-digit",
@@ -456,11 +456,11 @@ function Summary({
         {done && <Check className="size-3" aria-hidden="true" />}
       </span>
       <div className="min-w-0">
-        <dt className="text-xs text-tinta/55">{label}</dt>
+        <dt className="text-xs text-tinta/65">{label}</dt>
         <dd
           className={cn(
             "mt-0.5 font-semibold break-words",
-            !value ? "text-tinta/45" : urgent ? "text-ondel" : "text-malam",
+            !value ? "text-tinta/65" : urgent ? "text-ondel" : "text-malam",
           )}
         >
           {value || "Belum diisi"}

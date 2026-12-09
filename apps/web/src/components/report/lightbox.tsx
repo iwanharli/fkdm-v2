@@ -127,7 +127,7 @@ function ExifPanel({ id }: { id: string }) {
       ) : (
         groups.map((g) => (
           <section key={g.title} className="mt-5">
-            <h3 className="text-xs font-bold tracking-wide text-white/55 uppercase">{g.title}</h3>
+            <h3 className="text-xs font-bold tracking-wide text-white/70 uppercase">{g.title}</h3>
             <dl className="mt-2 divide-y divide-white/[0.06]">
               {g.rows.map((r) => (
                 <div key={r.tag} className="flex gap-3 py-1.5">

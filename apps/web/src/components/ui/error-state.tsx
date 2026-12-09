@@ -71,7 +71,7 @@ export function ErrorState({
       </span>
       <div>
         <p className={cn("font-extrabold text-malam", !compact && "text-lg")}>{info.title}</p>
-        <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-tinta/60">{info.message}</p>
+        <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-tinta/70">{info.message}</p>
       </div>
       {info.kind === "unauthorized" ? (
         <Link

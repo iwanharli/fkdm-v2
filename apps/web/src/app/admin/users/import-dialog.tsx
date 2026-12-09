@@ -170,7 +170,7 @@ export function ImportUsersDialog({
                   {i + 1}
                 </span>
                 <p className="mt-2 text-sm font-bold text-malam">{title}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-tinta/60">{text}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-tinta/70">{text}</p>
               </li>
             ))}
           </ol>
@@ -212,7 +212,7 @@ export function ImportUsersDialog({
             <span className="font-bold text-malam">
               {busy === "read" ? "Memeriksa data…" : "Tarik file ke sini atau klik untuk memilih"}
             </span>
-            <span className="text-xs text-tinta/55">.xlsx, maksimal 500 baris</span>
+            <span className="text-xs text-tinta/65">.xlsx, maksimal 500 baris</span>
             <input
               ref={input}
               type="file"
@@ -283,7 +283,7 @@ function CheckSummary({
           <p
             className={cn(
               "flex items-center gap-1.5 text-xs font-bold",
-              bad.length ? "text-ondel-2" : "text-tinta/60",
+              bad.length ? "text-ondel-2" : "text-tinta/70",
             )}
           >
             <TriangleAlert className="size-4" aria-hidden="true" /> Bermasalah, dilewati
@@ -298,7 +298,7 @@ function CheckSummary({
         <div className="overflow-hidden rounded-2xl ring-1 ring-malam/10">
           <div className="scroll-quiet max-h-72 overflow-y-auto">
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-krem text-xs font-bold tracking-wide text-tinta/55 uppercase">
+              <thead className="sticky top-0 bg-krem text-xs font-bold tracking-wide text-tinta/65 uppercase">
                 <tr>
                   <th className="px-4 py-2.5">Baris</th>
                   <th className="px-4 py-2.5">Pengguna</th>
@@ -310,10 +310,10 @@ function CheckSummary({
                   const src = byRow.get(r.row);
                   return (
                     <tr key={r.row} className="align-top">
-                      <td className="px-4 py-2.5 font-mono text-xs text-tinta/60">{r.row}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs text-tinta/70">{r.row}</td>
                       <td className="px-4 py-2.5">
                         <p className="font-semibold text-malam">{src?.name || "-"}</p>
-                        <p className="text-xs text-tinta/60">{src?.email || "-"}</p>
+                        <p className="text-xs text-tinta/70">{src?.email || "-"}</p>
                       </td>
                       <td className="px-4 py-2.5">
                         <ul className="space-y-0.5 text-xs text-ondel-2">
@@ -331,7 +331,7 @@ function CheckSummary({
         </div>
       )}
       {bad.length > 0 && good > 0 && (
-        <p className="text-xs text-tinta/55">
+        <p className="text-xs text-tinta/65">
           Perbaiki baris bermasalah di Excel lalu unggah ulang, atau lanjutkan impor baris yang
           sudah benar saja.
         </p>

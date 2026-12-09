@@ -41,7 +41,7 @@ export function ReporterRecordCard({ report }: { report: ReportDetail }) {
           <p className="text-3xl font-extrabold text-malam tabular-nums">
             {rate === null ? "-" : `${rate}%`}
           </p>
-          <p className="text-xs text-tinta/60">
+          <p className="text-xs text-tinta/70">
             diterima dari {nf.format(decided)} yang diputuskan
           </p>
         </div>
@@ -50,7 +50,7 @@ export function ReporterRecordCard({ report }: { report: ReportDetail }) {
         </span>
       </div>
       {r.level === "baru" && (
-        <p className="mt-2 text-xs text-tinta/55">
+        <p className="mt-2 text-xs text-tinta/65">
           Belum cukup untuk dinilai (perlu minimal {RELIABILITY_MIN_DECIDED} keputusan).
         </p>
       )}
@@ -66,7 +66,7 @@ export function ReporterRecordCard({ report }: { report: ReportDetail }) {
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="flex justify-between gap-2">
-            <dt className="text-tinta/60">{label}</dt>
+            <dt className="text-tinta/70">{label}</dt>
             <dd
               className={cn(
                 "font-bold tabular-nums",
@@ -78,7 +78,7 @@ export function ReporterRecordCard({ report }: { report: ReportDetail }) {
           </div>
         ))}
       </dl>
-      <div className="mt-4 flex items-center justify-between gap-3 text-xs text-tinta/55">
+      <div className="mt-4 flex items-center justify-between gap-3 text-xs text-tinta/65">
         <span>
           {r.firstAt
             ? `Melapor sejak ${r.firstAt.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`

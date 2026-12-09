@@ -109,7 +109,7 @@ export function CategoryStep({
                     {c.description && (
                       <span
                         className={cn(
-                          "mt-1 block text-sm leading-relaxed text-tinta/60",
+                          "mt-1 block text-sm leading-relaxed text-tinta/70",
                           i > 0 && "line-clamp-2",
                         )}
                       >
@@ -125,7 +125,7 @@ export function CategoryStep({
                     hasChildren && (
                       <ChevronRight
                         className={cn(
-                          "mt-1 size-5 shrink-0 text-tinta/60 transition",
+                          "mt-1 size-5 shrink-0 text-tinta/70 transition",
                           selected && "rotate-90 text-malam",
                         )}
                         aria-hidden="true"

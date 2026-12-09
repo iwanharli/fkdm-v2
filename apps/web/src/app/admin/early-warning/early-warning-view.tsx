@@ -36,7 +36,7 @@ export function EarlyWarningView() {
         <ListSkeleton label="sinyal" count={4} />
       ) : !signals.length ? (
         <Card title="Situasi normal" icon={ShieldCheck}>
-          <p className="text-sm text-tinta/60">
+          <p className="text-sm text-tinta/70">
             Tidak ada bidang yang melonjak di kecamatan mana pun di wilayah Anda. Halaman ini
             diperbarui otomatis.
           </p>
@@ -70,7 +70,7 @@ export function EarlyWarningView() {
                         {spike ? "Lonjakan" : "Naik"}
                       </span>
                       <span className="font-bold text-malam">{s.fieldName}</span>
-                      <span className="text-tinta/60">
+                      <span className="text-tinta/70">
                         di Kec. {s.districtName}
                         {s.cityName && `, ${shortRegion(s.cityName)}`}
                       </span>

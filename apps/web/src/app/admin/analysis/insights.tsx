@@ -32,7 +32,7 @@ export function SourceBadge({ provider, dark = false }: { provider: string; dark
             : "bg-white/10 text-white/70"
           : ai
             ? "bg-emas/20 text-malam"
-            : "bg-malam/[0.06] text-tinta/60",
+            : "bg-malam/[0.06] text-tinta/70",
       )}
       title={
         ai
@@ -54,7 +54,7 @@ export function FactsRow({
   dark?: boolean;
 }) {
   const change = facts.changePercent;
-  const muted = dark ? "text-white/55" : "text-tinta/55";
+  const muted = dark ? "text-white/70" : "text-tinta/65";
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
       <span className="font-extrabold tabular-nums">
@@ -64,7 +64,7 @@ export function FactsRow({
         <span
           className={cn(
             "inline-flex items-center gap-0.5 font-bold",
-            change > 0 ? "text-ondel" : "text-kelapa",
+            change > 0 ? "text-ondel" : "text-[#1d6b4c]",
           )}
         >
           {change > 0 ? (
@@ -115,7 +115,7 @@ export function AiCard({ summary }: { summary: Analysis["aiSummary"] }) {
       </div>
       {summary ? (
         <>
-          <p className="mt-3 flex items-center gap-2 text-xs text-white/55">
+          <p className="mt-3 flex items-center gap-2 text-xs text-white/70">
             Pekan {weekLabel(summary.weekStart, summary.weekEnd)}{" "}
             <SourceBadge provider={summary.provider} dark />
           </p>
@@ -151,7 +151,7 @@ export function KeywordsCard({ keywords }: { keywords: Analysis["keywords"] }) {
       subtitle="Frasa yang paling sering muncul di judul dan uraian laporan (sampel 500 laporan terbaru). Klik untuk melihat laporannya."
     >
       {!keywords.length ? (
-        <p className="py-6 text-center text-sm text-tinta/55">
+        <p className="py-6 text-center text-sm text-tinta/65">
           Belum ada frasa yang muncul di lebih dari satu laporan pada periode ini.
         </p>
       ) : (
@@ -173,9 +173,7 @@ export function KeywordsCard({ keywords }: { keywords: Analysis["keywords"] }) {
                     aria-hidden="true"
                   />
                   {k.phrase}
-                  <span className="text-[0.7em] font-normal text-tinta/60 tabular-nums">
-                    {k.count}
-                  </span>
+                  <span className="text-xs font-normal text-tinta/70 tabular-nums">{k.count}</span>
                 </Link>
               </li>
             );

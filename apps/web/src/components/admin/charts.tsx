@@ -72,7 +72,7 @@ export function RankedBars({
 
 export function Empty() {
   return (
-    <div className="flex h-48 flex-col items-center justify-center gap-2 text-center text-tinta/60">
+    <div className="flex h-48 flex-col items-center justify-center gap-2 text-center text-tinta/70">
       <Inbox className="size-8" aria-hidden="true" />
       <p className="text-sm">Belum ada laporan pada periode ini.</p>
     </div>
@@ -127,7 +127,7 @@ export function SegmentBar({ segments }: { segments: Segment[] }) {
             {s.icon}
             <span className="flex-1 text-tinta/75">{s.label}</span>
             <span className="font-bold text-malam tabular-nums">{nf.format(s.count)}</span>
-            <span className="w-12 text-right text-xs text-tinta/60 tabular-nums">
+            <span className="w-12 text-right text-xs text-tinta/70 tabular-nums">
               {pct(s.count)}%
             </span>
           </li>
@@ -220,12 +220,12 @@ export function TrendChart({ trend, variant }: { trend: Trend; variant: "bar" | 
         </ResponsiveContainer>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-semibold text-tinta/60 hover:text-malam">
+        <summary className="cursor-pointer font-semibold text-tinta/70 hover:text-malam">
           Lihat data
         </summary>
         <div className="mt-2 max-h-56 overflow-y-auto rounded-xl ring-1 ring-malam/10">
           <table className="w-full text-left">
-            <thead className="sticky top-0 bg-krem text-xs text-tinta/60">
+            <thead className="sticky top-0 bg-krem text-xs text-tinta/70">
               <tr>
                 <th className="px-3 py-2 font-semibold">Periode</th>
                 <th className="px-3 py-2 text-right font-semibold">Laporan</th>
@@ -408,7 +408,7 @@ export function Donut({
             value={total}
             className="text-3xl font-extrabold text-malam tabular-nums"
           />
-          <span className="text-xs text-tinta/55">Total</span>
+          <span className="text-xs text-tinta/65">Total</span>
         </div>
       </div>
       {/* Full-width legend: whole names, and a share bar per row in the slice colour. */}
@@ -438,7 +438,7 @@ export function Donut({
                   transition={{ duration: 0.8, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                 />
               </div>
-              <span className="shrink-0 text-xs text-tinta/60 tabular-nums">
+              <span className="shrink-0 text-xs text-tinta/70 tabular-nums">
                 {nf.format(p.count)} laporan
               </span>
             </div>

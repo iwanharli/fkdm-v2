@@ -103,7 +103,7 @@ export function TwoFactorCard() {
             <span
               className={cn(
                 "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl",
-                enabled ? "bg-kelapa/15 text-[#1d6b4c]" : "bg-malam/[0.06] text-tinta/60",
+                enabled ? "bg-kelapa/15 text-[#1d6b4c]" : "bg-malam/[0.06] text-tinta/70",
               )}
             >
               {enabled ? (
@@ -214,7 +214,7 @@ export function TwoFactorCard() {
               )}
             </div>
             <div className="min-w-0 flex-1 space-y-2 text-sm">
-              <p className="text-tinta/60">
+              <p className="text-tinta/70">
                 Tidak bisa memindai? Masukkan kunci ini secara manual:
               </p>
               <code className="block rounded-lg bg-krem/70 px-3 py-2 font-mono text-xs break-all text-malam">

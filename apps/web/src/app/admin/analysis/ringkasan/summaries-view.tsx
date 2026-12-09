@@ -40,9 +40,9 @@ export function SummariesView() {
         )
       ) : !data.items.length ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl bg-white px-6 text-center ring-1 ring-malam/[0.07]">
-          <Bot className="size-9 text-tinta/60" aria-hidden="true" />
+          <Bot className="size-9 text-tinta/70" aria-hidden="true" />
           <p className="font-bold text-malam">Belum ada ringkasan</p>
-          <p className="max-w-md text-sm text-tinta/55">
+          <p className="max-w-md text-sm text-tinta/65">
             Ringkasan dibuat setiap Senin pukul 06.00 WIB untuk pekan sebelumnya, untuk wilayah
             tugas Anda.
           </p>
@@ -71,7 +71,7 @@ export function SummariesView() {
                   <div className="mt-4 space-y-2 border-t border-malam/[0.06] pt-3">
                     <FactsRow facts={s.facts} />
                     {(s.facts.topCategories.length > 0 || s.facts.topRegions.length > 0) && (
-                      <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-tinta/60">
+                      <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-tinta/70">
                         {s.facts.topCategories.length > 0 && (
                           <span className="inline-flex items-center gap-1.5">
                             <Tags className="size-3.5" aria-hidden="true" />

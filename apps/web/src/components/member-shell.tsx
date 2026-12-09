@@ -199,7 +199,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
                   <>
                     <div className="border-b border-malam/[0.07] px-4 py-3">
                       <p className="truncate font-bold text-malam">{user.name}</p>
-                      <p className="truncate text-xs text-tinta/55">Pelapor · {user.code}</p>
+                      <p className="truncate text-xs text-tinta/65">Pelapor · {user.code}</p>
                     </div>
                     <Link
                       href="/profile"
@@ -328,7 +328,7 @@ function Tab({
         aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex flex-col items-center gap-1 py-1 text-xs font-semibold",
-          active ? "text-malam" : "text-tinta/60",
+          active ? "text-malam" : "text-tinta/70",
         )}
       >
         <span className="relative">
@@ -355,7 +355,7 @@ function Badge({
   return (
     <span
       className={cn(
-        "inline-flex min-w-4.5 items-center justify-center rounded-full bg-ondel px-1 text-[11px] leading-4.5 font-bold text-white",
+        "inline-flex min-w-4.5 items-center justify-center rounded-full bg-ondel px-1 text-xs leading-4.5 font-bold text-white",
         className,
       )}
     >

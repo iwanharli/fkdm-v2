@@ -63,7 +63,7 @@ export function RulesTab() {
           aria-invalid={errors.has(path) || undefined}
           className="pr-20"
         />
-        <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-tinta/55">
+        <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-tinta/65">
           {unit}
         </span>
       </div>
@@ -74,7 +74,7 @@ export function RulesTab() {
     <section className="max-w-3xl rounded-2xl bg-white shadow-[0_2px_8px_rgba(11,31,69,0.06)] ring-1 ring-malam/[0.07]">
       <header className="border-b border-malam/[0.07] px-5 py-4">
         <h2 className="font-extrabold text-malam">Tenggat tinjau & peringatan dini</h2>
-        <p className="text-sm text-tinta/55">
+        <p className="text-sm text-tinta/65">
           Berlaku untuk antrean, Kinerja Wilayah, eskalasi, ringkasan harian, dan Peringatan Dini.
           Aturan lokasi pelapor tidak diatur di sini.
         </p>
@@ -99,7 +99,7 @@ export function RulesTab() {
         </fieldset>
         <fieldset className="min-w-0 space-y-3">
           <legend className="mb-1 text-sm font-extrabold text-malam">Lonjakan</legend>
-          <p className="text-xs text-tinta/55">
+          <p className="text-xs text-tinta/65">
             Laporan satu bidang di satu kecamatan dalam 7 hari, dibanding rata-rata 4 minggu
             sebelumnya. Lonjakan memicu notifikasi ke petugas.
           </p>
@@ -116,7 +116,7 @@ export function RulesTab() {
         </fieldset>
         <fieldset className="min-w-0 space-y-3">
           <legend className="mb-1 text-sm font-extrabold text-malam">Naik</legend>
-          <p className="text-xs text-tinta/55">
+          <p className="text-xs text-tinta/65">
             Tanda lebih ringan, hanya tampil di halaman Peringatan Dini.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">

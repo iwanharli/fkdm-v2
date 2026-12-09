@@ -93,7 +93,7 @@ export function PagerBar({
         {pageItems(page, pages).map((item, i) =>
           item === "gap" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: gaps have no identity of their own
-            <span key={`gap-${i}`} className="px-1 text-tinta/60" aria-hidden="true">
+            <span key={`gap-${i}`} className="px-1 text-tinta/70" aria-hidden="true">
               …
             </span>
           ) : (

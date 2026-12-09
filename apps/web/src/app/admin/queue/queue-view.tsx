@@ -46,7 +46,7 @@ export function QueueView() {
               icon={AlarmClock}
               label="Lewat tenggat"
               value={d.counts.late}
-              tone={d.counts.late ? "bg-ondel text-white" : "bg-malam/[0.06] text-tinta/60"}
+              tone={d.counts.late ? "bg-ondel text-white" : "bg-malam/[0.06] text-tinta/70"}
             />
             <Tile
               icon={Siren}
@@ -64,7 +64,7 @@ export function QueueView() {
 
           {!d.urgent.length && !d.normal.length ? (
             <Card title="Semua sudah ditinjau" icon={CircleCheckBig}>
-              <p className="text-sm text-tinta/60">
+              <p className="text-sm text-tinta/70">
                 Tidak ada laporan yang menunggu keputusan di wilayah Anda. Laporan baru akan muncul
                 di sini.
               </p>
@@ -103,7 +103,7 @@ function Tile({
       </span>
       <div>
         <p className="text-3xl font-extrabold text-malam tabular-nums">{nf.format(value)}</p>
-        <p className="text-sm text-tinta/60">{label}</p>
+        <p className="text-sm text-tinta/70">{label}</p>
       </div>
     </div>
   );
@@ -161,7 +161,7 @@ function QueueRow({ r }: { r: ReportListItem }) {
             <span className="truncate font-bold text-malam group-hover:text-ondel">{r.title}</span>
             {r.sensitive && <SensitiveBadge />}
           </p>
-          <p className="mt-0.5 truncate text-xs text-tinta/55">
+          <p className="mt-0.5 truncate text-xs text-tinta/65">
             <span className="font-mono">{r.code}</span>
             {r.categoryName && ` · ${r.categoryName}`}
             {place.length > 0 && ` · ${place.join(", ")}`} · {r.reporterName}
@@ -182,7 +182,7 @@ function QueueRow({ r }: { r: ReportListItem }) {
             >
               {sla.state === "late" ? `Terlambat ${span(left)}` : `Sisa ${span(left)}`}
             </span>
-            <span className="text-tinta/55">
+            <span className="text-tinta/65">
               menunggu {span(Date.now() - r.createdAt.getTime())}
             </span>
           </div>

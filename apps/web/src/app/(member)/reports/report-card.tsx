@@ -80,7 +80,7 @@ export function ReportCard({ r, showReporter }: { r: ReportListItem; showReporte
 
         <Progress status={r.status} />
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-malam/[0.06] pt-3 text-xs text-tinta/60">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-malam/[0.06] pt-3 text-xs text-tinta/70">
           {place.length > 0 && (
             <span className="inline-flex min-w-0 items-center gap-1">
               <MapPin className="size-3.5 shrink-0 text-ondel" aria-hidden="true" />
@@ -98,7 +98,7 @@ export function ReportCard({ r, showReporter }: { r: ReportListItem; showReporte
               <Paperclip className="size-3.5" aria-hidden="true" /> {r.attachments}
             </span>
           )}
-          <span className="ml-auto font-mono text-tinta/50">{r.code}</span>
+          <span className="ml-auto font-mono text-tinta/65">{r.code}</span>
         </div>
         {showReporter && (
           <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-tinta/65">
@@ -136,7 +136,7 @@ function Progress({ status }: { status: ReportListItem["status"] }) {
           <span
             className={cn(
               "mt-1 block truncate text-xs",
-              s.done ? "font-semibold text-malam" : "text-tinta/55",
+              s.done ? "font-semibold text-malam" : "text-tinta/65",
             )}
           >
             {s.label}
