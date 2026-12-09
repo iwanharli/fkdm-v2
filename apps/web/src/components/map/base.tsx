@@ -64,7 +64,7 @@ export function MapTheme() {
   return null;
 }
 
-// Worker copied to public/ by scripts/copy-maplibre-worker.mjs.
+// Worker copied to public/ by scripts/copy-map-workers.mjs.
 setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 
 /** Red FKDM pin, anchored at its tip. */

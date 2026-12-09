@@ -1,19 +1,51 @@
 "use client";
 
 import type { MapPoint, RegionShape } from "@fkdm/shared";
+import "mapbox-gl/dist/mapbox-gl.css";
+import { version as MAPBOX_GL_VERSION } from "mapbox-gl/package.json";
 import type { MapLayerMouseEvent } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import MapView, {
-  Layer,
-  type MapRef,
-  Marker,
-  NavigationControl,
-  Source,
-} from "react-map-gl/maplibre";
+import * as mapbox from "react-map-gl/mapbox";
+import type { MapRef } from "react-map-gl/maplibre";
+import * as maplibre from "react-map-gl/maplibre";
 import Supercluster, { type ClusterProperties } from "supercluster";
 import { MAP_STYLE, MapTheme } from "@/components/map/base";
 import { shortRegion } from "@/lib/format";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+
+// With a Mapbox token this map is 3D: Mapbox GL JS and the Standard style (buildings and
+// landmarks, a tilted view, its own night lighting). Without one: MapLibre and the shared base
+// map. Both react-map-gl endpoints take the same props, so one body serves both.
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+const lib = (MAPBOX_TOKEN ? mapbox : maplibre) as unknown as typeof maplibre;
+const { default: MapView, Layer, Marker, NavigationControl, Source } = lib;
+const MAPBOX_PROPS = MAPBOX_TOKEN
+  ? {
+      mapboxAccessToken: MAPBOX_TOKEN,
+      mapStyle: "mapbox://styles/mapbox/standard",
+      language: "id",
+      maxPitch: 70,
+      // Loaded unbundled from public/vendor (scripts/copy-map-workers.mjs); typed against the
+      // MapLibre MapView this file is written for (see `lib`).
+      mapLib: loadMapboxGl() as never,
+    }
+  : { mapStyle: MAP_STYLE };
+/** Mapbox GL as a plain script (the version in the URL keeps browser caches honest). */
+function loadMapboxGl() {
+  const w = window as { mapboxgl?: unknown };
+  if (w.mapboxgl) return Promise.resolve(w.mapboxgl);
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = `/vendor/mapbox-gl.js?v=${MAPBOX_GL_VERSION}`;
+    script.onload = () => resolve(w.mapboxgl);
+    script.onerror = () => reject(new Error("Mapbox GL gagal dimuat"));
+    document.head.append(script);
+  });
+}
+
+/** Region shapes sit under the 3D buildings and the labels of the Standard style. */
+const UNDER_3D = MAPBOX_TOKEN ? { slot: "middle" } : {};
 
 // Same colours as the v1 map: cities blue, districts green, villages red.
 const LEVEL_STYLE: Record<number, { color: string; fill: number; line: number }> = {
@@ -22,7 +54,12 @@ const LEVEL_STYLE: Record<number, { color: string; fill: number; line: number }>
   4: { color: "#dc2626", fill: 0.3, line: 1 },
 };
 
-export const JAKARTA_VIEW = { latitude: -6.2022, longitude: 106.8379, zoom: 11.2 };
+export const JAKARTA_VIEW = {
+  latitude: -6.2022,
+  longitude: 106.8379,
+  zoom: 11.2,
+  ...(MAPBOX_TOKEN ? { pitch: 50, bearing: -12 } : {}),
+};
 
 type PointProps = { code: string; urgent: number; color: string };
 type ClusterProps = { urgent: number };
@@ -73,6 +110,17 @@ export default function MapCanvas({
   );
   const [hover, setHover] = useState<{ name: string; x: number; y: number } | null>(null);
   const hoveredId = useRef<number | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const { theme } = useTheme();
+
+  // Standard style: day or night lighting with the theme.
+  useEffect(() => {
+    if (!MAPBOX_TOKEN || !loaded || !theme) return;
+    const m = map.current?.getMap() as unknown as {
+      setConfigProperty: (scope: string, key: string, value: unknown) => void;
+    };
+    m?.setConfigProperty("basemap", "lightPreset", theme === "dark" ? "night" : "day");
+  }, [loaded, theme]);
 
   const collection = useMemo(
     () => ({
@@ -164,10 +212,13 @@ export default function MapCanvas({
         ref={map}
         initialViewState={JAKARTA_VIEW}
         minZoom={9.5}
-        mapStyle={MAP_STYLE}
+        {...MAPBOX_PROPS}
         style={{ width: "100%", height: "100%" }}
         interactiveLayerIds={["regions-fill"]}
-        onLoad={sync}
+        onLoad={() => {
+          sync();
+          setLoaded(true);
+        }}
         onMoveEnd={sync}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
@@ -178,23 +229,35 @@ export default function MapCanvas({
         }}
         cursor={hover ? "pointer" : "grab"}
       >
-        <NavigationControl position="top-left" showCompass={false} />
-        <MapTheme />
+        {/* The compass resets the tilt and turn of the 3D view. */}
+        <NavigationControl position="top-left" showCompass={!!MAPBOX_TOKEN} visualizePitch />
+        {!MAPBOX_TOKEN && <MapTheme />}
         <Source id="regions" type="geojson" data={collection}>
           <Layer
+            {...UNDER_3D}
             id="regions-fill"
             type="fill"
             paint={{
               "fill-color": style.color,
+              // Fades when zoomed in, so streets and 3D buildings stay clear under the tint.
               "fill-opacity": [
-                "case",
-                ["boolean", ["feature-state", "hover"], false],
-                style.fill + 0.15,
-                style.fill,
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                13,
+                [
+                  "case",
+                  ["boolean", ["feature-state", "hover"], false],
+                  style.fill + 0.15,
+                  style.fill,
+                ],
+                15.5,
+                ["case", ["boolean", ["feature-state", "hover"], false], 0.12, 0.04],
               ],
             }}
           />
           <Layer
+            {...UNDER_3D}
             id="regions-line"
             type="line"
             paint={{
