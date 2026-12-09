@@ -33,7 +33,7 @@ const MODEL_LABEL: Record<string, string> = {
 };
 
 /** Toggle with a label and a line of explanation. */
-function Switch({
+export function Switch({
   checked,
   onChange,
   label,

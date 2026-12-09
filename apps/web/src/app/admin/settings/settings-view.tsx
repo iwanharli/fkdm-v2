@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { AiTab } from "./ai-tab";
 import { AiUsageTab } from "./ai-usage-tab";
 import { FaqTab } from "./faq-tab";
+import { GeocodeTab } from "./geocode-tab";
 import { NotificationsTab } from "./notifications-tab";
 import { PagesTab } from "./pages-tab";
 import { RulesTab } from "./rules-tab";
@@ -16,6 +17,10 @@ const SECTIONS = {
     view: NotificationsTab,
   },
   aturan: { subtitle: "Tenggat tinjau dan ambang peringatan dini", view: RulesTab },
+  lokasi: {
+    subtitle: "Nama jalan otomatis di form laporan: kunci LocationIQ dan pemakaiannya",
+    view: GeocodeTab,
+  },
   "ai-penggunaan": {
     subtitle: "Saldo DeepSeek, biaya, token, dan riwayat setiap panggilan AI",
     view: AiUsageTab,

@@ -36,6 +36,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "settings.rules": "Mengubah tenggat & ambang peringatan",
   "settings.ai": "Mengubah pengaturan analisis AI",
   "settings.ai_reveal": "Membuka kunci API AI",
+  "settings.geocode": "Mengubah pengaturan nama jalan",
+  "settings.geocode_reveal": "Membuka kunci API LocationIQ",
   "settings.ai_run": "Menjalankan ulang analisis AI",
   "release.create": "Menambah catatan rilis",
   "release.update": "Mengubah catatan rilis",

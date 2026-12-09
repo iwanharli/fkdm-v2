@@ -31,7 +31,13 @@ import {
 import { getDashboard } from "./dashboard.ts";
 import { db } from "./db.ts";
 import { earlyWarning } from "./early-warning.ts";
-import { streetAt } from "./geocode.ts";
+import {
+  getGeocodeSettings,
+  revealGeocodeKey,
+  saveGeocode,
+  streetAt,
+  testGeocode,
+} from "./geocode.ts";
 import {
   createCategory,
   createUser,
@@ -512,6 +518,22 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input, context }) => testAi(input.apiKey, context.actor)),
+      geocode: os.admin.settings.geocode
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getGeocodeSettings()),
+      saveGeocode: os.admin.settings.saveGeocode
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveGeocode(input, context.actor)),
+      revealGeocodeKey: os.admin.settings.revealGeocodeKey
+        .use(authed)
+        .use(superadmin)
+        .handler(({ context }) => revealGeocodeKey(context.actor)),
+      testGeocode: os.admin.settings.testGeocode
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input }) => testGeocode(input.apiKey)),
       runAi: os.admin.settings.runAi
         .use(authed)
         .use(superadmin)

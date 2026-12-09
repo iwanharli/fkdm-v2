@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { streetText } from "./geocode.ts";
+import { streetText } from "./street-text.ts";
 
 test("street text: road, house number and RW when known", () => {
   expect(streetText({ road: "Jalan Kemang VI", city_block: "RW 05" })).toBe(

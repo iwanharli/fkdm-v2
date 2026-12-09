@@ -16,6 +16,7 @@ import {
   userStatuses,
 } from "./enums.ts";
 import { distanceMeters } from "./geo.ts";
+import { geocodeSettingsInput, geocodeSettingsView } from "./geocode.ts";
 import {
   avatarPresetIds,
   categoryRow,
@@ -1126,6 +1127,13 @@ export const contract = {
       revealAiKey: oc.output(z.object({ apiKey: z.string().nullable() })),
       /** A tiny request to the provider with the stored (or given) key. */
       testAi: oc
+        .input(z.object({ apiKey: z.string().trim().max(200).optional() }))
+        .output(z.object({ ok: z.boolean(), message: z.string() })),
+      /** Street names in the report form (LocationIQ key, on/off, today's use). */
+      geocode: oc.output(geocodeSettingsView),
+      saveGeocode: oc.input(geocodeSettingsInput).output(geocodeSettingsView),
+      revealGeocodeKey: oc.output(z.object({ apiKey: z.string().nullable() })),
+      testGeocode: oc
         .input(z.object({ apiKey: z.string().trim().max(200).optional() }))
         .output(z.object({ ok: z.boolean(), message: z.string() })),
       /** Queue the analysis of last week again for every scope. */

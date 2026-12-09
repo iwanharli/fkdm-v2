@@ -10,6 +10,7 @@ export function createDb(url: string) {
 export type Db = ReturnType<typeof createDb>;
 export {
   aiKeyOf,
+  decryptSecret,
   encryptSecret,
   loadAiSettings,
   type StoredAi,
