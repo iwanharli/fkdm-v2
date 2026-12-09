@@ -180,6 +180,7 @@ export function CommandCenter() {
   const [recenter, setRecenter] = useState(0);
   const [detail, setDetail] = useState<DetailKey | null>(null);
   const [mapRef, setMapRef] = useState<MapRef | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
 
   const shapes = useQuery({
     ...orpc.regions.shapes.queryOptions({ input: { parentCode: shapesParent } }),
@@ -369,6 +370,7 @@ export function CommandCenter() {
             layers={layers}
             recenter={recenter}
             onMap={setMapRef}
+            highlightCode={highlight}
             jakarta={province.data ? [province.data] : undefined}
             onRegionClick={(shape) => pickRegion(shape.code)}
             onPointClick={openReport}
@@ -582,7 +584,12 @@ export function CommandCenter() {
           className="cc-left pointer-events-none absolute top-[68px] left-3 z-10 hidden flex-col gap-2.5 overflow-hidden lg:flex [&>section]:pointer-events-auto [&>section]:shrink-0 [&>section:last-child]:min-h-0 [&>section:last-child]:flex-1"
         >
           <AlertnessPanel index={index} dash={dash.data} />
-          <RankingPanel rows={perf.data?.rows} level={perf.data?.level} onPick={pickRegion} />
+          <RankingPanel
+            rows={perf.data?.rows}
+            level={perf.data?.level}
+            onPick={pickRegion}
+            onFocus={setHighlight}
+          />
           <FeedPanel
             items={feed.data?.items}
             total={feed.data?.total}
@@ -1070,26 +1077,52 @@ function AlertnessPanel({
   );
 }
 
+/** The five busiest regions as an auto-advancing slider; the shown one is lit on the map. */
 function RankingPanel({
   rows,
   level,
   onPick,
+  onFocus,
 }: {
-  rows: { code: string; name: string; total: number; waiting: number }[] | undefined;
+  rows:
+    | {
+        code: string;
+        name: string;
+        total: number;
+        waiting: number;
+        late: number;
+        decided: number;
+      }[]
+    | undefined;
   level: string | undefined;
   onPick: (code: string) => void;
+  onFocus: (code: string | null) => void;
 }) {
   const top = [...(rows ?? [])]
     .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total)
-    .slice(0, 3);
-  const max = Math.max(1, ...top.map((r) => r.total));
+    .slice(0, 5);
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = top.length;
+  const at = count ? i % count : 0;
+  const r = top[at];
+  useEffect(() => {
+    if (count < 2 || paused) return;
+    const t = setInterval(() => setI((n) => (n + 1) % count), 6000);
+    return () => clearInterval(t);
+  }, [count, paused]);
+  useEffect(() => {
+    onFocus(r?.code ?? null);
+  }, [r?.code, onFocus]);
+  useEffect(() => () => onFocus(null), [onFocus]);
+  const max = Math.max(1, ...top.map((x) => x.total));
   return (
     <Panel
       icon={Trophy}
-      title="Wilayah teratas"
-      detail="ranking"
+      title={`${count || 5} wilayah teratas`}
       tone="text-[#8a5a00] bg-emas/20"
+      detail="ranking"
       aside={
         level && (
           <span className="text-xs font-bold tracking-[0.1em] text-tinta/70 uppercase">
@@ -1099,34 +1132,38 @@ function RankingPanel({
       }
     >
       {!rows ? (
-        <Lines n={3} />
-      ) : !top.length ? (
+        <Lines n={2} />
+      ) : !r ? (
         <p className="py-3 text-center text-sm text-tinta/70">Belum ada laporan di periode ini.</p>
       ) : (
-        <ol className="space-y-0.5">
-          {top.map((r, i) => (
-            <li key={r.code}>
-              <button
-                type="button"
-                onClick={() => onPick(r.code)}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-malam/[0.04]",
-                  i === 0 && "bg-emas/[0.1] ring-1 ring-emas/30",
-                )}
-              >
+        // biome-ignore lint/a11y/noStaticElementInteractions: hover only pauses the slider
+        <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.button
+              type="button"
+              key={r.code}
+              onClick={() => onPick(r.code)}
+              initial={{ opacity: 0, x: 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -18 }}
+              transition={{ duration: 0.25 }}
+              className="block w-full text-left"
+              title="Telusuri wilayah ini"
+            >
+              <span className="flex items-center gap-3">
                 <span
                   className={cn(
-                    "grid size-6 shrink-0 place-items-center rounded-md text-xs font-extrabold",
-                    i === 0 ? "bg-emas text-[#0b1736]" : "bg-malam/[0.06] text-malam",
+                    "grid size-10 shrink-0 place-items-center rounded-xl text-lg font-extrabold",
+                    at === 0 ? "bg-emas text-[#0b1736]" : "bg-malam/[0.07] text-malam",
                   )}
                 >
-                  {i + 1}
+                  {at + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-malam">
+                  <span className="block truncate text-base font-extrabold text-malam">
                     {shortRegion(r.name)}
                   </span>
-                  <span className="mt-1 block h-1 overflow-hidden rounded-full bg-malam/[0.06]">
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-malam/[0.06]">
                     <motion.span
                       className="block h-full rounded-full bg-gradient-to-r from-emas to-[#f97316]"
                       initial={{ width: 0 }}
@@ -1135,17 +1172,81 @@ function RankingPanel({
                   </span>
                 </span>
                 <span className="text-right">
-                  <span className="block text-base leading-none font-extrabold text-[#8a5a00] tabular-nums">
+                  <span className="block text-2xl leading-none font-extrabold text-[#8a5a00] tabular-nums">
                     {nf.format(r.total)}
                   </span>
-                  <span className="text-xs text-tinta/70">
-                    {r.waiting ? `${nf.format(r.waiting)} menunggu` : "tuntas"}
-                  </span>
+                  <span className="text-xs text-tinta/70">laporan</span>
                 </span>
+              </span>
+              <span className="mt-2.5 grid grid-cols-3 gap-1.5 text-center">
+                {[
+                  { label: "Menunggu", value: nf.format(r.waiting) },
+                  { label: "Lewat", value: nf.format(r.late), red: r.late > 0 },
+                  {
+                    label: "Diputuskan",
+                    value: r.total ? `${Math.round((r.decided / r.total) * 100)}%` : "-",
+                  },
+                ].map((x) => (
+                  <span key={x.label} className={cn(WELL, "px-2 py-1.5")}>
+                    <span
+                      className={cn(
+                        "block text-sm font-extrabold tabular-nums",
+                        x.red ? "text-ondel" : "text-malam",
+                      )}
+                    >
+                      {x.value}
+                    </span>
+                    <span className="block text-xs text-tinta/70">{x.label}</span>
+                  </span>
+                ))}
+              </span>
+            </motion.button>
+          </AnimatePresence>
+          {count > 1 && (
+            <div className="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Wilayah sebelumnya"
+                onClick={() => setI((n) => (n - 1 + count) % count)}
+                className="grid size-6 place-items-center rounded-md text-tinta/70 ring-1 ring-malam/15 hover:text-malam"
+              >
+                <ChevronLeft className="size-3.5" />
               </button>
-            </li>
-          ))}
-        </ol>
+              <span className="flex flex-1 items-center justify-center gap-1.5">
+                {top.map((x, n) => (
+                  <button
+                    key={x.code}
+                    type="button"
+                    aria-label={`Tampilkan ${shortRegion(x.name)}`}
+                    onClick={() => setI(n)}
+                    className={cn(
+                      "relative h-1.5 overflow-hidden rounded-full transition-all",
+                      n === at ? "w-8 bg-malam/15" : "w-1.5 bg-malam/20 hover:bg-malam/35",
+                    )}
+                  >
+                    {n === at && (
+                      <motion.span
+                        key={`${x.code}-${paused}`}
+                        className="absolute inset-y-0 left-0 bg-emas"
+                        initial={{ width: paused ? "100%" : "0%" }}
+                        animate={{ width: "100%" }}
+                        transition={{ duration: paused ? 0 : 6, ease: "linear" }}
+                      />
+                    )}
+                  </button>
+                ))}
+              </span>
+              <button
+                type="button"
+                aria-label="Wilayah berikutnya"
+                onClick={() => setI((n) => (n + 1) % count)}
+                className="grid size-6 place-items-center rounded-md text-tinta/70 ring-1 ring-malam/15 hover:text-malam"
+              >
+                <ChevronRight className="size-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </Panel>
   );

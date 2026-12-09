@@ -157,6 +157,7 @@ export default function MapCanvas({
   recenter = 0,
   onMap,
   jakarta,
+  highlightCode = null,
   onRegionClick,
   onPointClick,
 }: {
@@ -181,6 +182,8 @@ export default function MapCanvas({
   onMap?: (map: MapRef) => void;
   /** Jakarta's cities: everything outside them is veiled (labels too), so Jakarta stands out. */
   jakarta?: RegionShape[];
+  /** A region to spotlight (the command center's top-regions slider): gold edge and tint. */
+  highlightCode?: string | null;
   onRegionClick: (shape: RegionShape) => void;
   onPointClick: (code: string) => void;
 }) {
@@ -415,6 +418,25 @@ export default function MapCanvas({
                   style.line + 2.5,
                   style.line,
                 ],
+              }}
+            />
+            <Layer
+              {...UNDER_3D}
+              id="regions-highlight-fill"
+              type="fill"
+              filter={["==", ["get", "code"], highlightCode ?? ""]}
+              paint={{ "fill-color": "#f5b82e", "fill-opacity": 0.22, ...LIT("fill") }}
+            />
+            <Layer
+              {...UNDER_3D}
+              id="regions-highlight-line"
+              type="line"
+              filter={["==", ["get", "code"], highlightCode ?? ""]}
+              paint={{
+                "line-color": "#f5b82e",
+                "line-width": 4,
+                "line-blur": 0.6,
+                ...LIT("line"),
               }}
             />
           </Source>
