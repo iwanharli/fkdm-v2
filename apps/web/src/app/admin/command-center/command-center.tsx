@@ -1674,7 +1674,7 @@ function LiveStrip({
                   aria-hidden={copy || undefined}
                   onClick={() => onPick(r.code)}
                   className={cn(
-                    "group relative flex h-full w-80 shrink-0 items-center gap-2.5 overflow-hidden rounded-xl bg-malam/[0.035] py-2 pr-3 pl-3.5 text-left ring-1 ring-malam/[0.07] transition hover:bg-malam/[0.07]",
+                    "group relative flex h-full w-80 shrink-0 items-stretch gap-2.5 overflow-hidden rounded-xl bg-malam/[0.035] py-2 pr-3 pl-3.5 text-left ring-1 ring-malam/[0.07] transition hover:bg-malam/[0.07]",
                     activeCode === r.code && "ring-malam/30",
                     isNew &&
                       "bg-emas/[0.14] shadow-[0_0_18px_-4px_rgba(245,184,46,0.8)] ring-emas/60",
@@ -1686,12 +1686,12 @@ function LiveStrip({
                       background: r.urgency === "high" ? "#d62839" : (r.categoryColor ?? "#64748b"),
                     }}
                   />
-                  <span className="min-w-0 flex-1">
-                    {/* Two lines for the title, so long titles stay whole. */}
+                  {/* Title at the top (up to two lines), details on the bottom line: every card lines up. */}
+                  <span className="flex min-w-0 flex-1 flex-col justify-between">
                     <span className="line-clamp-2 text-sm leading-snug font-bold text-malam group-hover:text-ondel">
                       {r.title}
                     </span>
-                    <span className="mt-1 flex items-center gap-1.5 text-xs text-tinta/70">
+                    <span className="flex items-center gap-1.5 text-xs text-tinta/70">
                       {isNew && (
                         <span className="shrink-0 rounded bg-emas px-1.5 leading-4 font-extrabold text-[#0b1736]">
                           BARU
