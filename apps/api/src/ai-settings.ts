@@ -27,6 +27,7 @@ import { rows, TZ } from "./sql.ts";
 const view = (s: StoredAi): AiSettingsView => ({
   enabled: s.enabled,
   model: s.model,
+  agencyModel: s.agencyModel,
   includeExcerpts: s.includeExcerpts,
   minReports: s.minReports,
   prices: s.prices,
@@ -44,6 +45,7 @@ export async function saveAi(input: z.output<typeof aiSettingsInput>, actor: Act
     ...current,
     enabled: input.enabled,
     model: input.model,
+    agencyModel: input.agencyModel,
     includeExcerpts: input.includeExcerpts,
     minReports: input.minReports,
     prices: input.prices,
@@ -58,6 +60,7 @@ export async function saveAi(input: z.output<typeof aiSettingsInput>, actor: Act
   await audit(actor, "settings.ai", "setting", "ai", {
     enabled: next.enabled,
     model: next.model,
+    agencyModel: next.agencyModel,
     includeExcerpts: next.includeExcerpts,
     minReports: next.minReports,
     keyChanged: input.apiKey !== undefined,

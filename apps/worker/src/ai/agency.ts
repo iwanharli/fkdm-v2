@@ -192,15 +192,15 @@ async function writeAdvice(
   }));
   const usage = {
     purpose: "agency" as const,
-    model: ai.model,
-    prices: priceOf(ai.prices, ai.model),
+    model: ai.agencyModel,
+    prices: priceOf(ai.prices, ai.agencyModel),
     regionCode: agency.regionCode,
     weekStart,
   };
   const started = Date.now();
   const { text, tokens } = await deepseekChat({
     apiKey,
-    model: ai.model,
+    model: ai.agencyModel,
     system: AGENCY_SYSTEM_PROMPT,
     user: agencyPrompt({
       agency,
@@ -236,7 +236,7 @@ async function writeAdvice(
     ok: !!brief,
     error: brief ? null : "Jawaban AI tidak sesuai format brief",
   });
-  return { brief, provider: brief ? `deepseek:${ai.model}` : "template" };
+  return { brief, provider: brief ? `deepseek:${ai.agencyModel}` : "template" };
 }
 
 /**
@@ -255,7 +255,13 @@ export async function briefAgency(agency: AgencyRow, weekStart: string, force = 
   const { facts, reports } = await buildAgencyFacts(agency, weekStart);
   let brief: AgencyAdvice | null = null;
   let provider = "template";
-  if (apiKey && facts.total > 0)
+  // AI only when there is something to advise on; a quiet week keeps the numbers alone.
+  const notable =
+    facts.hotspots.length > 0 ||
+    facts.urgent > 0 ||
+    facts.spikes.length > 0 ||
+    facts.total >= ai.minReports;
+  if (apiKey && facts.total > 0 && notable)
     try {
       ({ brief, provider } = await writeAdvice(agency, weekStart, facts, reports, ai, apiKey));
     } catch (error) {

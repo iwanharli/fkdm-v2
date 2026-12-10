@@ -5,6 +5,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import {
   AI_SETTING,
   type AiPriceTable,
+  DEFAULT_AI_AGENCY_MODEL,
   DEFAULT_AI_LOW_BALANCE,
   DEFAULT_AI_MIN_REPORTS,
   DEFAULT_AI_MODEL,
@@ -17,6 +18,7 @@ import * as schema from "./schema/index.ts";
 export type StoredAi = {
   enabled: boolean;
   model: string;
+  agencyModel: string;
   includeExcerpts: boolean;
   minReports: number;
   prices: AiPriceTable;
@@ -30,6 +32,7 @@ export type StoredAi = {
 const DEFAULTS: StoredAi = {
   enabled: true,
   model: DEFAULT_AI_MODEL,
+  agencyModel: DEFAULT_AI_AGENCY_MODEL,
   includeExcerpts: false,
   minReports: DEFAULT_AI_MIN_REPORTS,
   prices: DEFAULT_AI_PRICES,

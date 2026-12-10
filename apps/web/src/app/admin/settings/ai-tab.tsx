@@ -76,7 +76,7 @@ export function AiTab() {
 
   const [form, setForm] = useState<Pick<
     AiSettingsView,
-    "enabled" | "model" | "includeExcerpts" | "minReports" | "prices" | "lowBalance"
+    "enabled" | "model" | "agencyModel" | "includeExcerpts" | "minReports" | "prices" | "lowBalance"
   > | null>(null);
   const [newKey, setNewKey] = useState("");
   const [shown, setShown] = useState<string | null>(null);
@@ -85,6 +85,7 @@ export function AiTab() {
       setForm({
         enabled: stored.data.enabled,
         model: stored.data.model,
+        agencyModel: stored.data.agencyModel,
         includeExcerpts: stored.data.includeExcerpts,
         minReports: stored.data.minReports,
         prices: stored.data.prices,
@@ -108,6 +109,7 @@ export function AiTab() {
       const next = await save.mutateAsync({
         ...form,
         model: form.model as (typeof AI_MODELS)[number],
+        agencyModel: form.agencyModel as (typeof AI_MODELS)[number],
         apiKey,
       });
       queryClient.setQueryData(orpc.admin.settings.ai.queryKey(), next);
@@ -219,19 +221,38 @@ export function AiTab() {
               label="Gunakan AI untuk analisis mingguan"
               hint="Bila mati atau gagal, ringkasan memakai templat kalimat dari angka yang sama."
             />
-            <div>
-              <p className="mb-1.5 text-sm font-bold text-malam">Model</p>
-              <Select
-                aria-label="Model"
-                value={form.model}
-                onChange={(e) => setForm({ ...form, model: e.target.value })}
-              >
-                {AI_MODELS.map((m) => (
-                  <option key={m} value={m}>
-                    {MODEL_LABEL[m] ?? m}
-                  </option>
-                ))}
-              </Select>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="mb-1.5 text-sm font-bold text-malam">Model analisis mingguan</p>
+                <Select
+                  aria-label="Model analisis mingguan"
+                  value={form.model}
+                  onChange={(e) => setForm({ ...form, model: e.target.value })}
+                >
+                  {AI_MODELS.map((m) => (
+                    <option key={m} value={m}>
+                      {MODEL_LABEL[m] ?? m}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <p className="mb-1.5 text-sm font-bold text-malam">Model brief instansi</p>
+                <Select
+                  aria-label="Model brief instansi"
+                  value={form.agencyModel}
+                  onChange={(e) => setForm({ ...form, agencyModel: e.target.value })}
+                >
+                  {AI_MODELS.map((m) => (
+                    <option key={m} value={m}>
+                      {MODEL_LABEL[m] ?? m}
+                    </option>
+                  ))}
+                </Select>
+                <p className="mt-1.5 text-xs text-tinta/65">
+                  Satu panggilan per instansi per pekan; model hemat cukup.
+                </p>
+              </div>
             </div>
             <div>
               <p className="mb-1.5 text-sm font-bold text-malam">
@@ -250,7 +271,8 @@ export function AiTab() {
                 />
                 <span className="text-sm text-tinta/70">
                   laporan per pekan per wilayah. Di bawahnya cukup ringkasan templat, tanpa biaya
-                  AI.
+                  AI. Brief instansi tetap memakai AI di bawah angka ini bila ada titik rawan,
+                  laporan mendesak, atau kenaikan.
                 </span>
               </div>
             </div>
@@ -375,6 +397,12 @@ export function AiTab() {
             <div className="flex justify-between gap-3">
               <dt className="text-white/65">AI dipakai bila</dt>
               <dd className="font-bold">≥ {s.minReports} laporan/pekan</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-white/65">Brief instansi</dt>
+              <dd className="text-right font-bold">
+                {MODEL_LABEL[s.agencyModel] ?? s.agencyModel}
+              </dd>
             </div>
           </dl>
           {status && (

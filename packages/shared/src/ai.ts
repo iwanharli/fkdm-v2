@@ -8,6 +8,8 @@ export const AI_SETTING = "ai";
 /** Model ids of the DeepSeek API (GET /models). */
 export const AI_MODELS = ["deepseek-flash", "deepseek-v4-pro"] as const;
 export const DEFAULT_AI_MODEL = "deepseek-flash";
+/** Agency briefs are short and many: the cheaper model by default. */
+export const DEFAULT_AI_AGENCY_MODEL = "deepseek-flash";
 /** Below this many reports in a week the template is enough; no AI call. */
 export const DEFAULT_AI_MIN_REPORTS = 5;
 
@@ -44,6 +46,8 @@ export const aiCost = (
 export const aiSettingsView = z.object({
   enabled: z.boolean(),
   model: z.string(),
+  /** Model for the agency briefs (one call per agency per week). */
+  agencyModel: z.string(),
   /** Send redacted report excerpts (not only aggregate numbers) to the AI provider. */
   includeExcerpts: z.boolean(),
   /** Weeks with fewer reports than this get the template, saving AI calls. */
@@ -67,6 +71,7 @@ export type AiSettingsView = z.infer<typeof aiSettingsView>;
 export const aiSettingsInput = z.object({
   enabled: z.boolean(),
   model: z.enum(AI_MODELS),
+  agencyModel: z.enum(AI_MODELS),
   includeExcerpts: z.boolean(),
   minReports: z.number().int().min(1).max(500),
   prices: aiPriceTable,
