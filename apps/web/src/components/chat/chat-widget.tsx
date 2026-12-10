@@ -180,7 +180,7 @@ function when(ts: number) {
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 }
 
-function RoomTile({ code, className }: { code: string | null; className?: string }) {
+export function RoomTile({ code, className }: { code: string | null; className?: string }) {
   const tile = TILE[code?.length ?? 0];
   return (
     <span
