@@ -101,7 +101,7 @@ function ShareDialog({
                     onClick={() => share(r.id)}
                     className="flex w-full items-center gap-3 rounded-2xl p-2.5 text-left ring-1 ring-malam/[0.08] transition hover:bg-krem disabled:opacity-60"
                   >
-                    <RoomTile code={roomCode} className="size-10 text-[10px]" />
+                    <RoomTile code={roomCode} className="size-10 text-[12px]" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-malam">{name}</span>
                       <span className="text-xs text-tinta/60">
@@ -130,8 +130,18 @@ function ShareDialog({
 }
 
 // Region level from the code length: the tint of each room's tile.
-// Every room tile looks the same: a soft gold square with the last part of the region code.
-const TILE = "bg-emas/20 text-[#0b1736] ring-1 ring-emas/30";
+// One look per region level, all in the navy-and-gold palette, readable in both themes:
+// provinsi solid gold, kota navy with gold, kecamatan gold outline, kelurahan soft cream.
+const TILE: Record<number, { style: string; label: string }> = {
+  2: {
+    style:
+      "bg-[linear-gradient(135deg,#ffd77a,#f5b82e)] text-[#0b1736] shadow-[0_6px_14px_-8px_rgba(245,184,46,0.9)]",
+    label: "PROV",
+  },
+  5: { style: "bg-malam text-emas", label: "KOTA" },
+  8: { style: "bg-emas/15 text-malam ring-[1.5px] ring-inset ring-emas", label: "KEC" },
+  13: { style: "bg-krem-2 text-malam ring-1 ring-inset ring-malam/10", label: "KEL" },
+};
 const LEVEL: Record<number, string> = {
   2: "Provinsi",
   5: "Kota/Kab.",
@@ -168,16 +178,20 @@ function when(ts: number) {
 }
 
 function RoomTile({ code, className }: { code: string | null; className?: string }) {
+  const tile = TILE[code?.length ?? 0];
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-[13px] px-1 text-center leading-tight font-extrabold",
-        TILE,
+        "flex shrink-0 flex-col items-center justify-center rounded-[14px] px-1 text-center leading-none font-extrabold",
+        tile?.style ?? "bg-krem-2 text-malam",
         className,
       )}
     >
-      {code ? (code.split(".").at(-1) ?? code) : "#"}
+      {tile && (
+        <span className="mb-0.5 text-[7.5px] tracking-[0.08em] opacity-70">{tile.label}</span>
+      )}
+      <span>{code ? (code.split(".").at(-1) ?? code) : "#"}</span>
     </span>
   );
 }
@@ -231,7 +245,7 @@ function RoomList({
                     : "hover:bg-krem/70",
                 )}
               >
-                <RoomTile code={code} className="size-11 text-[10px]" />
+                <RoomTile code={code} className="size-11 text-[13px]" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-sm font-bold text-malam">{name}</span>
@@ -491,7 +505,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
       )}
-      <RoomTile code={splitRoomName(room.name).code} className="size-9 text-[9px]" />
+      <RoomTile code={splitRoomName(room.name).code} className="size-10 text-[12px]" />
       <div className="min-w-0 flex-1">
         <h2 className="truncate text-[15px] font-extrabold text-malam">
           {splitRoomName(room.name).name}
