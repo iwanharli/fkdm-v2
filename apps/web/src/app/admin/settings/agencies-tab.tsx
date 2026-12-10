@@ -330,7 +330,8 @@ function AgencyDialog({
           <span className="text-sm">
             <b className="text-malam">Aktif</b>
             <span className="block text-xs text-tinta/65">
-              Instansi nonaktif tidak mendapat brief baru; brief lama tetap tersimpan.
+              Instansi nonaktif tidak mendapat brief sendiri, tetapi tetap bisa disarankan sebagai
+              pelaksana di analisis mingguan.
             </span>
           </span>
         </label>

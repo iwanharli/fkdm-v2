@@ -482,13 +482,14 @@ async function deepFacts(
       ${from} ${cats}
       where ${live} and ${week(weekStart)} and r.status <> 'rejected'
       order by r.urgency desc, r.created_at desc limit 60`),
-    // Agencies working in this region (Jakarta-wide ones, or inside it, or around it).
+    // Agencies working in this region (Jakarta-wide ones, or inside it, or around it). Inactive
+    // ones count too: "active" only decides who gets a brief of their own.
     rows<{ name: string; categories: string[] }>(sql`
       select a.name, array(select c.name from ${schema.agencyCategories} ac
           join ${schema.categories} c on c.id = ac.category_id
           where ac.agency_id = a.id order by c.name) as categories
       from ${schema.agencies} a
-      where a.is_active and (${
+      where (${
         scope
           ? sql`a.region_code is null or a.region_code = ${scope}
               or ${scope} like a.region_code || '.%' or a.region_code like ${scope} || '.%'`
