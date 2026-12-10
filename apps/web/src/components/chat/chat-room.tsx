@@ -1333,8 +1333,7 @@ export function ChatRoomView({
           </div>
         )}
         <p className="mt-1.5 hidden text-[11px] text-tinta/50 md:block">
-          Enter untuk kirim, Shift+Enter untuk baris baru, @ untuk menyebut, mikrofon untuk pesan
-          suara. Foto dan berkas bisa ditempel atau diseret ke sini.
+          Enter untuk kirim, Shift+Enter untuk baris baru, @ untuk menyebut
         </p>
       </div>
     </div>
