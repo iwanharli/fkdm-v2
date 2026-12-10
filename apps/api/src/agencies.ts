@@ -10,6 +10,7 @@ import {
 } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { eq, sql } from "drizzle-orm";
+import { inside } from "./agency-scope.ts";
 import { db } from "./db.ts";
 import { type Actor, audit, rethrowConflict } from "./management.ts";
 import { queueAgencyBriefs } from "./queue.ts";
@@ -24,10 +25,6 @@ type Row = {
   isActive: boolean;
   categoryIds: string[] | null;
 };
-
-/** The agency's region lies inside the staff member's (a Jakarta-wide one only for province staff). */
-const inside = (scope: string | null, region: string | null) =>
-  !scope || (!!region && (region === scope || region.startsWith(`${scope}.`)));
 
 export async function listAgencies(scope: string | null, superadmin: boolean) {
   const found = await rows<Row>(sql`
