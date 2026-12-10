@@ -130,12 +130,8 @@ function ShareDialog({
 }
 
 // Region level from the code length: the tint of each room's tile.
-const TILE: Record<number, string> = {
-  2: "bg-ondel text-white",
-  5: "bg-malam text-white",
-  8: "bg-emas text-malam",
-  13: "bg-[#cfe8f6] text-[#1f5f87]",
-};
+// Every room tile looks the same: a soft gold square with the last part of the region code.
+const TILE = "bg-emas/20 text-[#0b1736] ring-1 ring-emas/30";
 const LEVEL: Record<number, string> = {
   2: "Provinsi",
   5: "Kota/Kab.",
@@ -177,7 +173,7 @@ function RoomTile({ code, className }: { code: string | null; className?: string
       aria-hidden="true"
       className={cn(
         "flex shrink-0 items-center justify-center rounded-[13px] px-1 text-center leading-tight font-extrabold",
-        TILE[code?.length ?? 0] ?? "bg-krem-2 text-malam",
+        TILE,
         className,
       )}
     >
@@ -207,7 +203,7 @@ function RoomList({
         <label htmlFor="chat-room-search" className="sr-only">
           Cari ruang
         </label>
-        <div className="flex h-10 items-center gap-2 rounded-xl bg-krem px-3">
+        <div className="flex h-10 items-center gap-2 rounded-xl bg-krem px-3 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-emas/60">
           <Search className="size-4 text-tinta/55" aria-hidden="true" />
           <input
             id="chat-room-search"
@@ -218,7 +214,7 @@ function RoomList({
           />
         </div>
       </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+      <ul className="scroll-quiet min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
         {shown.map((r) => {
           const { name, code } = splitRoomName(r.name);
           const active = r.id === activeId;
@@ -230,7 +226,9 @@ function RoomList({
                 aria-current={active ? "true" : undefined}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition",
-                  active ? "bg-krem ring-1 ring-malam/[0.08]" : "hover:bg-krem/70",
+                  active
+                    ? "bg-emas/[0.12] shadow-[inset_3px_0_0_var(--color-emas)]"
+                    : "hover:bg-krem/70",
                 )}
               >
                 <RoomTile code={code} className="size-11 text-[10px]" />
@@ -240,7 +238,7 @@ function RoomList({
                     <span
                       className={cn(
                         "shrink-0 text-[11px]",
-                        r.unread ? "font-bold text-ondel" : "text-tinta/55",
+                        r.unread ? "font-bold text-[#8a5a00]" : "text-tinta/55",
                       )}
                     >
                       {when(r.lastTs)}
@@ -251,7 +249,7 @@ function RoomList({
                       className={cn(
                         "truncate text-[13px]",
                         r.typing.length
-                          ? "font-semibold text-[#1d6b4c]"
+                          ? "font-semibold text-[#8a5a00]"
                           : r.unread
                             ? "font-semibold text-tinta"
                             : "text-tinta/65",
@@ -260,7 +258,7 @@ function RoomList({
                       {lastLine(r, userId)}
                     </span>
                     {r.unread > 0 && (
-                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-ondel px-1.5 text-[11px] font-extrabold text-white">
+                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emas px-1.5 text-[11px] font-extrabold text-[#0b1736]">
                         {r.unread > 99 ? "99+" : r.unread}
                         <span className="sr-only"> pesan belum dibaca</span>
                       </span>
@@ -445,7 +443,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
         <Link
           href="/admin/chat"
           onClick={() => setOpen(false)}
-          className="hidden size-9 items-center justify-center rounded-xl hover:bg-white/10 md:flex"
+          className="hidden size-9 items-center justify-center rounded-xl text-tinta/60 transition hover:bg-krem hover:text-malam md:flex"
           aria-label="Kelola chat"
           title="Kelola chat"
         >
@@ -455,7 +453,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(false)}
-        className="flex size-9 items-center justify-center rounded-xl hover:bg-white/10"
+        className="flex size-9 items-center justify-center rounded-xl text-tinta/60 transition hover:bg-krem hover:text-malam"
         aria-label="Perkecil diskusi wilayah"
         title="Perkecil"
       >
@@ -465,10 +463,13 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
   );
 
   const listHeader = (
-    <header className="flex items-center gap-2 bg-malam py-3 pr-2 pl-4 text-white">
+    <header className="flex items-center gap-2 border-b border-malam/[0.07] bg-white py-3.5 pr-2 pl-5">
       <div className="min-w-0 flex-1">
-        <h2 className="text-base font-extrabold">Diskusi Wilayah</h2>
-        <p className="truncate text-xs text-white/70">
+        <h2 className="flex items-center gap-2 text-base font-extrabold text-malam">
+          <span className="size-2 rounded-full bg-emas" aria-hidden="true" />
+          Diskusi Wilayah
+        </h2>
+        <p className="truncate text-xs text-tinta/60">
           {chat
             ? `${rooms.length} ruang${unread ? `, ${unread} belum dibaca` : ""}`
             : "Ruang diskusi wilayah Anda"}
@@ -479,12 +480,12 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
   );
 
   const roomHeader = room && (
-    <header className="flex items-center gap-2 border-b border-malam/[0.07] bg-malam py-2.5 pr-2 pl-2 text-white md:pl-4">
+    <header className="flex items-center gap-2.5 border-b border-malam/[0.07] bg-white py-2.5 pr-2 pl-2 md:pl-4">
       {!wide && (
         <button
           type="button"
           onClick={() => setRoomId(null)}
-          className="flex size-10 items-center justify-center rounded-xl hover:bg-white/10"
+          className="flex size-10 items-center justify-center rounded-xl text-tinta/60 transition hover:bg-krem hover:text-malam"
           aria-label="Kembali ke daftar ruang"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
@@ -492,10 +493,12 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
       )}
       <RoomTile code={splitRoomName(room.name).code} className="size-9 text-[9px]" />
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-[15px] font-extrabold">{splitRoomName(room.name).name}</h2>
-        <p className="truncate text-xs text-white/70">
+        <h2 className="truncate text-[15px] font-extrabold text-malam">
+          {splitRoomName(room.name).name}
+        </h2>
+        <p className="truncate text-xs text-tinta/60">
           {typingLine(room) ? (
-            <span className="text-emas-2">{typingLine(room)}…</span>
+            <span className="font-semibold text-[#8a5a00]">{typingLine(room)}…</span>
           ) : (
             [
               LEVEL[splitRoomName(room.name).code?.length ?? 0],
@@ -512,15 +515,15 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
         onClick={() => setShowMembers((s) => !s)}
         aria-pressed={showMembers}
         className={cn(
-          "flex size-9 items-center justify-center rounded-xl hover:bg-white/10",
-          showMembers && "bg-white/15",
+          "flex size-9 items-center justify-center rounded-xl text-tinta/60 transition hover:bg-krem hover:text-malam",
+          showMembers && "bg-emas/20 text-malam",
         )}
         aria-label="Anggota ruang"
         title="Anggota ruang"
       >
         <Users className="size-[18px]" aria-hidden="true" />
       </button>
-      {wide && <span className="mx-1 h-6 w-px bg-white/15" aria-hidden="true" />}
+      {wide && <span className="mx-1 h-6 w-px bg-malam/10" aria-hidden="true" />}
       {windowButtons}
     </header>
   );
@@ -531,15 +534,23 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
       <button
         type="button"
         onClick={retry}
-        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-malam px-4 py-2 text-sm font-bold text-white"
+        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-emas px-4 py-2 text-sm font-bold text-[#0b1736]"
       >
         <RotateCw className="size-4" aria-hidden="true" /> Coba lagi
       </button>
     </div>
   ) : !chat || state.status === "connecting" ? (
-    <div className="m-auto flex flex-col items-center gap-3 p-6 text-sm text-tinta/65">
-      <Spinner className="size-6 text-malam/50" />
-      Menyambungkan ke ruang wilayah…
+    <div className="flex-1 space-y-1 p-3" aria-busy="true">
+      <p className="sr-only">Menyambungkan ke ruang wilayah…</p>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="flex items-center gap-3 rounded-2xl p-2.5">
+          <span className="size-11 shrink-0 animate-pulse rounded-[13px] bg-krem-2" />
+          <span className="flex-1 space-y-2">
+            <span className="block h-3 w-2/3 animate-pulse rounded-full bg-krem-2" />
+            <span className="block h-2.5 w-5/6 animate-pulse rounded-full bg-krem" />
+          </span>
+        </div>
+      ))}
     </div>
   ) : null;
 
@@ -548,7 +559,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
       {open && (
         <section
           aria-label="Diskusi wilayah"
-          className="fixed inset-0 z-[60] flex overflow-hidden bg-white shadow-[0_28px_70px_-14px_rgba(11,23,54,0.4),0_4px_14px_rgba(11,23,54,0.08)] motion-safe:animate-[chat-in_180ms_ease-out] md:inset-auto md:right-6 md:bottom-24 md:h-[min(680px,calc(100dvh-8rem))] md:w-[min(960px,calc(100vw-3rem))] md:rounded-[22px] md:ring-1 md:ring-malam/[0.08]"
+          className="fixed inset-0 z-[60] flex overflow-hidden bg-white shadow-[0_28px_70px_-14px_rgba(11,23,54,0.4),0_4px_14px_rgba(11,23,54,0.08)] motion-safe:animate-[chat-in_180ms_ease-out] md:inset-auto md:right-6 md:bottom-24 md:h-[min(680px,calc(100dvh-8rem))] md:w-[min(960px,calc(100vw-3rem))] md:rounded-[26px] md:ring-1 md:ring-malam/[0.08]"
         >
           {shareCode && chat && state.status !== "connecting" && (
             <ShareDialog
@@ -605,15 +616,18 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
                 </>
               ) : (
                 <>
-                  <header className="flex items-center justify-end gap-1 bg-malam py-2.5 pr-2 text-white">
+                  <header className="flex items-center justify-end gap-1 border-b border-malam/[0.07] bg-white py-2.5 pr-2">
                     {windowButtons}
                   </header>
                   <div className="m-auto flex max-w-72 flex-col items-center gap-3 p-6 text-center">
-                    <span className="flex size-14 items-center justify-center rounded-2xl bg-krem text-malam">
-                      <MessageSquareText className="size-7" aria-hidden="true" />
+                    <span className="flex size-16 items-center justify-center rounded-3xl bg-emas/20 text-[#0b1736]">
+                      <MessageSquareText className="size-8" aria-hidden="true" />
                     </span>
-                    <p className="text-sm text-tinta/70">
-                      {body ? "Sebentar…" : "Pilih ruang di kiri untuk mulai berdiskusi."}
+                    <p className="text-sm font-semibold text-malam">
+                      {body ? "Menyiapkan ruang diskusi…" : "Pilih ruang untuk mulai berdiskusi"}
+                    </p>
+                    <p className="text-xs text-tinta/60">
+                      Ruang wilayah Anda: kelurahan, kecamatan, kota, dan provinsi.
                     </p>
                   </div>
                 </>
@@ -646,7 +660,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
           <MessageSquareText className="size-[26px]" aria-hidden="true" />
         )}
         {unread > 0 && !open && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-krem bg-ondel px-1.5 text-[11px] font-extrabold">
+          <span className="absolute -top-1.5 -right-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-white bg-emas px-1.5 text-[11px] font-extrabold text-[#0b1736]">
             {unread > 99 ? "99+" : unread}
           </span>
         )}

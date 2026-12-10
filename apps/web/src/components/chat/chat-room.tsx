@@ -63,7 +63,10 @@ function RichText({ text, names, mine }: { text: string; names: string[]; mine: 
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className={cn("break-all underline", mine ? "text-emas-2" : "text-[#1f5f87]")}
+          className={cn(
+            "break-all font-semibold underline",
+            mine ? "text-[#0b1736]" : "text-malam",
+          )}
         >
           {chunk}
         </a>,
@@ -81,7 +84,7 @@ function RichText({ text, names, mine }: { text: string; names: string[]; mine: 
             key={`m${i}-${j}`}
             className={cn(
               "rounded px-0.5 font-bold",
-              mine ? "bg-white/15 text-emas-2" : "bg-emas/20 text-malam",
+              mine ? "bg-white/55 text-[#0b1736]" : "bg-emas/25 text-malam",
             )}
           >
             {piece}
@@ -124,7 +127,7 @@ function ReportCard({
     mine ? "bg-white text-tinta" : "bg-krem",
   );
   const icon = (
-    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#fde8ea] text-[#b81f2f]">
+    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-emas/25 text-[#0b1736]">
       <FileText className="size-4" aria-hidden="true" />
     </span>
   );
@@ -168,7 +171,9 @@ function ReportCard({
         <span
           className={cn(
             "mt-1 block text-[11px] font-bold",
-            c.canOpen ? "text-[#1f5f87]" : "font-normal text-tinta/55",
+            c.canOpen
+              ? "text-malam underline decoration-emas decoration-2 underline-offset-2"
+              : "font-normal text-tinta/55",
           )}
         >
           {c.canOpen ? "Lihat detail laporan" : "Detail hanya untuk pelapor dan petugas"}
@@ -202,20 +207,8 @@ function dayLabel(ts: number) {
 }
 
 // Avatar tints, by person (the same person keeps the same tint everywhere).
-const TINTS = [
-  "bg-[#cfe8f6] text-[#1f5f87]",
-  "bg-[#f4e6cc] text-[#8a5a00]",
-  "bg-[#e3f4ec] text-[#1d6b4c]",
-  "bg-[#fde8ea] text-[#b81f2f]",
-  "bg-[#e7e5fb] text-[#4b3fa8]",
-];
-const NAME_INK = [
-  "text-[#1f5f87]",
-  "text-[#8a5a00]",
-  "text-[#1d6b4c]",
-  "text-[#b81f2f]",
-  "text-[#4b3fa8]",
-];
+const TINTS = ["bg-krem-2 text-malam"];
+const NAME_INK = ["text-malam"];
 export const tintOf = (id: string) =>
   [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length;
 export const avatarClass = (id: string) => TINTS[tintOf(id)];
@@ -523,9 +516,9 @@ function Bubble({
         <div
           onClick={() => live && onSelect(selected ? null : msg.id)}
           className={cn(
-            "max-w-[78%] px-3 py-2 text-sm leading-relaxed shadow-[0_1px_2px_rgba(11,23,54,0.06)]",
+            "max-w-[78%] px-3.5 py-2 text-sm leading-relaxed shadow-[0_1px_2px_rgba(11,23,54,0.06)]",
             mine
-              ? "rounded-2xl rounded-br-md bg-malam text-white"
+              ? "rounded-2xl rounded-br-md bg-emas text-[#0b1736]"
               : "rounded-2xl rounded-bl-md bg-white text-tinta",
             msg.kind === "image" && "p-1.5",
             selected && "ring-2 ring-emas/70",
@@ -547,12 +540,12 @@ function Bubble({
               className={cn(
                 "mb-1.5 rounded-lg border-l-[3px] px-2 py-1 text-xs",
                 mine
-                  ? "border-emas bg-white/10 text-white/80"
+                  ? "border-[#0b1736]/30 bg-white/45 text-[#0b1736]/80"
                   : "border-malam/30 bg-krem text-tinta/75",
                 msg.kind === "image" && "mx-1",
               )}
             >
-              <p className={cn("font-bold", mine ? "text-emas-2" : "text-malam")}>
+              <p className={cn("font-bold", mine ? "text-[#0b1736]" : "text-malam")}>
                 {quoted ? (room.members[quoted.sender] ?? localpart(quoted.sender)) : "Pesan"}
               </p>
               <p className="line-clamp-2 break-words">
@@ -590,20 +583,20 @@ function Bubble({
                 }}
                 className={cn(
                   "flex w-60 max-w-full items-center gap-2.5 rounded-xl p-2 text-left transition",
-                  mine ? "bg-white/10 hover:bg-white/15" : "bg-krem hover:bg-krem-2",
+                  mine ? "bg-white/45 hover:bg-white/60" : "bg-krem hover:bg-krem-2",
                 )}
               >
                 <span
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                    mine ? "bg-white/15" : "bg-white text-malam",
+                    mine ? "bg-white/70 text-[#0b1736]" : "bg-white text-malam",
                   )}
                 >
                   <FileText className="size-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{msg.body}</span>
-                  <span className={cn("text-[11px]", mine ? "text-white/70" : "text-tinta/60")}>
+                  <span className={cn("text-[11px]", mine ? "text-[#0b1736]/60" : "text-tinta/60")}>
                     {[fileSize(msg.file.size), "Unduh"].filter(Boolean).join(" · ")}
                   </span>
                 </span>
@@ -622,7 +615,7 @@ function Bubble({
           <p
             className={cn(
               "mt-0.5 flex items-center justify-end gap-1 text-[10px]",
-              mine ? "text-white/70" : "text-tinta/55",
+              mine ? "text-[#0b1736]/60" : "text-tinta/55",
               msg.kind === "image" && "px-1.5",
             )}
           >
@@ -630,7 +623,7 @@ function Bubble({
             {time(msg.ts)}
             {mine &&
               (msg.failed ? (
-                <AlertCircle className="size-3 text-[#ffb3ba]" aria-label="Gagal terkirim" />
+                <AlertCircle className="size-3 text-ondel" aria-label="Gagal terkirim" />
               ) : msg.pending ? (
                 <Check className="size-3" aria-label="Mengirim" />
               ) : (
@@ -936,7 +929,7 @@ export function ChatRoomView({
             chat.markRead(room.id);
           }
         }}
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain bg-krem px-3 pt-5 pb-3 sm:px-5"
+        className="scroll-quiet flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain bg-krem/70 px-3 pt-5 pb-3 sm:px-6"
       >
         {room.prevBatch ? (
           <button
@@ -964,7 +957,7 @@ export function ChatRoomView({
           "day" in it ? (
             <p
               key={`d-${it.day}`}
-              className="mx-auto my-2 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-tinta/65"
+              className="mx-auto my-3 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-tinta/60 ring-1 ring-malam/[0.06]"
             >
               {it.day}
             </p>
@@ -1005,7 +998,7 @@ export function ChatRoomView({
             toBottom(true);
             chat.markRead(room.id);
           }}
-          className="absolute right-4 bottom-24 z-10 inline-flex items-center gap-1.5 rounded-full bg-malam px-3 py-2 text-xs font-bold text-white shadow-lg"
+          className="absolute right-4 bottom-24 z-10 inline-flex items-center gap-1.5 rounded-full bg-emas px-3.5 py-2 text-xs font-bold text-[#0b1736] shadow-lg"
         >
           <ArrowDown className="size-3.5" aria-hidden="true" /> Pesan baru
         </button>

@@ -237,7 +237,7 @@ export function VoicePlayer({
         }}
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-full",
-          mine ? "bg-emas text-malam" : "bg-malam text-white",
+          mine ? "bg-[#0b1736] text-emas" : "bg-emas text-[#0b1736]",
         )}
         aria-label={state === "playing" ? "Jeda pesan suara" : "Putar pesan suara"}
       >
@@ -258,11 +258,11 @@ export function VoicePlayer({
               "w-[3px] flex-1 rounded-full",
               i / bars.length < progress
                 ? mine
-                  ? "bg-emas-2"
-                  : "bg-malam"
+                  ? "bg-[#0b1736]"
+                  : "bg-emas"
                 : mine
-                  ? "bg-white/35"
-                  : "bg-malam/25",
+                  ? "bg-[#0b1736]/25"
+                  : "bg-malam/20",
             )}
             style={{ height: `${Math.max(14, v * 100)}%` }}
           />
@@ -271,7 +271,7 @@ export function VoicePlayer({
       <span
         className={cn(
           "w-9 shrink-0 text-right text-[11px] tabular-nums",
-          mine ? "text-white/75" : "text-tinta/60",
+          mine ? "text-[#0b1736]/60" : "text-tinta/60",
         )}
       >
         {state === "error" ? "Gagal" : clock(shown)}

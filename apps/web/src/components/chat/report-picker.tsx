@@ -104,7 +104,7 @@ export function ReportPicker({
                   onClick={() => onPick({ code: r.code })}
                   className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left hover:bg-krem"
                 >
-                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#fde8ea] text-[#b81f2f]">
+                  <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-emas/25 text-[#0b1736]">
                     <FileText className="size-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
