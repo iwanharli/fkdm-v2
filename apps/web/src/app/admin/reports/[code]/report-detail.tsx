@@ -302,6 +302,9 @@ export function ReportDetailView() {
           <Card icon={Paperclip} title={`Lampiran (${r.attachments.length})`}>
             <Attachments items={r.attachments} report={r} />
           </Card>
+
+          {/* In the wide column: decide similar reports without a long scroll down the side. */}
+          <SimilarCard report={r} />
         </div>
 
         <aside className="min-w-0 space-y-6">
@@ -310,8 +313,6 @@ export function ReportDetailView() {
           </div>
 
           <ReporterRecordCard report={r} />
-
-          <SimilarCard report={r} />
 
           <AssigneesCard report={r} />
 
