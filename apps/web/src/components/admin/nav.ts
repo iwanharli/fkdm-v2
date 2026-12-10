@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   FileDown,
   FileText,
+  Layers,
   LayoutDashboard,
   type LucideIcon,
   Megaphone,
@@ -60,7 +61,6 @@ export const NAV: {
         icon: ChartColumn,
         tabs: [
           { href: "/admin/analysis", label: "Analisis" },
-          { href: "/admin/analysis/isu", label: "Klasifikasi Isu" },
           { href: "/admin/analysis/ringkasan", label: "Ringkasan Mingguan" },
           { href: "/admin/analysis/instansi", label: "Brief Instansi" },
           { href: "/admin/performance", label: "Kinerja Wilayah" },
@@ -73,6 +73,7 @@ export const NAV: {
     accent: { day: "#1f6fd1", night: "#5eb3ff" },
     items: [
       { href: "/admin/reports", label: "Laporan", icon: FileText },
+      { href: "/admin/isu", label: "Klasifikasi Isu", icon: Layers },
       { href: "/admin/early-warning", label: "Peringatan Dini", icon: Activity },
       { href: "/admin/export", label: "Ekspor Data", icon: FileDown },
     ],
