@@ -611,7 +611,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
           {(wide || room) && (
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
               {state.status === "offline" && (
-                <p className="flex items-center gap-2 bg-emas/15 px-4 py-1.5 text-xs font-semibold text-malam">
+                <p className="flex items-center gap-2 bg-ondel/10 px-4 py-1.5 text-xs font-semibold text-ondel">
                   <WifiOff className="size-3.5" aria-hidden="true" /> Koneksi terputus, mencoba
                   lagi…
                 </p>
