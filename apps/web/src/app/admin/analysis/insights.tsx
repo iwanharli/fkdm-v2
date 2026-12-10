@@ -5,11 +5,14 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   type Bot,
+  Building2,
+  CircleAlert,
   Clock,
   Gauge,
   Lightbulb,
   MapPin,
   Radar,
+  Repeat,
   ShieldAlert,
   Siren,
   TextSearch,
@@ -131,6 +134,32 @@ export function LevelBadge({ level }: { level: WeeklyAnalysis["level"] }) {
 }
 
 /** Every section of one week's analysis, for the weekly summaries page. */
+const FOLLOW_UP: Record<WeeklyAnalysis["followUp"][number]["status"], string> = {
+  membaik: "bg-[#e7f7ef] text-[#0e7a52]",
+  selesai: "bg-[#e7f7ef] text-[#0e7a52]",
+  tetap: "bg-malam/[0.06] text-tinta/80",
+  memburuk: "bg-ondel/10 text-ondel",
+};
+
+/** Report codes behind a statement, each opening the report. */
+function Codes({ codes }: { codes: string[] }) {
+  if (!codes.length) return null;
+  return (
+    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-tinta/65">
+      Bukti:
+      {codes.map((c) => (
+        <Link
+          key={c}
+          href={`/admin/reports/${c}`}
+          className="rounded-md bg-[#eaf1ff] px-1.5 py-0.5 font-mono font-semibold text-[#1d4fd7] hover:underline"
+        >
+          {c}
+        </Link>
+      ))}
+    </p>
+  );
+}
+
 export function AnalysisDetail({ a }: { a: WeeklyAnalysis }) {
   const block = (icon: typeof Bot, title: string, body: React.ReactNode) => {
     const Icon = icon;
@@ -178,6 +207,7 @@ export function AnalysisDetail({ a }: { a: WeeklyAnalysis }) {
                 <p className="mt-2 inline-block rounded-lg bg-[#eaf1ff] px-2 py-1 text-xs font-semibold text-[#1d4fd7]">
                   {x.evidence}
                 </p>
+                <Codes codes={x.codes} />
               </div>
             ))}
           </div>
@@ -199,22 +229,78 @@ export function AnalysisDetail({ a }: { a: WeeklyAnalysis }) {
           </ul>
         </div>
       )}
+      {a.followUp.length > 0 && (
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-malam">
+            <Repeat className="size-4 text-[#b07a00]" aria-hidden="true" /> Tindak lanjut pekan lalu
+          </p>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {a.followUp.map((f) => (
+              <li key={f.item} className="rounded-xl p-3 text-sm ring-1 ring-malam/[0.08]">
+                <span
+                  className={cn(
+                    "mb-1 inline-block rounded-full px-2 py-0.5 text-xs font-extrabold capitalize",
+                    FOLLOW_UP[f.status],
+                  )}
+                >
+                  {f.status}
+                </span>
+                <p className="font-semibold text-malam">{f.item}</p>
+                <p className="mt-0.5 text-tinta/75">{f.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="rounded-2xl bg-emas/10 p-4 ring-1 ring-emas/30">
         <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-malam">
           <Lightbulb className="size-4 text-[#b07a00]" aria-hidden="true" /> Rekomendasi tindak
           lanjut
         </p>
-        <ol className="space-y-1.5 text-sm text-tinta/85">
-          {a.recommendations.map((r, i) => (
-            <li key={r} className="flex gap-2.5">
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-malam text-[11px] font-bold text-emas">
-                {i + 1}
-              </span>
-              {r}
-            </li>
-          ))}
+        <ol className="space-y-2.5 text-sm text-tinta/85">
+          {a.actions.length
+            ? a.actions.map((x, i) => (
+                <li key={x.action} className="flex gap-2.5">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-malam text-[11px] font-bold text-emas">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p>{x.action}</p>
+                    {(x.owner || x.location) && (
+                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-tinta/70">
+                        {x.owner && (
+                          <span className="inline-flex items-center gap-1 font-semibold text-malam">
+                            <Building2 className="size-3.5" aria-hidden="true" /> {x.owner}
+                          </span>
+                        )}
+                        {x.location && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="size-3.5" aria-hidden="true" /> {x.location}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                    <Codes codes={x.evidence} />
+                  </div>
+                </li>
+              ))
+            : a.recommendations.map((r, i) => (
+                <li key={r} className="flex gap-2.5">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-malam text-[11px] font-bold text-emas">
+                    {i + 1}
+                  </span>
+                  {r}
+                </li>
+              ))}
         </ol>
       </div>
+      {a.unknownNumbers.length > 0 && (
+        <p className="flex items-start gap-2 rounded-xl bg-[#fff4e0] px-4 py-2.5 text-xs text-[#8a5a00]">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Angka berikut di teks AI tidak ditemukan di data hitungan sistem, periksa sebelum dikutip:{" "}
+          {a.unknownNumbers.join(", ")}.
+        </p>
+      )}
     </div>
   );
 }

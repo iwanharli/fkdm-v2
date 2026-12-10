@@ -209,6 +209,7 @@ async function writeAdvice(
       reports: list,
     }),
     json: true,
+    maxTokens: 12000,
   }).catch(async (error: unknown) => {
     await recordAiUsage(db, {
       ...usage,

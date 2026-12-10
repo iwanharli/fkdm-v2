@@ -5,6 +5,7 @@ import {
   type Facts,
   parseAnalysis,
   templateSummary,
+  unknownNumbers,
 } from "./summary-text.ts";
 
 const facts: Facts = {
@@ -84,4 +85,62 @@ test("parseAnalysis validates the model's JSON and cleans long dashes", () => {
   expect(parseAnalysis("bukan json")).toBeNull();
   expect(parseAnalysis(JSON.stringify({ ...good, level: "darurat" }))).toBeNull();
   expect(parseAnalysis(JSON.stringify({ ...good, recommendations: [] }))).toBeNull();
+});
+
+const base = {
+  headline: "Banjir naik",
+  level: "waspada",
+  levelReason: "Ada laporan mendesak.",
+  summary: "Ringkas.",
+  trend: "Naik.",
+  issues: [
+    { title: "Banjir", detail: "Di Tebet.", evidence: "4 laporan", codes: ["fk-a1", "XX-99"] },
+  ],
+  regions: [],
+  timing: "Malam.",
+  response: "Lancar.",
+  signals: [],
+};
+
+test("actions keep only known codes and listed agencies, and fill the plain list", () => {
+  const a = parseAnalysis(
+    JSON.stringify({
+      ...base,
+      actions: [
+        {
+          action: "Bersihkan saluran.",
+          owner: "dinas sda",
+          location: "Tebet",
+          evidence: ["FK-A1"],
+        },
+        { action: "Patroli malam.", owner: "Dinas Rahasia", location: "null", evidence: [] },
+      ],
+    }),
+    { codes: new Set(["FK-A1"]), owners: ["Dinas SDA"] },
+  );
+  expect(a?.issues[0]?.codes).toEqual(["FK-A1"]);
+  expect(a?.actions.map((x) => x.owner)).toEqual(["Dinas SDA", null]);
+  expect(a?.actions[1]?.location).toBeNull();
+  expect(a?.recommendations).toEqual(["Bersihkan saluran.", "Patroli malam."]);
+});
+
+test("older analyses without the new parts still parse", () => {
+  const a = parseAnalysis(JSON.stringify({ ...base, recommendations: ["Koordinasi."] }));
+  expect(a?.followUp).toEqual([]);
+  expect(a?.actions).toEqual([]);
+});
+
+test("unknownNumbers flags numbers that are not in the data", () => {
+  const a = parseAnalysis(
+    JSON.stringify({
+      ...base,
+      summary:
+        "Ada 1.234 laporan, naik 12,5% dari 980, di FK-AB12-3456 pada pukul 18. Tiga pekan 4 kali.",
+      trend: "Rata-rata 3,4 per pekan, kini 57.",
+      recommendations: ["Koordinasi."],
+    }),
+  );
+  if (!a) throw new Error("parse failed");
+  const facts = { total: 1234, changePercent: 12.5, usual: 3.42, week: { start: "2026-11-30" } };
+  expect(unknownNumbers(a, facts)).toEqual(["980", "18", "57"]);
 });

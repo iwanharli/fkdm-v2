@@ -13,7 +13,15 @@ import {
   schema,
   spikeSignals,
 } from "@fkdm/db";
-import { alertness, priceOf, redactText, topPhrases, type WeeklyAnalysis } from "@fkdm/shared";
+import {
+  alertness,
+  keywordTokens,
+  priceOf,
+  redactText,
+  topPhrases,
+  type WeeklyAnalysis,
+  weeklyAnalysis,
+} from "@fkdm/shared";
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import { db } from "../db.ts";
 import { recurringHotspots } from "./hotspots.ts";
@@ -23,7 +31,9 @@ import {
   type DeepFacts,
   type Facts,
   parseAnalysis,
+  repairPrompt,
   templateSummary,
+  unknownNumbers,
 } from "./summary-text.ts";
 
 const TZ = "Asia/Jakarta";
@@ -148,7 +158,7 @@ export async function summarizeWeek(scope: string | null, weekStart: string, for
   const name = await scopeName(scope);
   const { facts, texts } = await buildFacts(scope, weekStart);
   const [prev] = await db
-    .select({ summary: schema.aiSummaries.summary })
+    .select({ summary: schema.aiSummaries.summary, analysis: schema.aiSummaries.analysis })
     .from(schema.aiSummaries)
     .where(
       and(
@@ -165,8 +175,8 @@ export async function summarizeWeek(scope: string | null, weekStart: string, for
   const apiKey = ai.enabled ? aiKeyOf(ai) : null;
   // Quiet weeks get the template: an AI call adds little to a handful of reports.
   if (apiKey && facts.total >= ai.minReports) {
-    const deep = await deepFacts(scope, weekStart, name, facts);
-    const started = Date.now();
+    const previous = weeklyAnalysis.safeParse(prev?.analysis).data ?? null;
+    const deep = await deepFacts(scope, weekStart, name, facts, previous);
     const usage = {
       purpose: "weekly" as const,
       model: ai.model,
@@ -174,23 +184,31 @@ export async function summarizeWeek(scope: string | null, weekStart: string, for
       regionCode: scope,
       weekStart,
     };
-    const call = deepseekChat({
-      apiKey,
-      model: ai.model,
-      system: ANALYSIS_SYSTEM_PROMPT,
-      user: analysisPrompt({
-        facts: deep,
-        // Report text leaves the server only when a superadmin allowed it, and redacted.
-        excerpts: ai.includeExcerpts ? texts.slice(0, 12).map((x) => redactText(x.text)) : [],
-        previous: prev?.summary ?? null,
-      }),
-      json: true,
-    });
     // Every call is recorded with its tokens, whether it worked or not.
-    const { text, tokens } = await call.catch(async (error: unknown) => {
-      await recordAiUsage(db, {
-        ...usage,
-        tokens:
+    const ask = async (user: string) => {
+      const started = Date.now();
+      const done = (tokens: Parameters<typeof recordAiUsage>[1]["tokens"], error: string | null) =>
+        recordAiUsage(db, {
+          ...usage,
+          tokens,
+          durationMs: Date.now() - started,
+          ok: !error,
+          error,
+        });
+      try {
+        const answer = await deepseekChat({
+          apiKey,
+          model: ai.model,
+          system: ANALYSIS_SYSTEM_PROMPT,
+          user,
+          json: true,
+          // The model reasons before it answers; 8000 tokens cut long weeks off mid-answer.
+          maxTokens: 16000,
+          timeoutMs: 240_000,
+        });
+        return { answer, done };
+      } catch (error) {
+        await done(
           error instanceof AiError
             ? error.tokens
             : {
@@ -200,21 +218,54 @@ export async function summarizeWeek(scope: string | null, weekStart: string, for
                 completionTokens: 0,
                 reasoningTokens: 0,
               },
-        durationMs: Date.now() - started,
-        ok: false,
-        error: (error as Error).message,
-      });
-      throw error;
+          (error as Error).message,
+        );
+        throw error;
+      }
+    };
+    const ctx = {
+      codes: new Set([
+        ...deep.reports.map((r) => r.code),
+        ...deep.hotspots.flatMap((h) => h.codes),
+      ]),
+      owners: deep.agencies.map((x) => x.name),
+    };
+    const problemOf = (a: WeeklyAnalysis | null) => {
+      if (!a) return "Jawaban tidak sesuai format JSON analisis.";
+      const unknown = unknownNumbers(a, deep);
+      return unknown.length
+        ? `Angka berikut tidak ada di data: ${unknown.join(", ")}. Hapus atau ganti dengan angka dari data.`
+        : null;
+    };
+    const user = analysisPrompt({
+      facts: deep,
+      // Report text leaves the server only when a superadmin allowed it, and redacted.
+      excerpts: ai.includeExcerpts ? texts.slice(0, 12).map((x) => redactText(x.text)) : [],
+      previous: prev?.summary ?? null,
     });
-    analysis = parseAnalysis(text);
-    await recordAiUsage(db, {
-      ...usage,
-      tokens,
-      durationMs: Date.now() - started,
-      ok: !!analysis,
-      error: analysis ? null : "Jawaban AI tidak sesuai format analisis",
-    });
+
+    const first = await ask(user);
+    analysis = parseAnalysis(first.answer.text, ctx);
+    const problem = problemOf(analysis);
+    await first.done(
+      first.answer.tokens,
+      analysis ? null : "Jawaban AI tidak sesuai format analisis",
+    );
+    // One automatic repair: a broken format, or numbers that are not in the data.
+    if (problem) {
+      const second = await ask(`${user}\n\n${repairPrompt(first.answer.text, problem)}`).catch(
+        () => null,
+      );
+      const fixed = second ? parseAnalysis(second.answer.text, ctx) : null;
+      await second?.done(
+        second.answer.tokens,
+        fixed ? null : "Perbaikan jawaban AI tidak sesuai format analisis",
+      );
+      if (fixed && (!analysis || problemOf(fixed) === null)) analysis = fixed;
+    }
     if (!analysis) throw new Error("Jawaban AI tidak sesuai format analisis");
+    // What still does not match is shown on the page, so a reader can check it.
+    analysis = { ...analysis, unknownNumbers: unknownNumbers(analysis, deep).slice(0, 20) };
     summary = analysis.summary;
     provider = `deepseek:${ai.model}`;
   }
@@ -310,6 +361,7 @@ async function deepFacts(
   weekStart: string,
   name: string,
   facts: Facts,
+  previous: WeeklyAnalysis | null = null,
 ): Promise<DeepFacts> {
   const inScope = scope ? sql`g.path <@ ${scope}::ltree` : sql`true`;
   const from = sql`from ${schema.reports} r join ${schema.regions} g on g.code = r.region_code`;
@@ -339,6 +391,10 @@ async function deepFacts(
     earlier,
     signals,
     hotspots,
+    fieldWeeks,
+    regionWeeks,
+    weekReports,
+    agencies,
   ] = await Promise.all([
     rows<{ weekStart: string; total: number }>(sql`
         select to_char(w, 'YYYY-MM-DD') as "weekStart", (select count(*)::int ${from}
@@ -393,6 +449,52 @@ async function deepFacts(
         order by r.created_at desc limit 600`),
     spikeSignals(db, scope),
     recurringHotspots(scope, weekStart),
+    // Counts per field and per region in each of the 12 weeks before (the usual level).
+    rows<{ name: string; wk: number; count: number }>(sql`
+      select ${field} as name, floor(extract(epoch from r.created_at - (${addDays(weekStart, -84)}::date)::timestamp at time zone ${TZ}) / 604800)::int as wk,
+        count(*)::int as count
+      ${from} ${cats}
+      where ${live} and r.created_at >= (${addDays(weekStart, -84)}::date)::timestamp at time zone ${TZ}
+        and r.created_at < (${weekStart}::date)::timestamp at time zone ${TZ}
+      group by 1, 2`),
+    rows<{ name: string; wk: number; count: number }>(sql`
+      select a.name, floor(extract(epoch from r.created_at - (${addDays(weekStart, -84)}::date)::timestamp at time zone ${TZ}) / 604800)::int as wk,
+        count(*)::int as count
+      ${from} join ${schema.regions} a on a.code = left(r.region_code, ${len}) and length(r.region_code) >= ${len}
+      where ${live} and r.created_at >= (${addDays(weekStart, -84)}::date)::timestamp at time zone ${TZ}
+        and r.created_at < (${weekStart}::date)::timestamp at time zone ${TZ}
+      group by 1, 2`),
+    // This week's reports without their text (only phrases shared by several reports go out).
+    rows<{
+      code: string;
+      dow: number;
+      hour: number;
+      place: string;
+      field: string;
+      category: string;
+      urgent: boolean;
+      text: string;
+    }>(sql`
+      select r.code, extract(dow from r.occurred_at at time zone ${TZ})::int as dow,
+        extract(hour from r.occurred_at at time zone ${TZ})::int as hour, g.name as place,
+        ${field} as field, coalesce(c.name, 'Tanpa kategori') as category,
+        r.urgency = 'high' as urgent, r.title || '. ' || r.description as text
+      ${from} ${cats}
+      where ${live} and ${week(weekStart)} and r.status <> 'rejected'
+      order by r.urgency desc, r.created_at desc limit 60`),
+    // Agencies working in this region (Jakarta-wide ones, or inside it, or around it).
+    rows<{ name: string; categories: string[] }>(sql`
+      select a.name, array(select c.name from ${schema.agencyCategories} ac
+          join ${schema.categories} c on c.id = ac.category_id
+          where ac.agency_id = a.id order by c.name) as categories
+      from ${schema.agencies} a
+      where a.is_active and (${
+        scope
+          ? sql`a.region_code is null or a.region_code = ${scope}
+              or ${scope} like a.region_code || '.%' or a.region_code like ${scope} || '.%'`
+          : sql`true`
+      })
+      order by a.name limit 40`),
   ]);
 
   const total = facts.total || 1;
@@ -424,6 +526,21 @@ async function deepFacts(
   });
   const short = (n: string) =>
     n.replace("Kota Administrasi ", "").replace("Kabupaten Administrasi ", "Kab. ");
+  // Weekly mean and spread over the 12 weeks before, counting empty weeks as zero.
+  const usualOf = (list: { name: string; wk: number; count: number }[]) => (groupName: string) => {
+    const counts = Array.from({ length: 12 }, (_, wk) =>
+      list.filter((x) => x.name === groupName && x.wk === wk).reduce((n, x) => n + x.count, 0),
+    );
+    const mean = counts.reduce((a, b) => a + b, 0) / 12;
+    const spread = Math.sqrt(counts.reduce((a, b) => a + (b - mean) ** 2, 0) / 12);
+    return { usual: Math.round(mean * 10) / 10, spread: Math.round(spread * 10) / 10 };
+  };
+  const fieldUsual = usualOf(fieldWeeks);
+  const regionUsual = usualOf(regionWeeks);
+  const phrases = topPhrases(
+    recent.map((t) => ({ text: t.text })),
+    40,
+  ).map((p) => p.phrase);
 
   return {
     ...facts,
@@ -434,8 +551,8 @@ async function deepFacts(
       day: `${DAY_NAMES[new Date(`${d.day}T00:00:00Z`).getUTCDay()]} ${d.day}`,
       count: d.count,
     })),
-    fields,
-    regions: regions.map((r) => ({ ...r, name: short(r.name) })),
+    fields: fields.map((f) => ({ ...f, ...fieldUsual(f.name) })),
+    regions: regions.map((r) => ({ ...r, ...regionUsual(r.name), name: short(r.name) })),
     timing: {
       peakDay: peak ? (DAY_NAMES[peak.dow] ?? null) : null,
       peakHour: peak?.hour ?? null,
@@ -458,6 +575,35 @@ async function deepFacts(
       level: x.level,
     })),
     alertness: { score: score.score, level: score.level },
-    hotspots: hotspots.map(({ place, count, weeks, field }) => ({ place, count, weeks, field })),
+    hotspots: hotspots.map(({ place, count, weeks, field, codes }) => ({
+      place,
+      count,
+      weeks,
+      field,
+      codes,
+    })),
+    reports: weekReports.map((r) => {
+      const words = keywordTokens(r.text).join(" ");
+      return {
+        code: r.code,
+        day: DAY_NAMES[r.dow] ?? "",
+        hour: r.hour,
+        place: short(r.place),
+        field: r.field,
+        category: r.category,
+        urgent: r.urgent,
+        keywords: phrases.filter((p) => words.includes(p)).slice(0, 3),
+      };
+    }),
+    previousWeek: previous
+      ? {
+          issues: previous.issues.map((i) => `${i.title}: ${i.evidence}`),
+          actions: previous.actions.length
+            ? previous.actions.map((x) => x.action)
+            : previous.recommendations,
+        }
+      : null,
+    agencies,
+    baselineWeeks: 12,
   };
 }

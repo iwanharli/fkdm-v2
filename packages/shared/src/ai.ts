@@ -83,6 +83,8 @@ export const aiSettingsInput = z.object({
 const level = z.enum(["normal", "waspada", "siaga", "awas"]);
 const text = (max: number) => z.string().trim().min(1).max(max);
 
+export const followUpStatuses = ["membaik", "tetap", "memburuk", "selesai"] as const;
+
 /** One week's analysis, as the model writes it (Indonesian). */
 export const weeklyAnalysis = z.object({
   /** One sentence: the week in a nutshell. */
@@ -99,6 +101,8 @@ export const weeklyAnalysis = z.object({
         detail: text(450),
         /** The numbers behind it, e.g. "12 laporan, naik 50%". */
         evidence: text(200),
+        /** Report codes behind it (only codes that are in the data). */
+        codes: z.array(z.string()).max(8).default([]),
       }),
     )
     .max(5),
@@ -107,7 +111,33 @@ export const weeklyAnalysis = z.object({
   response: text(500),
   /** Small things that may grow. */
   signals: z.array(text(250)).max(4),
+  /** Plain list of the actions (kept for older analyses and short views). */
   recommendations: z.array(text(300)).min(1).max(5),
+  /** Last week's issues and actions, judged against this week's numbers. */
+  followUp: z
+    .array(
+      z.object({
+        item: text(200),
+        status: z.enum(followUpStatuses),
+        note: text(300),
+      }),
+    )
+    .max(6)
+    .default([]),
+  /** The actions with who carries them out, where, and the reports behind them. */
+  actions: z
+    .array(
+      z.object({
+        action: text(300),
+        owner: z.string().trim().max(120).nullable().default(null),
+        location: z.string().trim().max(200).nullable().default(null),
+        evidence: z.array(z.string()).max(8).default([]),
+      }),
+    )
+    .max(5)
+    .default([]),
+  /** Added by the system: numbers in the text that do not appear in the data. */
+  unknownNumbers: z.array(z.string()).max(20).default([]),
 });
 export type WeeklyAnalysis = z.infer<typeof weeklyAnalysis>;
 

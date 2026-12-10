@@ -47,8 +47,9 @@ export type DeepFacts = Facts & {
   /** The four weeks before and this one, oldest first. */
   trend: { weekStart: string; total: number }[];
   perDay: { day: string; count: number }[];
-  fields: { name: string; count: number; previous: number; urgent: number }[];
-  regions: { name: string; count: number; previous: number; urgent: number }[];
+  /** `usual`/`spread`: weekly mean and standard deviation over the 12 weeks before. */
+  fields: Group[];
+  regions: Group[];
   /** When incidents happened (WIB). */
   timing: {
     peakDay: string | null;
@@ -68,22 +69,56 @@ export type DeepFacts = Facts & {
   /** District/field pairs well above their usual weekly count (early-warning page). */
   signals: { district: string; field: string; recent: number; usual: number; level: string }[];
   /** Places reported again and again over the last four weeks (200 m clusters). */
-  hotspots: { place: string; count: number; weeks: number; field: string | null }[];
+  hotspots: {
+    place: string;
+    count: number;
+    weeks: number;
+    field: string | null;
+    codes: string[];
+  }[];
   alertness: { score: number; level: string };
+  /** Weeks behind `usual` and `spread` (so "12 pekan" in the text is a known number). */
+  baselineWeeks: number;
+  /** This week's reports without their text: what happened where and when. */
+  reports: {
+    code: string;
+    day: string;
+    hour: number;
+    place: string;
+    field: string;
+    category: string;
+    urgent: boolean;
+    keywords: string[];
+  }[];
+  /** Last week's analysis, to judge what got better or worse. */
+  previousWeek: { issues: string[]; actions: string[] } | null;
+  /** Agencies (instansi) registered for this region, to name who acts. */
+  agencies: { name: string; categories: string[] }[];
+};
+
+type Group = {
+  name: string;
+  count: number;
+  previous: number;
+  urgent: number;
+  usual: number;
+  spread: number;
 };
 
 export const ANALYSIS_SYSTEM_PROMPT = `Kamu analis senior kewaspadaan dini untuk Forum Kewaspadaan Dini Masyarakat (FKDM) Provinsi DKI Jakarta.
-Tugasmu menulis analisis mingguan yang tajam dan berguna bagi petugas wilayah dan pimpinan, dari data agregat laporan masyarakat yang diberikan.
+Tugasmu menulis analisis mingguan yang tajam dan berguna bagi petugas wilayah dan pimpinan, dari data laporan masyarakat yang diberikan.
 
 Prinsip:
-- Gunakan HANYA angka dan fakta dari data. Jangan menghitung ulang, jangan mengarang angka, jangan menebak sebab yang tidak didukung data. Bila ada dugaan, tulis sebagai kemungkinan ("kemungkinan", "perlu dicek").
-- Bandingkan dengan pekan sebelumnya dan tren 4 pekan; sebut arah dan besarnya perubahan.
+- Gunakan HANYA angka dan fakta dari data. Jangan menghitung ulang, jangan mengarang angka, jangan menebak sebab yang tidak didukung data. Setiap angka yang kamu tulis harus ada di data. Bila ada dugaan, tulis sebagai kemungkinan ("kemungkinan", "perlu dicek").
+- Bandingkan dengan pekan sebelumnya dan dengan kebiasaan 12 pekan (usual = rata-rata per pekan, spread = simpangan). Naik jauh di atas usual + spread adalah lonjakan; naik sedikit dari pekan lalu tetapi masih dalam kebiasaan bukan lonjakan.
 - Prioritaskan yang berisiko bagi ketertiban dan keamanan: laporan mendesak, lonjakan per kecamatan dan bidang, titik rawan berulang (lokasi yang dilaporkan lagi dalam beberapa pekan), kata kunci yang baru muncul, laporan yang lewat tenggat tinjauan.
+- Pahami kejadian dari daftar laporan (kode, hari, jam, lokasi, bidang, kategori, kata kunci). Sebut kode laporan sebagai bukti, hanya kode yang ada di data.
+- Tindak lanjut pekan lalu: untuk tiap isu atau tindakan pekan lalu (bila ada), nilai dengan angka pekan ini apakah membaik, tetap, memburuk, atau selesai, dan sebut angkanya.
+- Tindakan: konkret, menyebut lokasi, dan pelaksana. Bila ada daftar instansi, pelaksana HARUS salah satu nama instansi itu atau null (koordinasi petugas FKDM). Bila tidak ada daftar instansi, sebut jenis instansinya secara umum atau null.
 - Cuplikan laporan (bila ada) sudah disamarkan; jangan mengutip kata demi kata, jangan menyebut nama orang, nomor, atau alamat rinci.
 - Bahasa Indonesia formal, lugas, tanpa basa-basi, tanpa markdown, tanpa emoji, tanpa tanda pisah panjang.
-- Rekomendasi harus konkret dan bisa dikerjakan petugas FKDM (koordinasi dengan pihak terkait, patroli/pemantauan di wilayah dan jam tertentu, sosialisasi, percepatan tinjauan), sebut wilayah atau bidangnya.
-- Tingkat kewaspadaan: pakai "alertness.level" dari data sebagai dasar; boleh dinaikkan satu tingkat bila ada alasan kuat dari data, dan jelaskan alasannya dengan bahasa biasa.
-- Jangan pernah menyebut nama field JSON (seperti alertness.level, review, signals) di dalam teks; tulis maknanya.
+- Tingkat kewaspadaan: pakai tingkat dari skor sistem sebagai dasar; boleh dinaikkan satu tingkat bila ada alasan kuat dari data, dan jelaskan alasannya dengan bahasa biasa.
+- Jangan pernah menyebut nama field JSON (seperti alertness, usual, spread, signals) di dalam teks; tulis maknanya.
 
 Jawab HANYA dengan satu objek JSON valid berformat persis:
 {
@@ -91,15 +126,16 @@ Jawab HANYA dengan satu objek JSON valid berformat persis:
   "level": "normal | waspada | siaga | awas",
   "levelReason": "1-2 kalimat alasan tingkat kewaspadaan",
   "summary": "ringkasan eksekutif 3-4 kalimat",
-  "trend": "2-3 kalimat tentang jumlah laporan, perubahan dari pekan lalu, dan tren 4 pekan",
-  "issues": [{"title": "isu menonjol", "detail": "1-2 kalimat penjelasan", "evidence": "angka pendukung"}],
+  "trend": "2-3 kalimat tentang jumlah laporan, perubahan dari pekan lalu, dan perbandingan dengan kebiasaan",
+  "issues": [{"title": "isu menonjol", "detail": "1-2 kalimat penjelasan", "evidence": "angka pendukung", "codes": ["KODE"]}],
   "regions": [{"name": "nama wilayah", "note": "mengapa perlu perhatian"}],
   "timing": "1-2 kalimat pola waktu kejadian",
   "response": "1-2 kalimat kinerja tinjauan petugas (antrean, keterlambatan, kecepatan)",
   "signals": ["sinyal dini kecil yang perlu dipantau"],
-  "recommendations": ["langkah tindak lanjut konkret"]
+  "followUp": [{"item": "isu atau tindakan pekan lalu", "status": "membaik | tetap | memburuk | selesai", "note": "1 kalimat dengan angka pekan ini"}],
+  "actions": [{"action": "langkah tindak lanjut konkret", "owner": "nama instansi atau null", "location": "kelurahan/kecamatan atau null", "evidence": ["KODE"]}]
 }
-issues maksimal 4, regions maksimal 4, signals maksimal 3 (boleh kosong), recommendations 2-4.`;
+issues maksimal 4, regions maksimal 4, signals maksimal 3 (boleh kosong), followUp maksimal 5 (kosong bila tidak ada pekan lalu), actions 2-4.`;
 
 export function analysisPrompt(input: {
   facts: DeepFacts;
@@ -119,8 +155,15 @@ export function analysisPrompt(input: {
   ].join("\n\n");
 }
 
-/** The model's JSON as a validated analysis (long dashes and markdown removed), or null. */
-export function parseAnalysis(text: string): WeeklyAnalysis | null {
+/** What the answer is checked against: report codes and agency names in the data. */
+export type AnswerContext = { codes: Set<string>; owners: string[] };
+
+/**
+ * The model's JSON as a validated analysis (long dashes and markdown removed), or null. Report
+ * codes not in the data are dropped, an owner outside the agency list becomes null, and the plain
+ * recommendation list is derived from the actions.
+ */
+export function parseAnalysis(text: string, ctx?: AnswerContext): WeeklyAnalysis | null {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -138,8 +181,85 @@ export function parseAnalysis(text: string): WeeklyAnalysis | null {
         : v && typeof v === "object"
           ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]))
           : v;
-  const parsed = weeklyAnalysis.safeParse(clean(raw));
-  return parsed.success ? parsed.data : null;
+  const cleaned = clean(raw) as Record<string, unknown>;
+  const actions = Array.isArray(cleaned.actions) ? cleaned.actions : [];
+  if (!Array.isArray(cleaned.recommendations) || !cleaned.recommendations.length)
+    cleaned.recommendations = actions
+      .map((a) => (a && typeof a === "object" ? (a as { action?: unknown }).action : null))
+      .filter((a): a is string => typeof a === "string" && !!a);
+  const parsed = weeklyAnalysis.safeParse(cleaned);
+  if (!parsed.success) return null;
+  if (!ctx) return parsed.data;
+  const codes = (list: string[]) =>
+    [...new Set(list.map((c) => c.trim().toUpperCase()))].filter((c) => ctx.codes.has(c));
+  const owner = (o: string | null) => {
+    if (!o || o.toLowerCase() === "null") return null;
+    if (!ctx.owners.length) return o;
+    return ctx.owners.find((n) => n.toLowerCase() === o.toLowerCase()) ?? null;
+  };
+  return {
+    ...parsed.data,
+    issues: parsed.data.issues.map((i) => ({ ...i, codes: codes(i.codes) })),
+    actions: parsed.data.actions.map((a) => ({
+      ...a,
+      owner: owner(a.owner),
+      location: a.location && a.location.toLowerCase() !== "null" ? a.location : null,
+      evidence: codes(a.evidence),
+    })),
+  };
+}
+
+// Numbers as written in Indonesian text: "1.234" thousands, "12,5" decimals.
+const NUMBER = /\d+(?:[.,]\d+)*/g;
+// Report codes (FK-XXXX-XXXX) are left out; dates such as 2026-01-25 stay numbers.
+const CODE = /\b[A-Z]{2,}(?:-[A-Z0-9]+)+\b/g;
+const toNumber = (raw: string) =>
+  /^\d{1,3}(\.\d{3})+$/.test(raw) ? Number(raw.replaceAll(".", "")) : Number(raw.replace(",", "."));
+
+/** Every number in a value (also inside strings, such as dates). */
+function numbersIn(value: unknown, out: number[] = []): number[] {
+  if (typeof value === "number") out.push(Math.abs(value));
+  else if (typeof value === "string")
+    for (const m of value.replace(CODE, " ").matchAll(NUMBER)) out.push(toNumber(m[0]));
+  else if (Array.isArray(value)) for (const v of value) numbersIn(v, out);
+  else if (value && typeof value === "object")
+    for (const v of Object.values(value)) numbersIn(v, out);
+  return out;
+}
+
+/**
+ * Numbers in the analysis text that are not in the data (rounding allowed). Small numbers (up to
+ * 7: days, "dua pekan", list sizes) and clock hours pass, as they are too common to tell.
+ */
+export function unknownNumbers(a: WeeklyAnalysis, facts: unknown): string[] {
+  const known = numbersIn(facts);
+  const text = [
+    a.headline,
+    a.levelReason,
+    a.summary,
+    a.trend,
+    a.timing,
+    a.response,
+    ...a.issues.flatMap((i) => [i.title, i.detail, i.evidence]),
+    ...a.regions.map((r) => r.note),
+    ...a.signals,
+    ...a.followUp.map((f) => f.note),
+    ...a.actions.map((x) => x.action),
+  ].join(" ");
+  const found = new Set<string>();
+  for (const m of text.replace(CODE, " ").matchAll(NUMBER)) {
+    const n = toNumber(m[0]);
+    if (Number.isNaN(n) || n <= 7 || n === 24) continue;
+    if (known.some((k) => Math.abs(k - n) <= 0.5 || Math.abs(Math.round(k * 10) / 10 - n) < 0.05))
+      continue;
+    found.add(m[0]);
+  }
+  return [...found];
+}
+
+/** Asks the model once to fix its answer: the format, or numbers that are not in the data. */
+export function repairPrompt(answer: string, problem: string) {
+  return `Jawabanmu sebelumnya:\n${answer.slice(0, 12000)}\n\nMasalah: ${problem}\nPerbaiki dan jawab ulang HANYA dengan satu objek JSON valid sesuai format, memakai angka yang ada di data saja.`;
 }
 
 /** Plain text even if the model adds markdown or long dashes anyway. */
