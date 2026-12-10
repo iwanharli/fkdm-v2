@@ -18,7 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { useChatStatus } from "@/components/chat/chat-view";
-import { ChatWidget } from "@/components/chat/chat-widget";
+import { ChatWidget, OPEN_CHAT_EVENT } from "@/components/chat/chat-widget";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { ReportOutboxBanner } from "@/components/report-outbox-banner";
@@ -55,7 +55,6 @@ export function useMe(): CurrentUser {
 const LINKS = [
   { href: "/dashboard", label: "Beranda", icon: House },
   { href: "/reports", label: "Laporan", icon: FileText },
-  { href: "/chat", label: "Chat", icon: MessagesSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
 ] as const;
 
@@ -161,7 +160,6 @@ export function MemberShell({ children }: { children: ReactNode }) {
                   />
                   {l.label}
                   {l.href === "/notifications" && badge > 0 && <Badge n={badge} />}
-                  {l.href === "/chat" && chatBadge > 0 && <Badge n={chatBadge} label="pesan" />}
                 </Link>
               ))}
             </nav>
@@ -261,7 +259,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
             {children}
           </div>
         </main>
-        <ChatWidget />
+        <ChatWidget phoneButton={false} />
 
         {showTabs && (
           <nav
@@ -290,14 +288,22 @@ export function MemberShell({ children }: { children: ReactNode }) {
                   <Plus className="size-7" />
                 </Link>
               </li>
-              <Tab
-                href="/chat"
-                label="Chat"
-                icon={MessagesSquare}
-                active={isActive(pathname, "/chat")}
-                badge={chatBadge}
-                badgeLabel="pesan"
-              />
+              {/* Opens the floating chat panel (its round button stays off the tab bar). */}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))}
+                  className="relative flex w-full flex-col items-center gap-1 py-1 text-xs font-semibold text-tinta/70"
+                >
+                  <span className="relative">
+                    <MessagesSquare className="size-5" aria-hidden="true" />
+                    {chatBadge > 0 && (
+                      <Badge n={chatBadge} label="pesan" className="absolute -top-1.5 -right-2.5" />
+                    )}
+                  </span>
+                  Chat
+                </button>
+              </li>
               <Tab
                 href="/notifications"
                 label="Notifikasi"

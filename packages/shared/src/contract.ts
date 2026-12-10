@@ -1135,6 +1135,33 @@ export const contract = {
       delete: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
     },
     /** System settings: superadmin only, except `rules`. */
+    /** Kelola Chat (superadmin): region rooms on the homeserver and their members. */
+    chat: {
+      rooms: oc.output(
+        z.object({
+          rooms: z.array(
+            z.object({ id: z.string(), name: z.string(), code: z.string(), members: z.number() }),
+          ),
+          /** Rooms that are not region rooms (direct chats, test rooms). */
+          otherRooms: z.number(),
+          /** Active chat accounts on the homeserver; null when it cannot be read. */
+          accounts: z.number().nullable(),
+          serverName: z.string(),
+          clientUrl: z.string(),
+        }),
+      ),
+      members: oc.input(z.object({ roomId: z.string().max(255) })).output(
+        z.array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            role: z.string().nullable(),
+            region: z.string().nullable(),
+            admin: z.boolean(),
+          }),
+        ),
+      ),
+    },
     settings: {
       get: oc.output(z.object({ urgentEmails: z.array(z.string()), faqs: faqList })),
       saveUrgentEmails: oc

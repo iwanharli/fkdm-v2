@@ -81,7 +81,6 @@ export const NAV: {
     items: [
       { href: "/admin/members", label: "Pelapor", icon: UsersRound },
       { href: "/admin/alerts", label: "Imbauan Wilayah", icon: Megaphone },
-      { href: "/admin/chat", label: "Diskusi Wilayah", icon: MessagesSquare },
     ],
   },
   {
@@ -89,6 +88,7 @@ export const NAV: {
     accent: { day: "#d63a4c", night: "#ff8a8a" },
     items: [
       { href: "/admin/users", label: "Pengguna & Akses", icon: UserCog, roles: SUPERADMIN },
+      { href: "/admin/chat", label: "Kelola Chat", icon: MessagesSquare, roles: SUPERADMIN },
       {
         href: "/admin/settings",
         label: "Pengaturan",

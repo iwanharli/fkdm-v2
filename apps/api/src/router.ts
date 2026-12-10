@@ -55,6 +55,7 @@ import {
 } from "./management.ts";
 import { getMapPoints, getRegionShape, getRegionShapes } from "./map.ts";
 import { chatSession } from "./matrix/chat.ts";
+import { chatRoomMembers, chatRooms } from "./matrix/manage.ts";
 import {
   chatHandover,
   createChatRooms,
@@ -519,6 +520,16 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ input, context }) => deleteRelease(input.id, context.actor)),
+    },
+    chat: {
+      rooms: os.admin.chat.rooms
+        .use(authed)
+        .use(superadmin)
+        .handler(() => chatRooms()),
+      members: os.admin.chat.members
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input }) => chatRoomMembers(input.roomId)),
     },
     settings: {
       get: os.admin.settings.get

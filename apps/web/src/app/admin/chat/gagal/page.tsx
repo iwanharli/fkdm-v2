@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
-import { ChatPageView } from "../chat-page-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Diskusi Wilayah | Panel Petugas FKDM" };
-export const instant = false;
-
-/** Where the API sends staff when the chat could not be opened. */
+/** Old address the API used when the chat app could not open; chat now lives in the panel. */
 export default function AdminChatFailedPage() {
-  return <ChatPageView failed />;
+  redirect("/admin/chat");
 }

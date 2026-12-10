@@ -1,12 +1,13 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   ChevronLeft,
-  Maximize2,
   MessageSquareText,
   Minus,
   RotateCw,
   Search,
+  Settings2,
   Users,
   WifiOff,
   X,
@@ -15,6 +16,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/ui/form";
+import { orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { avatarClass, ChatRoomView, initials, typingLine } from "./chat-room";
 import { splitRoomName, useChatStatus } from "./chat-view";
@@ -23,7 +25,10 @@ import { useChat } from "./use-chat";
 
 // Pages where the floating button would get in the way: the full chat page itself, and the
 // report form (its own buttons sit at the bottom on phones).
-const HIDDEN = [/^\/chat(\/|$)/, /^\/admin\/chat(\/|$)/, /^\/reports\/new(\/|$)/];
+const HIDDEN = [/^\/chat(\/|$)/, /^\/reports\/new(\/|$)/];
+
+/** Other parts of the app (the phone tab bar) open the panel with this event. */
+export const OPEN_CHAT_EVENT = "fkdm:open-chat";
 
 // Region level from the code length: the tint of each room's tile.
 const TILE: Record<number, string> = {
@@ -267,8 +272,9 @@ function MembersPane({
  * the region rooms on the left and the open room on the right; on a phone, one full screen at a
  * time (rooms, then the room).
  */
-export function ChatWidget() {
+export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
   const pathname = usePathname();
+  const me = useQuery(orpc.me.queryOptions());
   const status = useChatStatus();
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
@@ -310,6 +316,15 @@ export function ChatWidget() {
   useEffect(() => setShowMembers(false), [roomId]);
 
   useEffect(() => {
+    const openIt = () => {
+      setStarted(true);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, openIt);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, openIt);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -324,15 +339,17 @@ export function ChatWidget() {
 
   const windowButtons = (
     <>
-      <Link
-        href={staff ? "/admin/chat" : "/chat"}
-        onClick={() => setOpen(false)}
-        className="hidden size-9 items-center justify-center rounded-xl hover:bg-white/10 md:flex"
-        aria-label="Buka halaman chat"
-        title="Buka halaman chat"
-      >
-        <Maximize2 className="size-4" aria-hidden="true" />
-      </Link>
+      {me.data?.role === "superadmin" && (
+        <Link
+          href="/admin/chat"
+          onClick={() => setOpen(false)}
+          className="hidden size-9 items-center justify-center rounded-xl hover:bg-white/10 md:flex"
+          aria-label="Kelola chat"
+          title="Kelola chat"
+        >
+          <Settings2 className="size-4" aria-hidden="true" />
+        </Link>
+      )}
       <button
         type="button"
         onClick={() => setOpen(false)}
@@ -496,7 +513,7 @@ export function ChatWidget() {
         }}
         className={cn(
           "fixed right-4 bottom-4 z-[60] flex size-14 items-center justify-center rounded-[20px] bg-malam text-white shadow-[0_12px_28px_-6px_rgba(11,23,54,0.45)] transition hover:-translate-y-0.5 md:right-6 md:bottom-6 md:size-[60px]",
-          open && "max-md:hidden",
+          (open || !phoneButton) && "max-md:hidden",
         )}
         aria-expanded={open}
         aria-label={
