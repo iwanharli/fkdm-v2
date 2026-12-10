@@ -8,7 +8,8 @@
     "start": "node --env-file=../../.env dist/index.mjs",
     "typecheck": "tsc",
     "test": "vitest run --passWithNoTests",
-    "ai:weekly": "node --env-file=../../.env --import tsx src/ai/run.ts"
+    "ai:weekly": "node --env-file=../../.env --import tsx src/ai/run.ts",
+    "issues": "node --env-file=../../.env --import tsx src/issues/run.ts"
   },
   "dependencies": {
     "@fkdm/db": "workspace:*",

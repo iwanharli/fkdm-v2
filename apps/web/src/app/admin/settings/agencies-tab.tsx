@@ -54,7 +54,7 @@ export function AgenciesTab() {
       </div>
 
       {notice && (
-        <p role="status" className="rounded-xl bg-[#e7f7ef] px-4 py-2.5 text-sm text-[#0e7a52]">
+        <p role="status" className="rounded-xl bg-[#2fc28a]/12 px-4 py-2.5 text-sm text-[#0e8a5f]">
           {notice}
         </p>
       )}

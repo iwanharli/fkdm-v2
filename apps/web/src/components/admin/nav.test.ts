@@ -13,6 +13,7 @@ test("a tabbed page lights its menu entry", () => {
 test("tabs show on the tabbed pages only, filtered by role", () => {
   expect(sectionTabs("/admin/analysis", "viewer").map((t) => t.label)).toEqual([
     "Analisis",
+    "Klasifikasi Isu",
     "Ringkasan Mingguan",
     "Brief Instansi",
     "Kinerja Wilayah",

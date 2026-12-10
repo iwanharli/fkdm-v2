@@ -135,8 +135,8 @@ export function LevelBadge({ level }: { level: WeeklyAnalysis["level"] }) {
 
 /** Every section of one week's analysis, for the weekly summaries page. */
 const FOLLOW_UP: Record<WeeklyAnalysis["followUp"][number]["status"], string> = {
-  membaik: "bg-[#e7f7ef] text-[#0e7a52]",
-  selesai: "bg-[#e7f7ef] text-[#0e7a52]",
+  membaik: "bg-[#2fc28a]/12 text-[#0e8a5f]",
+  selesai: "bg-[#2fc28a]/12 text-[#0e8a5f]",
   tetap: "bg-malam/[0.06] text-tinta/80",
   memburuk: "bg-ondel/10 text-ondel",
 };
@@ -295,7 +295,7 @@ export function AnalysisDetail({ a }: { a: WeeklyAnalysis }) {
         </ol>
       </div>
       {a.unknownNumbers.length > 0 && (
-        <p className="flex items-start gap-2 rounded-xl bg-[#fff4e0] px-4 py-2.5 text-xs text-[#8a5a00]">
+        <p className="flex items-start gap-2 rounded-xl bg-[#f8b52c]/12 px-4 py-2.5 text-xs text-[#8a5a00]">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           Angka berikut di teks AI tidak ditemukan di data hitungan sistem, periksa sebelum dikutip:{" "}
           {a.unknownNumbers.join(", ")}.

@@ -237,9 +237,9 @@ export function AiTab() {
                 </Select>
               </div>
               <div>
-                <p className="mb-1.5 text-sm font-bold text-malam">Model brief instansi</p>
+                <p className="mb-1.5 text-sm font-bold text-malam">Model brief instansi & isu</p>
                 <Select
-                  aria-label="Model brief instansi"
+                  aria-label="Model brief instansi dan isu"
                   value={form.agencyModel}
                   onChange={(e) => setForm({ ...form, agencyModel: e.target.value })}
                 >
@@ -250,7 +250,8 @@ export function AiTab() {
                   ))}
                 </Select>
                 <p className="mt-1.5 text-xs text-tinta/65">
-                  Satu panggilan per instansi per pekan; model hemat cukup.
+                  Brief instansi (sekali sepekan) dan nama isu (beberapa kali sehari); model hemat
+                  cukup.
                 </p>
               </div>
             </div>

@@ -41,6 +41,7 @@ import {
 } from "./geocode.ts";
 import { googleEnabled } from "./google-auth.ts";
 import { getGoogleSettings, saveGoogle, testGoogle } from "./google-settings.ts";
+import { issueReports, listIssues } from "./issues.ts";
 import { getMailSettings, saveMail, testMail } from "./mail-settings.ts";
 import {
   createCategory,
@@ -729,6 +730,23 @@ export const router = os.router({
         .use(staff)
         .handler(({ input, context }) =>
           getMember(context.scopeCode, input.code, context.seesSensitive),
+        ),
+    },
+    issues: {
+      list: os.admin.issues.list
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          listIssues({ scopeCode: context.scopeCode, seesSensitive: context.seesSensitive }, input),
+        ),
+      reports: os.admin.issues.reports
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          issueReports(
+            { scopeCode: context.scopeCode, seesSensitive: context.seesSensitive },
+            input,
+          ),
         ),
     },
     agencies: {

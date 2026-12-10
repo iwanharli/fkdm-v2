@@ -259,7 +259,7 @@ function BriefCard({
                 <span
                   className={cn(
                     "inline-flex items-center gap-0.5",
-                    change > 0 ? "text-ondel" : change < 0 ? "text-[#0e7a52]" : "",
+                    change > 0 ? "text-ondel" : change < 0 ? "text-[#0e8a5f]" : "",
                   )}
                 >
                   {change > 0 ? (

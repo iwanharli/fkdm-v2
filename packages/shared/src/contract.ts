@@ -25,6 +25,7 @@ import {
 import { distanceMeters } from "./geo.ts";
 import { geocodeSettingsInput, geocodeSettingsView } from "./geocode.ts";
 import { googleSettingsInput, googleSettingsView, googleTestOutput } from "./google-settings.ts";
+import { issueReport, issueReportsInput, issuesList, issuesListInput } from "./issues.ts";
 import { mailSettingsInput, mailSettingsView, mailTestInput } from "./mail-settings.ts";
 import {
   avatarPresetIds,
@@ -1343,6 +1344,11 @@ export const contract = {
     },
     /** Weekly summaries for the caller's own scope, newest first. */
     aiSummaries: oc.input(aiSummariesInput).output(aiSummariesList),
+    /** Issues (grouped reports) for the top bar's region and period. */
+    issues: {
+      list: oc.input(issuesListInput).output(issuesList),
+      reports: oc.input(issueReportsInput).output(z.array(issueReport)),
+    },
     /** Agencies (instansi) and their weekly briefs; staff see those inside their own region. */
     agencies: {
       list: oc.output(z.array(agency)),

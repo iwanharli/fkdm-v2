@@ -49,6 +49,7 @@ const when = (d: Date) =>
 const PURPOSE: Record<string, string> = {
   weekly: "Analisis mingguan",
   agency: "Brief instansi",
+  issue: "Nama isu",
   test: "Uji koneksi",
 };
 

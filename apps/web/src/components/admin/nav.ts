@@ -60,6 +60,7 @@ export const NAV: {
         icon: ChartColumn,
         tabs: [
           { href: "/admin/analysis", label: "Analisis" },
+          { href: "/admin/analysis/isu", label: "Klasifikasi Isu" },
           { href: "/admin/analysis/ringkasan", label: "Ringkasan Mingguan" },
           { href: "/admin/analysis/instansi", label: "Brief Instansi" },
           { href: "/admin/performance", label: "Kinerja Wilayah" },

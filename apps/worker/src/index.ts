@@ -5,6 +5,7 @@ import { briefAgencies } from "./ai/agency.ts";
 import { lastWeekStart, summarizeWeeks } from "./ai/weekly.ts";
 import { sendDailySummaries } from "./daily-summary.ts";
 import { escalateLateReports } from "./escalate.ts";
+import { refreshIssues } from "./issues/run.ts";
 import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
 import { pushReady, sendPendingPush } from "./push/send.ts";
 import { applySentry, reportError } from "./sentry.ts";
@@ -95,7 +96,17 @@ function every(ms: number, name: string, task: () => Promise<number>) {
 const timers = [
   every(5 * 60_000, "escalated", escalateLateReports),
   every(60 * 60_000, "spike alerts", notifySpikes),
+  // Issues: new reports join (or start) an issue, grown issues are named again.
+  every(3 * 60 * 60_000, "issues", refreshIssues),
 ];
+// And once shortly after start, so a deploy brings them up to date.
+setTimeout(
+  () =>
+    refreshIssues()
+      .then((n) => n && console.log(`issues: ${n}`))
+      .catch((e) => reportError(e, "issues")),
+  60_000,
+);
 if (pushReady) timers.push(every(15_000, "push sent", sendPendingPush));
 else console.log("push: VAPID keys not set, browser push is off");
 
