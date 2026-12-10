@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   Bot,
   ChevronDown,
-  History,
   Lightbulb,
   MapPin,
   Siren,
@@ -275,14 +274,6 @@ export function WeeklyBrief() {
                 className="size-4 transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
-            </Link>
-            <Link
-              href="/admin/analysis/ringkasan"
-              title="Riwayat ringkasan mingguan"
-              aria-label="Riwayat ringkasan mingguan"
-              className="grid size-10 place-items-center rounded-xl text-white/80 ring-1 ring-white/20 transition hover:bg-white/10"
-            >
-              <History className="size-4" aria-hidden="true" />
             </Link>
           </div>
         </motion.aside>
