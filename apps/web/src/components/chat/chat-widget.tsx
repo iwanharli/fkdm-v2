@@ -1,0 +1,521 @@
+"use client";
+
+import {
+  ChevronLeft,
+  Maximize2,
+  MessageSquareText,
+  Minus,
+  RotateCw,
+  Search,
+  Users,
+  WifiOff,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { Spinner } from "@/components/ui/form";
+import { cn } from "@/lib/utils";
+import { avatarClass, ChatRoomView, initials, typingLine } from "./chat-room";
+import { splitRoomName, useChatStatus } from "./chat-view";
+import type { ChatRoom, MatrixChat } from "./matrix-client";
+import { useChat } from "./use-chat";
+
+// Pages where the floating button would get in the way: the full chat page itself, and the
+// report form (its own buttons sit at the bottom on phones).
+const HIDDEN = [/^\/chat(\/|$)/, /^\/admin\/chat(\/|$)/, /^\/reports\/new(\/|$)/];
+
+// Region level from the code length: the tint of each room's tile.
+const TILE: Record<number, string> = {
+  2: "bg-ondel text-white",
+  5: "bg-malam text-white",
+  8: "bg-emas text-malam",
+  13: "bg-[#cfe8f6] text-[#1f5f87]",
+};
+const LEVEL: Record<number, string> = {
+  2: "Provinsi",
+  5: "Kota/Kab.",
+  8: "Kecamatan",
+  13: "Kelurahan",
+};
+
+function lastLine(room: ChatRoom, userId: string | null) {
+  const typing = typingLine(room);
+  if (typing) return `${typing}…`;
+  const m = room.messages.at(-1);
+  if (!m) return "Belum ada pesan";
+  const who = m.sender === userId ? "Anda" : (room.members[m.sender] ?? "").split(" ")[0];
+  const what =
+    m.kind === "image"
+      ? "Foto"
+      : m.kind === "audio"
+        ? "Pesan suara"
+        : m.kind === "deleted"
+          ? "Pesan dihapus"
+          : m.report
+            ? `Laporan ${m.report.code}`
+            : m.body;
+  return who ? `${who}: ${what}` : what;
+}
+
+function when(ts: number) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  if (d.toDateString() === new Date().toDateString())
+    return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  if (Date.now() - ts < 6 * 86_400_000) return d.toLocaleDateString("id-ID", { weekday: "short" });
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+}
+
+function RoomTile({ code, className }: { code: string | null; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-[13px] px-1 text-center leading-tight font-extrabold",
+        TILE[code?.length ?? 0] ?? "bg-krem-2 text-malam",
+        className,
+      )}
+    >
+      {code ? (code.split(".").at(-1) ?? code) : "#"}
+    </span>
+  );
+}
+
+function RoomList({
+  rooms,
+  activeId,
+  userId,
+  onPick,
+}: {
+  rooms: ChatRoom[];
+  activeId: string | null;
+  userId: string | null;
+  onPick: (id: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const shown = query
+    ? rooms.filter((r) => r.name.toLowerCase().includes(query.toLowerCase()))
+    : rooms;
+  return (
+    <>
+      <div className="px-3 pt-3 pb-2">
+        <label htmlFor="chat-room-search" className="sr-only">
+          Cari ruang
+        </label>
+        <div className="flex h-10 items-center gap-2 rounded-xl bg-krem px-3">
+          <Search className="size-4 text-tinta/55" aria-hidden="true" />
+          <input
+            id="chat-room-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari ruang"
+            className="min-w-0 flex-1 bg-transparent text-sm text-tinta outline-none placeholder:text-tinta/50"
+          />
+        </div>
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        {shown.map((r) => {
+          const { name, code } = splitRoomName(r.name);
+          const active = r.id === activeId;
+          return (
+            <li key={r.id}>
+              <button
+                type="button"
+                onClick={() => onPick(r.id)}
+                aria-current={active ? "true" : undefined}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-2xl p-2.5 text-left transition",
+                  active ? "bg-krem ring-1 ring-malam/[0.08]" : "hover:bg-krem/70",
+                )}
+              >
+                <RoomTile code={code} className="size-11 text-[10px]" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-sm font-bold text-malam">{name}</span>
+                    <span
+                      className={cn(
+                        "shrink-0 text-[11px]",
+                        r.unread ? "font-bold text-ondel" : "text-tinta/55",
+                      )}
+                    >
+                      {when(r.lastTs)}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2">
+                    <span
+                      className={cn(
+                        "truncate text-[13px]",
+                        r.typing.length
+                          ? "font-semibold text-[#1d6b4c]"
+                          : r.unread
+                            ? "font-semibold text-tinta"
+                            : "text-tinta/65",
+                      )}
+                    >
+                      {lastLine(r, userId)}
+                    </span>
+                    {r.unread > 0 && (
+                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-ondel px-1.5 text-[11px] font-extrabold text-white">
+                        {r.unread > 99 ? "99+" : r.unread}
+                        <span className="sr-only"> pesan belum dibaca</span>
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+        {shown.length === 0 && (
+          <li className="p-6 text-center text-sm text-tinta/60">
+            {query ? "Tidak ada ruang dengan nama itu." : "Anda belum tergabung di ruang wilayah."}
+          </li>
+        )}
+      </ul>
+    </>
+  );
+}
+
+/** Everyone in the room, loaded when opened. */
+function MembersPane({
+  chat,
+  room,
+  onClose,
+}: {
+  chat: MatrixChat;
+  room: ChatRoom;
+  onClose: () => void;
+}) {
+  const [list, setList] = useState<{ id: string; name: string }[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    let live = true;
+    setList(null);
+    chat
+      .joinedMembers(room.id)
+      .then((l) => live && setList(l))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [chat, room.id]);
+  const shown = list?.filter((m) => m.name.toLowerCase().includes(query.toLowerCase())) ?? [];
+  return (
+    <aside
+      aria-label="Anggota ruang"
+      className="absolute inset-y-0 right-0 z-30 flex w-full max-w-[300px] flex-col border-l border-malam/[0.07] bg-white shadow-[-12px_0_30px_-18px_rgba(11,23,54,0.4)] motion-safe:animate-[chat-in_160ms_ease-out]"
+    >
+      <div className="flex items-center gap-2 border-b border-malam/[0.07] px-4 py-3">
+        <h3 className="flex-1 text-sm font-extrabold text-malam">
+          Anggota{list ? ` (${list.length})` : ""}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex size-8 items-center justify-center rounded-lg text-tinta/60 hover:bg-krem hover:text-malam"
+          aria-label="Tutup daftar anggota"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="px-3 py-2">
+        <label htmlFor="chat-member-search" className="sr-only">
+          Cari anggota
+        </label>
+        <input
+          id="chat-member-search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cari anggota"
+          className="h-9 w-full rounded-lg bg-krem px-3 text-sm text-tinta outline-none placeholder:text-tinta/50"
+        />
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        {failed ? (
+          <li className="p-4 text-center text-sm text-tinta/60">
+            Daftar anggota tidak bisa dimuat.
+          </li>
+        ) : !list ? (
+          <li className="flex justify-center p-6">
+            <Spinner className="size-5 text-malam/40" />
+          </li>
+        ) : (
+          shown.map((m) => (
+            <li key={m.id} className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold",
+                  avatarClass(m.id),
+                )}
+              >
+                {initials(m.name)}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm text-tinta">{m.name}</span>
+            </li>
+          ))
+        )}
+      </ul>
+    </aside>
+  );
+}
+
+/**
+ * The floating chat: a round button at the bottom right. On a wide screen it opens a panel with
+ * the region rooms on the left and the open room on the right; on a phone, one full screen at a
+ * time (rooms, then the room).
+ */
+export function ChatWidget() {
+  const pathname = usePathname();
+  const status = useChatStatus();
+  const [open, setOpen] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [roomId, setRoomId] = useState<string | null>(null);
+  const [showMembers, setShowMembers] = useState(false);
+  const [wide, setWide] = useState(false);
+  const { chat, state, error, retry, userId } = useChat(started);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  const rooms = useMemo(
+    () =>
+      Object.values(state.rooms).sort(
+        (a, b) => b.lastTs - a.lastTs || a.name.localeCompare(b.name),
+      ),
+    [state.rooms],
+  );
+  // Before the panel is first opened the badge comes from the API's count (when it has one).
+  const unread = chat
+    ? rooms.reduce((n, r) => n + r.unread, 0)
+    : status.data?.counts
+      ? status.data.unread
+      : 0;
+  const room = roomId ? state.rooms[roomId] : undefined;
+  const staff = pathname.startsWith("/admin");
+
+  // Two panes: a room is always open on the right (the most recent one to start with).
+  useEffect(() => {
+    if (wide && !room && rooms[0]) setRoomId(rooms[0].id);
+  }, [wide, room, rooms]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close the member list on a room change
+  useEffect(() => setShowMembers(false), [roomId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (showMembers) setShowMembers(false);
+      else setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, showMembers]);
+
+  if (!status.data?.enabled || HIDDEN.some((r) => r.test(pathname))) return null;
+
+  const windowButtons = (
+    <>
+      <Link
+        href={staff ? "/admin/chat" : "/chat"}
+        onClick={() => setOpen(false)}
+        className="hidden size-9 items-center justify-center rounded-xl hover:bg-white/10 md:flex"
+        aria-label="Buka halaman chat"
+        title="Buka halaman chat"
+      >
+        <Maximize2 className="size-4" aria-hidden="true" />
+      </Link>
+      <button
+        type="button"
+        onClick={() => setOpen(false)}
+        className="flex size-9 items-center justify-center rounded-xl hover:bg-white/10"
+        aria-label="Perkecil diskusi wilayah"
+        title="Perkecil"
+      >
+        <Minus className="size-5" aria-hidden="true" />
+      </button>
+    </>
+  );
+
+  const listHeader = (
+    <header className="flex items-center gap-2 bg-malam py-3 pr-2 pl-4 text-white">
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-extrabold">Diskusi Wilayah</h2>
+        <p className="truncate text-xs text-white/70">
+          {chat
+            ? `${rooms.length} ruang${unread ? `, ${unread} belum dibaca` : ""}`
+            : "Ruang diskusi wilayah Anda"}
+        </p>
+      </div>
+      {!wide && windowButtons}
+    </header>
+  );
+
+  const roomHeader = room && (
+    <header className="flex items-center gap-2 border-b border-malam/[0.07] bg-malam py-2.5 pr-2 pl-2 text-white md:pl-4">
+      {!wide && (
+        <button
+          type="button"
+          onClick={() => setRoomId(null)}
+          className="flex size-10 items-center justify-center rounded-xl hover:bg-white/10"
+          aria-label="Kembali ke daftar ruang"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </button>
+      )}
+      <RoomTile code={splitRoomName(room.name).code} className="size-9 text-[9px]" />
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate text-[15px] font-extrabold">{splitRoomName(room.name).name}</h2>
+        <p className="truncate text-xs text-white/70">
+          {typingLine(room) ? (
+            <span className="text-emas-2">{typingLine(room)}…</span>
+          ) : (
+            [
+              LEVEL[splitRoomName(room.name).code?.length ?? 0],
+              splitRoomName(room.name).code,
+              room.memberCount ? `${room.memberCount} anggota` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          )}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setShowMembers((s) => !s)}
+        aria-pressed={showMembers}
+        className={cn(
+          "flex size-9 items-center justify-center rounded-xl hover:bg-white/10",
+          showMembers && "bg-white/15",
+        )}
+        aria-label="Anggota ruang"
+        title="Anggota ruang"
+      >
+        <Users className="size-[18px]" aria-hidden="true" />
+      </button>
+      {wide && <span className="mx-1 h-6 w-px bg-white/15" aria-hidden="true" />}
+      {windowButtons}
+    </header>
+  );
+
+  const body = error ? (
+    <div className="m-auto max-w-64 p-6 text-center">
+      <p className="text-sm text-tinta/75">{error}</p>
+      <button
+        type="button"
+        onClick={retry}
+        className="mt-3 inline-flex items-center gap-2 rounded-xl bg-malam px-4 py-2 text-sm font-bold text-white"
+      >
+        <RotateCw className="size-4" aria-hidden="true" /> Coba lagi
+      </button>
+    </div>
+  ) : !chat || state.status === "connecting" ? (
+    <div className="m-auto flex flex-col items-center gap-3 p-6 text-sm text-tinta/65">
+      <Spinner className="size-6 text-malam/50" />
+      Menyambungkan ke ruang wilayah…
+    </div>
+  ) : null;
+
+  return (
+    <div className="print:hidden">
+      {open && (
+        <section
+          aria-label="Diskusi wilayah"
+          className="fixed inset-0 z-[60] flex overflow-hidden bg-white shadow-[0_28px_70px_-14px_rgba(11,23,54,0.4),0_4px_14px_rgba(11,23,54,0.08)] motion-safe:animate-[chat-in_180ms_ease-out] md:inset-auto md:right-6 md:bottom-24 md:h-[min(680px,calc(100dvh-8rem))] md:w-[min(960px,calc(100vw-3rem))] md:rounded-[22px] md:ring-1 md:ring-malam/[0.08]"
+        >
+          {/* Left: rooms (on a phone, shown until a room is picked). */}
+          {(wide || !room) && (
+            <div
+              className={cn(
+                "flex min-h-0 flex-col bg-white",
+                wide ? "w-[320px] shrink-0 border-r border-malam/[0.07]" : "w-full",
+              )}
+            >
+              {listHeader}
+              {body ?? (
+                <RoomList
+                  rooms={rooms}
+                  activeId={room?.id ?? null}
+                  userId={userId}
+                  onPick={setRoomId}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Right: the open room. */}
+          {(wide || room) && (
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+              {state.status === "offline" && (
+                <p className="flex items-center gap-2 bg-emas/15 px-4 py-1.5 text-xs font-semibold text-malam">
+                  <WifiOff className="size-3.5" aria-hidden="true" /> Koneksi terputus, mencoba
+                  lagi…
+                </p>
+              )}
+              {room && chat && userId ? (
+                <>
+                  {roomHeader}
+                  <ChatRoomView chat={chat} room={room} userId={userId} staff={staff} />
+                  {showMembers && (
+                    <MembersPane chat={chat} room={room} onClose={() => setShowMembers(false)} />
+                  )}
+                </>
+              ) : (
+                <>
+                  <header className="flex items-center justify-end gap-1 bg-malam py-2.5 pr-2 text-white">
+                    {windowButtons}
+                  </header>
+                  <div className="m-auto flex max-w-72 flex-col items-center gap-3 p-6 text-center">
+                    <span className="flex size-14 items-center justify-center rounded-2xl bg-krem text-malam">
+                      <MessageSquareText className="size-7" aria-hidden="true" />
+                    </span>
+                    <p className="text-sm text-tinta/70">
+                      {body ? "Sebentar…" : "Pilih ruang di kiri untuk mulai berdiskusi."}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      <button
+        type="button"
+        onClick={() => {
+          setStarted(true);
+          setOpen((o) => !o);
+        }}
+        className={cn(
+          "fixed right-4 bottom-4 z-[60] flex size-14 items-center justify-center rounded-[20px] bg-malam text-white shadow-[0_12px_28px_-6px_rgba(11,23,54,0.45)] transition hover:-translate-y-0.5 md:right-6 md:bottom-6 md:size-[60px]",
+          open && "max-md:hidden",
+        )}
+        aria-expanded={open}
+        aria-label={
+          open
+            ? "Tutup diskusi wilayah"
+            : `Buka diskusi wilayah${unread ? `, ${unread} pesan belum dibaca` : ""}`
+        }
+      >
+        {open ? (
+          <X className="size-6" aria-hidden="true" />
+        ) : (
+          <MessageSquareText className="size-[26px]" aria-hidden="true" />
+        )}
+        {unread > 0 && !open && (
+          <span className="absolute -top-1.5 -right-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-krem bg-ondel px-1.5 text-[11px] font-extrabold">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}

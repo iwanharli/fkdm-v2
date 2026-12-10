@@ -203,6 +203,27 @@ export async function chatLoginUrl(user: ChatUser, room?: string) {
   return `${m.clientUrl}/silent-login?${params}`;
 }
 
+/** How long a session for the chat panel inside FKDM lasts; the browser asks again after. */
+const PANEL_TOKEN_DAYS = 7;
+
+/**
+ * A session for the chat panel inside FKDM: the browser talks to the homeserver itself with
+ * this token (as the chat client does). Account and rooms are brought up to date first.
+ */
+export async function chatSession(user: ChatUser) {
+  const m = await getMatrix();
+  if (!m) return null;
+  const id = await ensureAccount(m, user);
+  await syncRooms(m, id, user.regionCode);
+  const lifetime = PANEL_TOKEN_DAYS * 86_400_000;
+  return {
+    baseUrl: m.serverUrl,
+    userId: id,
+    accessToken: await userToken(m, id, lifetime),
+    expiresAt: new Date(Date.now() + lifetime).toISOString(),
+  };
+}
+
 /**
  * After an admin changes an account: suspended or deleted users lose chat access at once
  * (deactivating removes them from every room and blocks password logins); active users get

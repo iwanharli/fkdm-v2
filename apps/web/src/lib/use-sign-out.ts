@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { forgetChatSession } from "@/components/chat/use-chat";
 import { authClient } from "./auth";
 import { clearStored } from "./stored-state";
 
@@ -15,6 +16,7 @@ export function useSignOut() {
     setPending(true);
     await authClient.signOut().catch(() => {});
     clearStored();
+    forgetChatSession();
     router.replace("/login");
     // Forget this account's data, so the next account never sees it and the shells do not
     // start from a stale "signed out" answer after the next sign-in.

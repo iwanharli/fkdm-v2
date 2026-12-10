@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { useChatStatus } from "@/components/chat/chat-view";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { SelamatDatang } from "@/components/landing/daylight";
 import { FkdmLogo } from "@/components/landing/logo";
 import { Skyline } from "@/components/landing/skyline";
@@ -228,6 +229,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <GlobalFiltersProvider>{children}</GlobalFiltersProvider>
             </TopbarSlot.Provider>
           </main>
+          <ChatWidget />
         </div>
       </div>
     </MeContext.Provider>

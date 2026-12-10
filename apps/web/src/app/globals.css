@@ -1234,3 +1234,11 @@ body.app-theme {
     padding-inline: 2.5rem;
   }
 }
+
+/* Floating chat panel: rises a little as it opens. */
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}

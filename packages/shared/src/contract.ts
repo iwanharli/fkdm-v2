@@ -995,6 +995,20 @@ export const contract = {
         rooms: z.array(z.object({ id: z.string(), name: z.string(), unread: z.number() })),
       }),
     ),
+    /**
+     * A session for the chat panel inside FKDM (null when chat is off): the browser talks to
+     * the homeserver with it directly. Account and region rooms are set up first.
+     */
+    session: oc.output(
+      z
+        .object({
+          baseUrl: z.string(),
+          userId: z.string(),
+          accessToken: z.string(),
+          expiresAt: z.string(),
+        })
+        .nullable(),
+    ),
   },
 
   notifications: {

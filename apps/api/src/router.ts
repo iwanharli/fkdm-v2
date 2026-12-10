@@ -54,6 +54,7 @@ import {
   updateUser,
 } from "./management.ts";
 import { getMapPoints, getRegionShape, getRegionShapes } from "./map.ts";
+import { chatSession } from "./matrix/chat.ts";
 import {
   chatHandover,
   createChatRooms,
@@ -86,6 +87,7 @@ import {
   setAvatarPreset,
   updateProfile,
 } from "./profile.ts";
+import { rateLimiter } from "./rate-limit.ts";
 import {
   addComment,
   assignCandidates,
@@ -117,6 +119,9 @@ const memberViewer = (user: Session["user"]) =>
   isStaff(user.role) ? { id: user.id, role: "member", regionCode: null } : user;
 
 const os = implement(contract).$context<Context>();
+
+// Each chat session costs the homeserver an account check and a token: a page reload reuses one.
+const chatSessionLimit = rateLimiter(20, 60 * 60_000);
 
 /** Procedures that need a signed-in, active user. */
 const authed = os.$context<Context>().middleware(({ context, next }) => {
@@ -348,6 +353,24 @@ export const router = os.router({
     status: os.chat.status.use(authed).handler(({ context }) => {
       const u = context.session.user;
       return chatStatus({ id: u.id, code: u.code, name: u.name, regionCode: u.regionCode ?? null });
+    }),
+    session: os.chat.session.use(authed).handler(async ({ context }) => {
+      const u = context.session.user;
+      if (chatSessionLimit(u.id))
+        throw new ORPCError("TOO_MANY_REQUESTS", { message: "Terlalu sering. Coba lagi nanti." });
+      try {
+        return await chatSession({
+          id: u.id,
+          code: u.code,
+          name: u.name,
+          regionCode: u.regionCode ?? null,
+        });
+      } catch (error) {
+        console.error("chat session failed", u.code, error);
+        throw new ORPCError("SERVICE_UNAVAILABLE", {
+          message: "Server chat tidak bisa dihubungi.",
+        });
+      }
     }),
   },
 

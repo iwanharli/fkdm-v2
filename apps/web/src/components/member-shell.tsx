@@ -18,6 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { useChatStatus } from "@/components/chat/chat-view";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { FkdmLogo } from "@/components/landing/logo";
 import { GigiBalang, KawungPattern } from "@/components/landing/ornaments";
 import { ReportOutboxBanner } from "@/components/report-outbox-banner";
@@ -260,6 +261,7 @@ export function MemberShell({ children }: { children: ReactNode }) {
             {children}
           </div>
         </main>
+        <ChatWidget />
 
         {showTabs && (
           <nav
