@@ -45,7 +45,6 @@ export function WeeklyBrief() {
     ...orpc.admin.aiSummaries.queryOptions({ input: { page: 1, pageSize: 1 } }),
     staleTime: 10 * 60_000,
   });
-  const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
 
   if (query.isPending) return <Skeleton className="h-56 w-full rounded-3xl" />;
@@ -124,22 +123,12 @@ export function WeeklyBrief() {
             <p
               className={cn(
                 "border-l-2 border-emas pl-4 text-[15px] leading-relaxed text-white/80",
-                !open && "line-clamp-3",
+                // Shown whole once the full analysis is open (or when there is none to open).
+                a && !full && "line-clamp-3",
               )}
             >
               {s.summary}
             </p>
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="mt-2 ml-4 inline-flex items-center gap-1 text-xs font-bold text-emas hover:underline"
-            >
-              {open ? "Ringkas" : "Selengkapnya"}
-              <ChevronDown
-                className={cn("size-3.5 transition-transform", open && "rotate-180")}
-                aria-hidden="true"
-              />
-            </button>
           </motion.div>
           {f && f.keywords.length > 0 && (
             <motion.div {...rise(0.4)} className="mt-4 flex flex-wrap gap-1.5">
