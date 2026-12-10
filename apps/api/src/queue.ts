@@ -31,3 +31,8 @@ export async function sendEmail(job: EmailJob) {
 export async function queueAiWeekly() {
   await getQueue().add("ai-weekly", { force: true }, { attempts: 2, removeOnComplete: 100 });
 }
+
+/** Writes last week's brief of one agency after it was saved (worker job "agency-brief"). */
+export async function queueAgencyBriefs(agencyId?: string) {
+  await getQueue().add("agency-brief", { agencyId }, { attempts: 2, removeOnComplete: 100 });
+}

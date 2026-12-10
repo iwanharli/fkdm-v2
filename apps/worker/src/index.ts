@@ -1,6 +1,7 @@
 import { JOB_QUEUE } from "@fkdm/shared";
 import { Queue, Worker } from "bullmq";
 import IORedis from "ioredis";
+import { briefAgencies } from "./ai/agency.ts";
 import { lastWeekStart, summarizeWeeks } from "./ai/weekly.ts";
 import { sendDailySummaries } from "./daily-summary.ts";
 import { escalateLateReports } from "./escalate.ts";
@@ -21,8 +22,18 @@ const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379"
 const handlers: Record<string, (data: unknown) => Promise<unknown>> = {
   email: sendEmailJob,
   // force: run again from the settings page, rewriting last week's analysis.
-  "ai-weekly": (data) =>
-    summarizeWeeks([lastWeekStart()], !!(data as { force?: boolean } | undefined)?.force),
+  // Agency briefs follow, for the same week (read in the panel only, never sent anywhere).
+  "ai-weekly": async (data) => {
+    const force = !!(data as { force?: boolean } | undefined)?.force;
+    const written = await summarizeWeeks([lastWeekStart()], force);
+    return written + (await briefAgencies([lastWeekStart()], { force }));
+  },
+  // An agency was saved: its brief for last week, with the categories it has now.
+  "agency-brief": (data) =>
+    briefAgencies([lastWeekStart()], {
+      agencyId: (data as { agencyId?: string } | undefined)?.agencyId,
+      force: true,
+    }),
   "daily-summary": () => sendDailySummaries(),
 };
 const prefix = process.env.QUEUE_PREFIX ?? "bull";

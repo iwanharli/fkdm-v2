@@ -3,6 +3,7 @@
 
 import { oc } from "@orpc/contract";
 import { z } from "zod";
+import { agency, agencyBriefsInput, agencyBriefsList, agencyInput } from "./agency.ts";
 import { aiSettingsInput, aiSettingsView, aiUsageReport, weeklyAnalysis } from "./ai.ts";
 import { biodata, biodataInput } from "./biodata.ts";
 import {
@@ -874,6 +875,7 @@ export const auditGroups = {
   profil: ["profile."],
   ekspor: ["export.", "attachment."],
   kategori: ["category."],
+  instansi: ["agency."],
   imbauan: ["area_alert."],
   chat: ["chat."],
   sistem: ["settings.", "release."],
@@ -1341,6 +1343,13 @@ export const contract = {
     },
     /** Weekly summaries for the caller's own scope, newest first. */
     aiSummaries: oc.input(aiSummariesInput).output(aiSummariesList),
+    /** Agencies (instansi) and their weekly briefs; staff see those inside their own region. */
+    agencies: {
+      list: oc.output(z.array(agency)),
+      save: oc.input(agencyInput).output(z.object({ id: z.uuid() })),
+      remove: oc.input(z.object({ id: z.uuid() })).output(z.object({ ok: z.literal(true) })),
+      briefs: oc.input(agencyBriefsInput).output(agencyBriefsList),
+    },
     /** Reports with a GPS point for the distribution map. */
     mapPoints: oc.input(mapPointsInput).output(z.array(mapPoint)),
     reports: {

@@ -59,7 +59,7 @@ export const aiUsage = pgTable(
   "ai_usage",
   {
     id: id(),
-    /** "weekly" (analysis) or "test" (settings page). */
+    /** "weekly" (analysis), "agency" (agency brief) or "test" (settings page). */
     purpose: text().notNull(),
     model: text().notNull(),
     regionCode: text(),

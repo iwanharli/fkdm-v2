@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/admin/page-header";
+import { AgenciesTab } from "./agencies-tab";
 import { AiTab } from "./ai-tab";
 import { AiUsageTab } from "./ai-usage-tab";
 import { ChatTab } from "./chat-tab";
@@ -28,6 +29,11 @@ const SECTIONS = {
     title: "Penerima Laporan Mendesak",
     subtitle: "Siapa saja yang menerima email laporan mendesak",
     view: NotificationsTab,
+  },
+  instansi: {
+    title: "Instansi",
+    subtitle: "Instansi pelaksana dan kategori laporan yang menjadi urusannya",
+    view: AgenciesTab,
   },
   aturan: {
     title: "Tenggat & Peringatan Dini",

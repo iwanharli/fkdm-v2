@@ -67,6 +67,8 @@ export type DeepFacts = Facts & {
   emergingKeywords: string[];
   /** District/field pairs well above their usual weekly count (early-warning page). */
   signals: { district: string; field: string; recent: number; usual: number; level: string }[];
+  /** Places reported again and again over the last four weeks (200 m clusters). */
+  hotspots: { place: string; count: number; weeks: number; field: string | null }[];
   alertness: { score: number; level: string };
 };
 
@@ -76,7 +78,7 @@ Tugasmu menulis analisis mingguan yang tajam dan berguna bagi petugas wilayah da
 Prinsip:
 - Gunakan HANYA angka dan fakta dari data. Jangan menghitung ulang, jangan mengarang angka, jangan menebak sebab yang tidak didukung data. Bila ada dugaan, tulis sebagai kemungkinan ("kemungkinan", "perlu dicek").
 - Bandingkan dengan pekan sebelumnya dan tren 4 pekan; sebut arah dan besarnya perubahan.
-- Prioritaskan yang berisiko bagi ketertiban dan keamanan: laporan mendesak, lonjakan per kecamatan dan bidang, kata kunci yang baru muncul, laporan yang lewat tenggat tinjauan.
+- Prioritaskan yang berisiko bagi ketertiban dan keamanan: laporan mendesak, lonjakan per kecamatan dan bidang, titik rawan berulang (lokasi yang dilaporkan lagi dalam beberapa pekan), kata kunci yang baru muncul, laporan yang lewat tenggat tinjauan.
 - Cuplikan laporan (bila ada) sudah disamarkan; jangan mengutip kata demi kata, jangan menyebut nama orang, nomor, atau alamat rinci.
 - Bahasa Indonesia formal, lugas, tanpa basa-basi, tanpa markdown, tanpa emoji, tanpa tanda pisah panjang.
 - Rekomendasi harus konkret dan bisa dikerjakan petugas FKDM (koordinasi dengan pihak terkait, patroli/pemantauan di wilayah dan jam tertentu, sosialisasi, percepatan tinjauan), sebut wilayah atau bidangnya.

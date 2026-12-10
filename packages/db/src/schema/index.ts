@@ -1,3 +1,4 @@
+export * from "./agencies.ts";
 export * from "./categories.ts";
 export * from "./enums.ts";
 export * from "./notifications.ts";

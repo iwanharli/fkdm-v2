@@ -9,7 +9,7 @@ import * as schema from "./schema/index.ts";
 export async function recordAiUsage(
   db: Db,
   row: {
-    purpose: "weekly" | "test";
+    purpose: "weekly" | "agency" | "test";
     model: string;
     prices: AiPrices;
     tokens: AiTokens;

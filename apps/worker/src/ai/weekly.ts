@@ -16,6 +16,7 @@ import {
 import { alertness, priceOf, redactText, topPhrases, type WeeklyAnalysis } from "@fkdm/shared";
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import { db } from "../db.ts";
+import { recurringHotspots } from "./hotspots.ts";
 import {
   ANALYSIS_SYSTEM_PROMPT,
   analysisPrompt,
@@ -326,21 +327,32 @@ async function deepFacts(
     left join ${schema.categories} p on p.id = c.parent_id
     left join ${schema.categories} gp on gp.id = p.parent_id`;
 
-  const [trend, perDay, fields, regions, timing, [review], [people], recent, earlier, signals] =
-    await Promise.all([
-      rows<{ weekStart: string; total: number }>(sql`
+  const [
+    trend,
+    perDay,
+    fields,
+    regions,
+    timing,
+    [review],
+    [people],
+    recent,
+    earlier,
+    signals,
+    hotspots,
+  ] = await Promise.all([
+    rows<{ weekStart: string; total: number }>(sql`
         select to_char(w, 'YYYY-MM-DD') as "weekStart", (select count(*)::int ${from}
           where ${live} and r.created_at >= w::timestamp at time zone ${TZ}
             and r.created_at < (w + interval '7 days')::timestamp at time zone ${TZ}) as total
         from generate_series(${addDays(weekStart, -28)}::date, ${weekStart}::date, interval '7 days') w
         order by w`),
-      rows<{ day: string; count: number }>(sql`
+    rows<{ day: string; count: number }>(sql`
         select to_char(d, 'YYYY-MM-DD') as day, (select count(*)::int ${from}
           where ${live} and r.created_at >= d::timestamp at time zone ${TZ}
             and r.created_at < (d + interval '1 day')::timestamp at time zone ${TZ}) as count
         from generate_series(${weekStart}::date, ${addDays(weekStart, 6)}::date, interval '1 day') d
         order by d`),
-      rows<{ name: string; count: number; previous: number; urgent: number }>(sql`
+    rows<{ name: string; count: number; previous: number; urgent: number }>(sql`
         select ${field} as name,
           count(*) filter (where ${week(weekStart)})::int as count,
           count(*) filter (where ${week(prevStart)})::int as previous,
@@ -348,7 +360,7 @@ async function deepFacts(
         ${from} ${cats}
         where ${live} and r.created_at >= (${prevStart}::date)::timestamp at time zone ${TZ}
         group by 1 order by count desc, previous desc limit 8`),
-      rows<{ name: string; count: number; previous: number; urgent: number }>(sql`
+    rows<{ name: string; count: number; previous: number; urgent: number }>(sql`
         select a.name,
           count(*) filter (where ${week(weekStart)})::int as count,
           count(*) filter (where ${week(prevStart)})::int as previous,
@@ -356,31 +368,32 @@ async function deepFacts(
         ${from} join ${schema.regions} a on a.code = left(r.region_code, ${len}) and length(r.region_code) >= ${len}
         where ${live} and r.created_at >= (${prevStart}::date)::timestamp at time zone ${TZ}
         group by a.name order by count desc, previous desc limit 8`),
-      rows<{ dow: number; hour: number; count: number }>(sql`
+    rows<{ dow: number; hour: number; count: number }>(sql`
         select extract(dow from r.occurred_at at time zone ${TZ})::int as dow,
           extract(hour from r.occurred_at at time zone ${TZ})::int as hour, count(*)::int as count
         ${from} where ${live} and ${week(weekStart)} group by 1, 2`),
-      rows<{ waiting: number; late: number; urgent: number; median: number | null }>(sql`
+    rows<{ waiting: number; late: number; urgent: number; median: number | null }>(sql`
         select count(*) filter (where r.status = 'submitted')::int as waiting,
           count(*) filter (where r.status = 'submitted' and r.created_at < now() - ${sla})::int as late,
           count(*) filter (where r.status = 'submitted' and r.urgency = 'high')::int as urgent,
           (percentile_cont(0.5) within group (order by extract(epoch from r.reviewed_at - r.created_at) / 3600)
             filter (where r.reviewed_at is not null and ${week(weekStart)}))::float as median
         ${from} where ${live}`),
-      rows<{ active: number; fresh: number }>(sql`
+    rows<{ active: number; fresh: number }>(sql`
         select count(distinct r.reporter_id)::int as active,
           count(distinct r.reporter_id) filter (where not exists (
             select 1 from ${schema.reports} e where e.reporter_id = r.reporter_id
               and e.deleted_at is null and e.created_at < r.created_at))::int as fresh
         ${from} where ${live} and ${week(weekStart)}`),
-      rows<{ text: string }>(sql`select r.title || '. ' || r.description as text ${from}
+    rows<{ text: string }>(sql`select r.title || '. ' || r.description as text ${from}
         where ${live} and ${week(weekStart)} order by r.created_at desc limit 300`),
-      rows<{ text: string }>(sql`select r.title || '. ' || r.description as text ${from}
+    rows<{ text: string }>(sql`select r.title || '. ' || r.description as text ${from}
         where ${live} and r.created_at >= (${addDays(weekStart, -28)}::date)::timestamp at time zone ${TZ}
           and r.created_at < (${weekStart}::date)::timestamp at time zone ${TZ}
         order by r.created_at desc limit 600`),
-      spikeSignals(db, scope),
-    ]);
+    spikeSignals(db, scope),
+    recurringHotspots(scope, weekStart),
+  ]);
 
   const total = facts.total || 1;
   const peak = [...timing].sort((a, b) => b.count - a.count)[0];
@@ -445,5 +458,6 @@ async function deepFacts(
       level: x.level,
     })),
     alertness: { score: score.score, level: score.level },
+    hotspots: hotspots.map(({ place, count, weeks, field }) => ({ place, count, weeks, field })),
   };
 }

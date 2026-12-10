@@ -46,7 +46,11 @@ const tokens = (v: number) =>
       : nf.format(v);
 const when = (d: Date) =>
   d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
-const PURPOSE: Record<string, string> = { weekly: "Analisis mingguan", test: "Uji koneksi" };
+const PURPOSE: Record<string, string> = {
+  weekly: "Analisis mingguan",
+  agency: "Brief instansi",
+  test: "Uji koneksi",
+};
 
 /** AI spending: the provider balance, costs and every call. */
 export function AiUsageTab() {
@@ -430,7 +434,7 @@ export function AiUsageTab() {
                       )}
                     </td>
                     <td className="px-4 py-2.5 text-tinta/80">
-                      {x.purpose === "weekly"
+                      {x.purpose !== "test"
                         ? `${x.scope?.replace("Kota Administrasi ", "").replace("Kabupaten Administrasi ", "Kab. ") ?? "Seluruh Jakarta"}${x.weekStart ? ` · ${x.weekStart}` : ""}`
                         : "-"}
                     </td>

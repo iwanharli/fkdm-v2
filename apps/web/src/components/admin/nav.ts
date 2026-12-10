@@ -61,6 +61,7 @@ export const NAV: {
         tabs: [
           { href: "/admin/analysis", label: "Analisis" },
           { href: "/admin/analysis/ringkasan", label: "Ringkasan Mingguan" },
+          { href: "/admin/analysis/instansi", label: "Brief Instansi" },
           { href: "/admin/performance", label: "Kinerja Wilayah" },
         ],
       },
@@ -99,6 +100,7 @@ export const NAV: {
           { href: "/admin/settings", label: "Halaman Publik" },
           { href: "/admin/settings/bantuan", label: "Tanya Jawab" },
           { href: "/admin/categories", label: "Kategori Laporan", divider: true },
+          { href: "/admin/settings/instansi", label: "Instansi" },
           { href: "/admin/settings/aturan", label: "Tenggat & Peringatan Dini" },
           { href: "/admin/settings/notifikasi", label: "Penerima Laporan Mendesak" },
           { href: "/admin/settings/email", label: "Server Email", divider: true },

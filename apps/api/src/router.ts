@@ -2,6 +2,7 @@ import { loadRules, schema } from "@fkdm/db";
 import { contract, isCoordinator, isStaff, seesSensitive, type UserRole } from "@fkdm/shared";
 import { implement, ORPCError } from "@orpc/server";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { listAgencies, listAgencyBriefs, removeAgency, saveAgency } from "./agencies.ts";
 import { aiUsageReport, getAiSettings, revealAiKey, runAi, saveAi, testAi } from "./ai-settings.ts";
 import { getAnalysis, listAiSummaries } from "./analysis.ts";
 import { createAlert, endAlert, listAlerts } from "./area-alerts.ts";
@@ -728,6 +729,28 @@ export const router = os.router({
         .use(staff)
         .handler(({ input, context }) =>
           getMember(context.scopeCode, input.code, context.seesSensitive),
+        ),
+    },
+    agencies: {
+      list: os.admin.agencies.list
+        .use(authed)
+        .use(staff)
+        .handler(({ context }) =>
+          listAgencies(context.scopeCode, context.session.user.role === "superadmin"),
+        ),
+      save: os.admin.agencies.save
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveAgency(input, context.actor)),
+      remove: os.admin.agencies.remove
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => removeAgency(input.id, context.actor)),
+      briefs: os.admin.agencies.briefs
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          listAgencyBriefs(context.scopeCode, context.session.user.role === "superadmin", input),
         ),
     },
     aiSummaries: os.admin.aiSummaries

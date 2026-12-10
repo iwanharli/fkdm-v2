@@ -14,9 +14,10 @@ test("tabs show on the tabbed pages only, filtered by role", () => {
   expect(sectionTabs("/admin/analysis", "viewer").map((t) => t.label)).toEqual([
     "Analisis",
     "Ringkasan Mingguan",
+    "Brief Instansi",
     "Kinerja Wilayah",
   ]);
   expect(sectionTabs("/admin/analysis/x", "admin")).toEqual([]);
-  expect(sectionTabs("/admin/settings/aturan", "superadmin")).toHaveLength(13);
+  expect(sectionTabs("/admin/settings/aturan", "superadmin")).toHaveLength(14);
   expect(sectionTabs("/admin/settings", "admin")).toEqual([]);
 });
