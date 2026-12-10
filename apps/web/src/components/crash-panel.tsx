@@ -3,6 +3,7 @@
 import { Copy, Home, RotateCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { reportBoundaryError } from "@/components/sentry-browser";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,6 +26,7 @@ export function CrashPanel({
 
   useEffect(() => {
     console.error(error);
+    reportBoundaryError(error);
   }, [error]);
 
   return (

@@ -70,7 +70,7 @@ export function useReportNeighbors(code: string) {
     };
   }, []);
 
-  if (!queue || !queue.codes.length) return null;
+  if (!queue?.codes.length) return null;
   const i = queue.codes.indexOf(code);
   if (i < 0) return { position: null, total: queue.total, prev: undefined, next: queue.codes[0] };
   return {

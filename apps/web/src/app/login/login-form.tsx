@@ -5,7 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Eye, EyeOff, IdCard, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { BotCheck, type BotCheckHandle, useNeedsBotCheck } from "@/components/auth/bot-check";
 import { AuthCard, submitClass } from "@/components/auth-card";
 import { useSplash } from "@/components/splash";
 import { Field, Input, Spinner } from "@/components/ui/form";
@@ -16,6 +17,9 @@ import { clearNext, readNext } from "@/lib/stored-state";
 import { useGoogleEnabled } from "@/lib/use-google";
 
 export function LoginForm() {
+  const [botToken, setBotToken] = useState<string | null>(null);
+  const botCheck = useRef<BotCheckHandle>(null);
+  const needsBotCheck = useNeedsBotCheck();
   const googleEnabled = useGoogleEnabled();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -61,12 +65,18 @@ export function LoginForm() {
       setError("Isi ID Anggota/email dan kata sandi.");
       return;
     }
+    if (needsBotCheck && !botToken) {
+      setError("Tunggu verifikasi keamanan di bawah selesai, lalu coba lagi.");
+      return;
+    }
     setPending(true);
     setError(null);
-    const result = await signIn(identifier.trim(), password, rememberMe);
+    const result = await signIn(identifier.trim(), password, rememberMe, botToken);
     if (!result.ok) {
       setPending(false);
       setError(result.message);
+      // A token is good once: get a fresh one for the next try.
+      botCheck.current?.reset();
       return;
     }
     if (result.twoFactor) {
@@ -174,6 +184,8 @@ export function LoginForm() {
             Lupa kata sandi?
           </Link>
         </div>
+
+        <BotCheck ref={botCheck} onToken={setBotToken} />
 
         <button type="submit" disabled={pending} className={submitClass}>
           <span className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emas via-ondel to-emas" />

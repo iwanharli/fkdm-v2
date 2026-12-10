@@ -6,9 +6,14 @@ import { sendDailySummaries } from "./daily-summary.ts";
 import { escalateLateReports } from "./escalate.ts";
 import { emailFailedForGood, sendEmailJob } from "./mail/send.ts";
 import { pushReady, sendPendingPush } from "./push/send.ts";
+import { applySentry, reportError } from "./sentry.ts";
 import { notifySpikes } from "./spike-alerts.ts";
 
 // Background jobs from the API (apps/api/src/queue.ts). Later: push, AI summaries, exports.
+
+// Error reports (Pengaturan › Sentry or SENTRY_DSN), checked again every 5 minutes.
+await applySentry().catch((e) => console.error("Sentry settings:", e));
+setInterval(() => applySentry().catch(() => {}), 5 * 60_000);
 const connection = new IORedis(process.env.REDIS_URL ?? "redis://127.0.0.1:6379", {
   maxRetriesPerRequest: null,
 });
@@ -50,6 +55,8 @@ worker.on("ready", () => console.log(`Worker listening on queue "${JOB_QUEUE}"`)
 worker.on("completed", (job) => console.log(`job ${job.name} #${job.id} done`));
 worker.on("failed", (job, err) => {
   console.error(`job ${job?.name} #${job?.id} failed (attempt ${job?.attemptsMade})`, err.message);
+  // Reported once, when the job has no retries left.
+  if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) reportError(err, `job:${job.name}`);
   // Out of retries: record it, so staff can see which emails never arrived.
   if (job?.name === "email" && job.attemptsMade >= (job.opts.attempts ?? 1))
     emailFailedForGood(job.data, err.message).catch((e) => console.error("recording failure", e));
@@ -66,6 +73,7 @@ function every(ms: number, name: string, task: () => Promise<number>) {
       if (done) console.log(`${name}: ${done}`);
     } catch (error) {
       console.error(`${name} round failed`, (error as Error).message);
+      reportError(error, name);
     } finally {
       running = false;
     }

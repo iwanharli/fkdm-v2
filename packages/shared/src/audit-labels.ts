@@ -45,6 +45,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "settings.chat_handover": "Serah terima admin chat",
   "settings.mail_test": "Mengirim email uji",
   "settings.google": "Mengubah pengaturan login Google",
+  "settings.turnstile": "Mengubah pengaturan Turnstile",
+  "settings.sentry": "Mengubah pengaturan Sentry",
   "chat.share_report": "Membagikan laporan ke chat",
   "settings.ai_run": "Menjalankan ulang analisis AI",
   "release.create": "Menambah catatan rilis",

@@ -3,7 +3,8 @@
 import { ArrowLeft, IdCard, MailCheck } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
+import { BotCheck, type BotCheckHandle, useNeedsBotCheck } from "@/components/auth/bot-check";
 import { AuthCard, submitClass } from "@/components/auth-card";
 import { Field, Input, Spinner } from "@/components/ui/form";
 import { API_URL } from "@/lib/auth";
@@ -13,21 +14,32 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [botToken, setBotToken] = useState<string | null>(null);
+  const botCheck = useRef<BotCheckHandle>(null);
+  const needsBotCheck = useNeedsBotCheck();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!identifier.trim()) return setError("Isi ID Anggota atau email.");
+    if (needsBotCheck && !botToken)
+      return setError("Tunggu verifikasi keamanan di bawah selesai, lalu coba lagi.");
     setPending(true);
     setError(null);
     try {
       const res = await fetch(`${API_URL}/auth/forgot-password`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ identifier: identifier.trim() }),
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          turnstileToken: botToken ?? undefined,
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as { message?: string };
       if (res.ok) setSent(body.message ?? "Periksa email Anda.");
-      else setError(body.message ?? "Gagal mengirim permintaan. Coba lagi.");
+      else {
+        setError(body.message ?? "Gagal mengirim permintaan. Coba lagi.");
+        botCheck.current?.reset();
+      }
     } catch {
       setError("Tidak dapat terhubung ke server. Periksa koneksi Anda.");
     }
@@ -98,6 +110,7 @@ export function ForgotPasswordForm() {
             />
           </div>
         </Field>
+        <BotCheck ref={botCheck} onToken={setBotToken} />
         <button type="submit" disabled={pending} className={submitClass}>
           <span className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-emas via-ondel to-emas" />
           {pending && <Spinner />}

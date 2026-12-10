@@ -1,4 +1,5 @@
 import { serve } from "@hono/node-server";
+import { ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -17,11 +18,29 @@ import { exifTable } from "./photos.ts";
 import { readAvatar, saveAvatar } from "./profile.ts";
 import { canDownloadOriginal, canOpenAttachment } from "./reports.ts";
 import { router } from "./router.ts";
+import { applySentry, reportError } from "./sentry.ts";
 import { signIn } from "./sign-in.ts";
 import { readReportFile, sniffType } from "./storage.ts";
 
-const rpc = new RPCHandler(router);
+const rpc = new RPCHandler(router, {
+  // Unexpected errors (not the ones we throw on purpose for the user) go to Sentry.
+  clientInterceptors: [
+    async ({ next }) => {
+      try {
+        return await next();
+      } catch (error) {
+        if (!(error instanceof ORPCError) || error.status >= 500) reportError(error, "rpc");
+        throw error;
+      }
+    },
+  ],
+});
 const app = new Hono();
+app.onError((error, c) => {
+  reportError(error, c.req.path);
+  console.error(error);
+  return c.json({ message: "Terjadi kesalahan di server." }, 500);
+});
 
 app.use(logger());
 app.use(
@@ -159,6 +178,8 @@ app.use("/rpc/*", async (c, next) => {
 });
 
 const port = Number(process.env.API_PORT ?? 4000);
+// Error reports (Pengaturan › Sentry or SENTRY_DSN).
+await applySentry().catch((e) => console.error("Sentry settings:", e));
 // The Google client saved in Pengaturan (if any) before the first sign-in.
 await refreshGoogle().catch((e) => console.error("Google settings:", e));
 serve({ fetch: app.fetch, port }, () => console.log(`API listening on http://localhost:${port}`));

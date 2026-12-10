@@ -17,13 +17,19 @@ export async function signIn(
   identifier: string,
   password: string,
   rememberMe: boolean,
+  turnstileToken?: string | null,
 ): Promise<SignInResult> {
   try {
     const res = await fetch(`${API_URL}/auth/sign-in`, {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ identifier, password, rememberMe }),
+      body: JSON.stringify({
+        identifier,
+        password,
+        rememberMe,
+        turnstileToken: turnstileToken ?? undefined,
+      }),
     });
     if (res.ok) {
       const body = (await res.json().catch(() => ({}))) as { twoFactorRedirect?: boolean };

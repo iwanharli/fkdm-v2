@@ -103,6 +103,7 @@ export const NAV: {
           { href: "/admin/settings/notifikasi", label: "Penerima Laporan Mendesak" },
           { href: "/admin/settings/email", label: "Server Email", divider: true },
           { href: "/admin/settings/google", label: "Login Google" },
+          { href: "/admin/settings/keamanan", label: "Turnstile & Sentry" },
           { href: "/admin/settings/chat", label: "Chat Matrix" },
           { href: "/admin/settings/lokasi", label: "Geocoding" },
           { href: "/admin/settings/ai", label: "Analisis AI", divider: true },

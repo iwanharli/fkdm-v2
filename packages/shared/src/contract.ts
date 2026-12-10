@@ -48,6 +48,12 @@ import {
   usersListInput,
 } from "./management.ts";
 import { reviewRules } from "./rules.ts";
+import {
+  sentrySettingsInput,
+  sentrySettingsView,
+  turnstileSettingsInput,
+  turnstileSettingsView,
+} from "./security-settings.ts";
 
 export const currentUser = z.object({
   id: z.uuid(),
@@ -866,7 +872,15 @@ export const contract = {
   me: oc.output(currentUser),
 
   /** Public: the sign-in methods on offer (the login page shows the Google button from this). */
-  signInOptions: oc.output(z.object({ google: z.boolean() })),
+  signInOptions: oc.output(
+    z.object({
+      google: z.boolean(),
+      /** Turnstile site key when the bot check is on (login and forgotten password). */
+      turnstileSiteKey: z.string().nullable(),
+      /** Sentry project for browser error reports, when set up. */
+      sentry: z.object({ dsn: z.string(), environment: z.string() }).nullable(),
+    }),
+  ),
 
   /** The signed-in account's own profile. */
   profile: {
@@ -1244,6 +1258,14 @@ export const contract = {
       saveGoogle: oc.input(googleSettingsInput).output(googleSettingsView),
       /** Checks the client in use with Google (no sign-in needed). */
       testGoogle: oc.output(googleTestOutput),
+      /** Cloudflare Turnstile on sign-in and forgotten password (secret stored encrypted). */
+      turnstile: oc.output(turnstileSettingsView),
+      saveTurnstile: oc.input(turnstileSettingsInput).output(turnstileSettingsView),
+      testTurnstile: oc.output(z.object({ ok: z.boolean(), message: z.string() })),
+      /** Sentry error reports (web, API, worker). */
+      sentry: oc.output(sentrySettingsView),
+      saveSentry: oc.input(sentrySettingsInput).output(sentrySettingsView),
+      testSentry: oc.output(z.object({ ok: z.boolean(), message: z.string() })),
       chat: oc.output(chatSettingsView),
       saveChat: oc.input(chatSettingsInput).output(chatSettingsView),
       /** Checks the homeserver, the admin token, the region rooms, the database and the client. */

@@ -109,6 +109,15 @@ import {
   similarReports,
   staffScope,
 } from "./reports.ts";
+import {
+  getSentry,
+  getTurnstile,
+  publicSecurityConfig,
+  saveSentry,
+  saveTurnstile,
+  testSentry,
+  testTurnstile,
+} from "./security-settings.ts";
 import { similarGroups } from "./similar-groups.ts";
 import { importUsers, regionOptions } from "./user-import.ts";
 
@@ -169,7 +178,10 @@ const regionColumns = {
 };
 
 export const router = os.router({
-  signInOptions: os.signInOptions.handler(() => ({ google: googleEnabled() })),
+  signInOptions: os.signInOptions.handler(async () => ({
+    google: googleEnabled(),
+    ...(await publicSecurityConfig()),
+  })),
   ping: os.ping.handler(({ input }) => ({
     message: `pong${input.name ? `, ${input.name}` : ""}`,
     at: new Date().toISOString(),
@@ -629,6 +641,30 @@ export const router = os.router({
         .use(authed)
         .use(superadmin)
         .handler(({ context }) => testGoogle(context.actor)),
+      turnstile: os.admin.settings.turnstile
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getTurnstile()),
+      saveTurnstile: os.admin.settings.saveTurnstile
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveTurnstile(input, context.actor)),
+      testTurnstile: os.admin.settings.testTurnstile
+        .use(authed)
+        .use(superadmin)
+        .handler(() => testTurnstile()),
+      sentry: os.admin.settings.sentry
+        .use(authed)
+        .use(superadmin)
+        .handler(() => getSentry()),
+      saveSentry: os.admin.settings.saveSentry
+        .use(authed)
+        .use(superadmin)
+        .handler(({ input, context }) => saveSentry(input, context.actor)),
+      testSentry: os.admin.settings.testSentry
+        .use(authed)
+        .use(superadmin)
+        .handler(() => testSentry()),
       chat: os.admin.settings.chat
         .use(authed)
         .use(superadmin)

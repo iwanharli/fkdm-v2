@@ -11,6 +11,7 @@ import { MailTab } from "./mail-tab";
 import { NotificationsTab } from "./notifications-tab";
 import { PagesTab } from "./pages-tab";
 import { RulesTab } from "./rules-tab";
+import { SecurityTab } from "./security-tab";
 
 const SECTIONS = {
   halaman: {
@@ -42,6 +43,11 @@ const SECTIONS = {
     title: "Login Google",
     subtitle: "Masuk dengan akun Google: OAuth client dari Google Cloud",
     view: GoogleTab,
+  },
+  keamanan: {
+    title: "Turnstile & Sentry",
+    subtitle: "Penangkal bot di login dan laporan galat aplikasi",
+    view: SecurityTab,
   },
   chat: {
     title: "Chat Matrix",

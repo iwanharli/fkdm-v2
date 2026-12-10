@@ -23,4 +23,5 @@ export * from "./regions-id.ts";
 export * from "./reliability.ts";
 export * from "./rules.ts";
 export * from "./scope.ts";
+export * from "./security-settings.ts";
 export * from "./sla.ts";
