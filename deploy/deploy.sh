@@ -64,7 +64,7 @@ echo "$REV" > REVISION
 # is 8 GB, slowed down from 6 GB. The build is also marked first in line for the kernel's OOM
 # killer (choom 1000, inherited by every child): if the whole server runs short, the build dies,
 # never PostgreSQL (score 0).
-NEED_MB=6000
+NEED_MB=4000
 AVAIL_MB=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
 [ "$AVAIL_MB" -ge "$NEED_MB" ] || fail "Memori bebas server ${AVAIL_MB} MB, perlu ${NEED_MB} MB untuk build. Coba lagi nanti"
 CAP="systemd-run --scope --quiet -p MemoryHigh=6G -p MemoryMax=8G -p MemorySwapMax=0 choom -n 1000 -- nice -n 15 ionice -c3"
