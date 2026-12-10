@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MemberChat } from "./member-chat";
+import { OpenPanelRedirect } from "@/components/chat/open-panel-redirect";
 
 export const metadata: Metadata = { title: "Chat | FKDM Jakarta" };
 
@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Chat | FKDM Jakarta" };
 // render it while prerendering to check instant navigation; skip that check here.
 export const instant = false;
 
+/** Chat is the floating panel now: this address opens it on the home page. */
 export default function ChatPage() {
-  return <MemberChat />;
+  return <OpenPanelRedirect />;
 }

@@ -32,7 +32,7 @@ const HIDDEN = [/^\/chat(\/|$)/, /^\/reports\/new(\/|$)/];
  * ("Diskusikan di chat", with `detail: { shareCode }` to share that report into a room).
  */
 export const OPEN_CHAT_EVENT = "fkdm:open-chat";
-/** A room to open once the panel mounts (set by /buka-chat/[room], e.g. from a notification). */
+/** A room to open once the panel mounts (/buka-chat/[room] from a notification; "*" = /chat). */
 export const OPEN_ROOM_KEY = "fkdm-chat-open-room";
 
 export const openChat = (shareCode?: string) =>
@@ -443,7 +443,8 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
       sessionStorage.removeItem(OPEN_ROOM_KEY);
       setStarted(true);
       setOpen(true);
-      setRoomId(room);
+      // "*": just open the panel (old /chat links); otherwise open that room.
+      if (room !== "*") setRoomId(room);
     }
     return () => window.removeEventListener(OPEN_CHAT_EVENT, openIt);
   }, []);

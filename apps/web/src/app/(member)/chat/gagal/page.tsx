@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { MemberChat } from "../member-chat";
+import { OpenPanelRedirect } from "@/components/chat/open-panel-redirect";
 
 export const metadata: Metadata = { title: "Chat | FKDM Jakarta" };
 export const instant = false;
 
-/** Where the API sends people when the chat could not be opened. */
+/** Old address the API used when the chat app could not open: open the panel instead. */
 export default function ChatFailedPage() {
-  return <MemberChat failed />;
+  return <OpenPanelRedirect />;
 }
