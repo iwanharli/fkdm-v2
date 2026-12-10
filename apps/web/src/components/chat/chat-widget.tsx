@@ -477,7 +477,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
   );
 
   const listHeader = (
-    <header className="flex items-center gap-2 border-b border-malam/[0.07] bg-white py-3.5 pr-2 pl-5">
+    <header className="flex h-[68px] shrink-0 items-center gap-2 border-b border-malam/[0.07] bg-white pr-2 pl-5">
       <div className="min-w-0 flex-1">
         <h2 className="flex items-center gap-2 text-base font-extrabold text-malam">
           <span className="size-2 rounded-full bg-emas" aria-hidden="true" />
@@ -494,7 +494,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
   );
 
   const roomHeader = room && (
-    <header className="flex items-center gap-2.5 border-b border-malam/[0.07] bg-white py-2.5 pr-2 pl-2 md:pl-4">
+    <header className="flex h-[68px] shrink-0 items-center gap-2.5 border-b border-malam/[0.07] bg-white pr-2 pl-2 md:pl-4">
       {!wide && (
         <button
           type="button"
@@ -630,7 +630,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
                 </>
               ) : (
                 <>
-                  <header className="flex items-center justify-end gap-1 border-b border-malam/[0.07] bg-white py-2.5 pr-2">
+                  <header className="flex h-[68px] shrink-0 items-center justify-end gap-1 border-b border-malam/[0.07] bg-white pr-2">
                     {windowButtons}
                   </header>
                   <div className="m-auto flex max-w-72 flex-col items-center gap-3 p-6 text-center">
