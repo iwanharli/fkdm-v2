@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
-import { THEME_SCRIPT } from "@/lib/theme-script";
+import { PANEL_SCRIPT, THEME_SCRIPT } from "@/lib/theme-script";
 import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
 
@@ -37,7 +37,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed inline script, no user input */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="bg-krem">
+      {/* The panel script adds a class before React hydrates. */}
+      <body className="bg-krem" suppressHydrationWarning>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed inline script, no user input */}
+        <script dangerouslySetInnerHTML={{ __html: PANEL_SCRIPT }} />
         <Providers>{children}</Providers>
       </body>
     </html>
