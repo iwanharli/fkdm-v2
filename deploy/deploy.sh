@@ -55,7 +55,8 @@ if [ "$BUILD" = local ]; then
   ( cd "$B/apps/web" && NODE_ENV=production $PNPM_LOCAL run build >"$B/web.log" 2>&1 ) ||
     { tail -30 "$B/web.log"; echo "✗ Build web gagal"; exit 1; }
   ARTIFACTS="$B/artifacts.tgz"
-  tar -czf "$ARTIFACTS" -C "$B" --exclude "apps/web/.next/cache" \
+  # No macOS metadata in the archive (GNU tar on the server warns about every file otherwise).
+  COPYFILE_DISABLE=1 tar --no-xattrs -czf "$ARTIFACTS" -C "$B" --exclude "apps/web/.next/cache" \
     apps/api/dist apps/worker/dist apps/web/.next apps/web/public/vendor
   echo "  hasil build $(du -h "$ARTIFACTS" | cut -f1)"
   # FKDM_BUILD_ONLY=1: check that the build works, send nothing.
