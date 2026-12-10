@@ -81,20 +81,12 @@ export function ReportsView() {
     placeholderData: keepPreviousData,
   });
 
-  // The table's page, for previous/next on a report's own page.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: written when a new page arrives
+  // The filters and order, for stepping through waiting reports on a report's own page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: written when a new list arrives
   useEffect(() => {
-    const d = list.data;
-    if (!d || list.isPlaceholderData) return;
-    const { page: _p, pageSize, ...rest } = input;
-    const size = pageSize ?? DEFAULT_PAGE_SIZE;
-    rememberReportList({
-      input: rest,
-      pageSize: size,
-      offset: (d.page - 1) * size,
-      codes: d.items.map((r) => r.code),
-      total: d.total,
-    });
+    if (!list.data || list.isPlaceholderData) return;
+    const { page: _p, pageSize: _s, ...rest } = input;
+    rememberReportList({ input: rest });
   }, [list.data, list.isPlaceholderData]);
   const categories = useQuery({ ...orpc.categories.list.queryOptions(), staleTime: 5 * 60_000 });
   const reviewers = useQuery({

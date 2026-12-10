@@ -12,8 +12,8 @@ const step =
   "inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-bold transition ring-1 ring-malam/10";
 
 /**
- * Previous and next report in the list the officer came from (same filters and order), with
- * the position, and the ← → keys. Hidden when the report was opened from elsewhere.
+ * Previous and next report still waiting for review, in the list the officer came from (same
+ * filters and order), with the position and the ← → keys. Hidden when opened from elsewhere.
  */
 export function ReportStepper({ code }: { code: string }) {
   const router = useRouter();
@@ -40,7 +40,7 @@ export function ReportStepper({ code }: { code: string }) {
         href={`/admin/reports/${to}`}
         className={cn(step, "bg-white text-malam hover:bg-krem")}
         aria-label={label}
-        title={`${label} (tombol ${label === "Laporan sebelumnya" ? "←" : "→"})`}
+        title={`${label} (tombol ${label.includes("sebelumnya") ? "←" : "→"})`}
       >
         {children}
       </Link>
@@ -52,15 +52,23 @@ export function ReportStepper({ code }: { code: string }) {
 
   return (
     <nav aria-label="Pindah laporan" className="flex items-center gap-1.5">
-      {link(prev, "Laporan sebelumnya", <ChevronLeft className="size-4" aria-hidden="true" />)}
-      <span className="min-w-16 text-center text-xs font-semibold text-tinta/65 tabular-nums">
-        {nf.format(nav.position)} / {nf.format(nav.total)}
+      {link(
+        prev,
+        "Laporan menunggu sebelumnya",
+        <ChevronLeft className="size-4" aria-hidden="true" />,
+      )}
+      <span className="min-w-20 text-center text-xs leading-tight font-semibold text-tinta/65 tabular-nums">
+        {nav.position
+          ? `${nf.format(nav.position)} / ${nf.format(nav.total)}`
+          : nf.format(nav.total)}
+        <span className="block text-[10px] font-medium text-tinta/50">menunggu</span>
       </span>
       {link(
         next,
-        "Laporan berikutnya",
+        "Laporan menunggu berikutnya",
         <>
-          Berikutnya <ChevronRight className="size-4" aria-hidden="true" />
+          {nav.position ? "Berikutnya" : "Laporan menunggu"}
+          <ChevronRight className="size-4" aria-hidden="true" />
         </>,
       )}
     </nav>

@@ -63,17 +63,11 @@ export function ReportMasonry({ input }: { input: Omit<ReportsListInput, "page" 
   );
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
   const total = list.data?.pages[0]?.total ?? 0;
-  // Every card loaded so far, for previous/next on a report's own page.
+  // The filters and order, for stepping through waiting reports on a report's own page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: written when the first page arrives
   useEffect(() => {
-    if (!list.data || list.isPlaceholderData) return;
-    rememberReportList({
-      input,
-      pageSize: PAGE,
-      offset: 0,
-      codes: items.map((r) => r.code),
-      total,
-    });
-  }, [list.data, list.isPlaceholderData, items, total, input]);
+    if (list.data && !list.isPlaceholderData) rememberReportList({ input });
+  }, [list.data?.pages[0], list.isPlaceholderData]);
   const n = useColumns();
   const columns = useMemo(() => {
     const cols: { items: { r: ReportListItem; i: number }[]; h: number }[] = Array.from(

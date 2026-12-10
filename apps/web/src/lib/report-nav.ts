@@ -1,82 +1,82 @@
 "use client";
 
 import type { ReportsListInput } from "@fkdm/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 /**
- * The admin report list as last seen (filters, order, the codes in view), so a report's page
- * can step to the previous or next one in that same list. Per browser tab (sessionStorage).
+ * Stepping through the reports still waiting for review, in the order and with the filters of
+ * the admin report list last seen (per browser tab). The waiting list is taken once and kept:
+ * a report decided on the way stays in it, so "next" keeps working through the queue.
  */
-type ListContext = {
-  input: Omit<ReportsListInput, "page" | "pageSize">;
-  pageSize: number;
-  /** Position of codes[0] in the whole list. */
-  offset: number;
-  codes: string[];
-  total: number;
-};
+type ListInput = Omit<ReportsListInput, "page" | "pageSize">;
 
-const KEY = "fkdm-admin-report-nav";
+const LIST_KEY = "fkdm-admin-report-list";
+const QUEUE_KEY = "fkdm-admin-report-queue";
+const PAGE = 50;
+/** Enough for any real queue; past this the last ones are not stepped to. */
+const MAX_PAGES = 10;
 
-export function rememberReportList(ctx: ListContext) {
+/** Called by the list each time it shows: the next report page takes a fresh queue. */
+export function rememberReportList(ctx: { input: ListInput }) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(ctx));
+    sessionStorage.setItem(LIST_KEY, JSON.stringify(ctx.input));
+    sessionStorage.removeItem(QUEUE_KEY);
   } catch {}
 }
 
-function read(): ListContext | null {
+function readJson<T>(key: string): T | null {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? "null") as ListContext | null;
+    return JSON.parse(sessionStorage.getItem(key) ?? "null") as T | null;
   } catch {
     return null;
   }
 }
 
-/**
- * The reports before and after this one in the remembered list; a missing neighbour past the
- * loaded codes is fetched (the page holding it) and added to the remembered list.
- */
+type Queue = { key: string; codes: string[]; total: number };
+
+async function waitingQueue(input: ListInput): Promise<Queue> {
+  const waiting = { ...input, status: "submitted" as const };
+  const key = JSON.stringify(waiting);
+  const cached = readJson<Queue>(QUEUE_KEY);
+  if (cached?.key === key) return cached;
+  const codes: string[] = [];
+  let total = 0;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const res = await api.admin.reports.list({ ...waiting, page, pageSize: PAGE });
+    total = res.total;
+    codes.push(...res.items.map((r) => r.code));
+    if (codes.length >= res.total || !res.items.length) break;
+  }
+  const queue = { key, codes, total };
+  try {
+    sessionStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  } catch {}
+  return queue;
+}
+
+/** Previous and next waiting report around this one; null when opened outside the list. */
 export function useReportNeighbors(code: string) {
-  const [ctx, setCtx] = useState<ListContext | null>(null);
-  useEffect(() => setCtx(read()), []);
-
-  const local = ctx ? ctx.codes.indexOf(code) : -1;
-  const position = ctx && local >= 0 ? ctx.offset + local : -1;
-
-  const fetchAt = useCallback(
-    async (global: number) => {
-      if (!ctx || global < 0 || global >= ctx.total) return;
-      const page = Math.floor(global / ctx.pageSize) + 1;
-      const res = await api.admin.reports.list({ ...ctx.input, page, pageSize: ctx.pageSize });
-      const start = (page - 1) * ctx.pageSize;
-      const codes = res.items.map((r) => r.code);
-      // Join the fetched page to what we have when they touch; otherwise keep the fetched page.
-      let next: ListContext;
-      if (start === ctx.offset + ctx.codes.length)
-        next = { ...ctx, codes: [...ctx.codes, ...codes], total: res.total };
-      else if (start + codes.length === ctx.offset)
-        next = { ...ctx, offset: start, codes: [...codes, ...ctx.codes], total: res.total };
-      else next = { ...ctx, offset: start, codes, total: res.total };
-      rememberReportList(next);
-      setCtx(next);
-    },
-    [ctx],
-  );
-
-  // Make sure both neighbours are known before they are clicked.
+  const [queue, setQueue] = useState<Queue | null>(null);
   useEffect(() => {
-    if (!ctx || position < 0) return;
-    if (local === 0 && position > 0) void fetchAt(position - 1).catch(() => {});
-    if (local === ctx.codes.length - 1 && position + 1 < ctx.total)
-      void fetchAt(position + 1).catch(() => {});
-  }, [ctx, local, position, fetchAt]);
+    const input = readJson<ListInput>(LIST_KEY);
+    if (!input) return;
+    let live = true;
+    waitingQueue(input)
+      .then((q) => live && setQueue(q))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
-  if (!ctx || position < 0) return null;
+  if (!queue || !queue.codes.length) return null;
+  const i = queue.codes.indexOf(code);
+  if (i < 0) return { position: null, total: queue.total, prev: undefined, next: queue.codes[0] };
   return {
-    position: position + 1,
-    total: ctx.total,
-    prev: local > 0 ? ctx.codes[local - 1] : undefined,
-    next: local < ctx.codes.length - 1 ? ctx.codes[local + 1] : undefined,
+    position: i + 1,
+    total: queue.total,
+    prev: i > 0 ? queue.codes[i - 1] : undefined,
+    next: i < queue.codes.length - 1 ? queue.codes[i + 1] : undefined,
   };
 }
