@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { schema } from "@fkdm/db";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db.ts";
+import { registerPusher } from "./push.ts";
 import { aliasRegion, mxid, roomFor, roomScope, silentLoginHash } from "./rooms.ts";
 import { enc, getMatrix, type Matrix, MatrixError, synapse } from "./synapse.ts";
 
@@ -216,10 +217,15 @@ export async function chatSession(user: ChatUser) {
   const id = await ensureAccount(m, user);
   await syncRooms(m, id, user.regionCode);
   const lifetime = PANEL_TOKEN_DAYS * 86_400_000;
+  const accessToken = await userToken(m, id, lifetime);
+  // Mentions and replies then reach FKDM's bell and browser push (push.ts).
+  await registerPusher(m, accessToken, user.id).catch((error) =>
+    console.error("chat pusher failed", user.code, error),
+  );
   return {
     baseUrl: m.serverUrl,
     userId: id,
-    accessToken: await userToken(m, id, lifetime),
+    accessToken,
     expiresAt: new Date(Date.now() + lifetime).toISOString(),
   };
 }

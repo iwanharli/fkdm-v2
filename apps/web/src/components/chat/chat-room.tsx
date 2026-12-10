@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { KawungPattern, KembangKelapa } from "@/components/landing/ornaments";
 import { Skyline } from "@/components/landing/skyline";
 import { Lightbox } from "@/components/report/lightbox";
 import { Spinner } from "@/components/ui/form";
@@ -832,6 +831,9 @@ export function ChatRoomView({
       atBottom.current = true;
       const people = everyone ?? Object.entries(room.members).map(([id, name]) => ({ id, name }));
       const mentions = people.filter((p) => body.includes(`@${p.name}`)).map((p) => p.id);
+      // Answering someone tells them too (their bell, through the push gateway).
+      if (replyTo && replyTo.sender !== userId && !mentions.includes(replyTo.sender))
+        mentions.push(replyTo.sender);
       chat.sendText(room.id, body, replyTo?.id, { mentions });
       setReplyTo(null);
     }
@@ -973,23 +975,20 @@ export function ChatRoomView({
         />
       )}
       {dragging && (
-        <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-emas bg-white/85 text-sm font-bold text-malam">
+        <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-emas bg-white/95 text-sm font-bold text-malam">
           Lepaskan untuk mengirim
         </div>
       )}
-      {/* Messages over a faint Jakarta backdrop (kawung, the skyline with Monas, kembang kelapa):
-          it stays put while the messages scroll. */}
+      {/* Messages over a faint Jakarta skyline with Monas; it stays put while the messages scroll. */}
       <div className="relative isolate flex min-h-0 flex-1 flex-col bg-krem/70">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
         >
-          <KawungPattern id="chat-kawung" className="text-emas opacity-[0.09]" />
-          <KembangKelapa className="absolute -top-20 -right-20 size-56 opacity-[0.07]" />
           <Skyline
             id="chat-city"
             day
-            className="absolute inset-x-0 bottom-0 h-36 w-full opacity-[0.13]"
+            className="absolute inset-x-0 bottom-0 h-44 w-full opacity-[0.16]"
           />
         </div>
         <div
@@ -1030,7 +1029,7 @@ export function ChatRoomView({
             "day" in it ? (
               <p
                 key={`d-${it.day}`}
-                className="mx-auto my-3 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-tinta/60 ring-1 ring-malam/[0.06]"
+                className="mx-auto my-3 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-tinta/70 shadow-sm ring-1 ring-malam/[0.08]"
               >
                 {it.day}
               </p>

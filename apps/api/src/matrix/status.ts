@@ -1,9 +1,11 @@
 // The chat rooms a user is in, with unread counts. Counts come straight from the homeserver's
 // database (read-only, Pengaturan › Chat or MATRIX_DB_URL) because Synapse has no admin API for them; without it,
-// or before the user's first visit, their region rooms are listed without counts.
+// or before the user's first visit, their region rooms are listed with the total unread count
+// the homeserver pushed (push.ts), when there is one.
 import postgres from "postgres";
 import type { ChatUser } from "./chat.ts";
 import { listRegionRooms } from "./chat.ts";
+import { chatUnreadOf } from "./push.ts";
 import { mxid, roomScope } from "./rooms.ts";
 import { getMatrix } from "./synapse.ts";
 
@@ -65,5 +67,7 @@ export async function chatStatus(user: ChatUser) {
     .filter(([code]) => scope.includes(code))
     .sort(([a], [b]) => a.length - b.length || a.localeCompare(b))
     .map(([, r]) => ({ ...r, unread: 0 }));
-  return { enabled: true, counts: false, unread: 0, rooms };
+  // Without the database: the total the homeserver last pushed for this user (push.ts).
+  const pushed = chatUnreadOf(user.id);
+  return { enabled: true, counts: pushed !== undefined, unread: pushed ?? 0, rooms };
 }

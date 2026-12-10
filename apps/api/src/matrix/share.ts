@@ -15,7 +15,6 @@ import { schema } from "@fkdm/db";
 import { isStaff } from "@fkdm/shared";
 import { ORPCError } from "@orpc/server";
 import { sql } from "drizzle-orm";
-import { db } from "../db.ts";
 import { audit } from "../management.ts";
 import { findInScope, staffScope, type Viewer, viewerAccess } from "../reports.ts";
 import { rows } from "../sql.ts";

@@ -11,6 +11,7 @@ import { exportsRoute } from "./exports/routes.ts";
 import { forgotPassword, resetPasswordStatus } from "./forgot-password.ts";
 import { refreshGoogle } from "./google-auth.ts";
 import { audit } from "./management.ts";
+import { pushGateway } from "./matrix/push.ts";
 import { chatOpen, checkCredentials } from "./matrix/routes.ts";
 import { exifTable } from "./photos.ts";
 import { readAvatar, saveAvatar } from "./profile.ts";
@@ -48,6 +49,8 @@ app.route("/exports", exportsRoute);
 // Matrix chat: open the chat client signed in, and the homeserver's password check.
 app.route("/chat/open", chatOpen);
 app.route("/matrix/check-password", checkCredentials);
+// The homeserver tells us about chat messages for each user (push gateway, see matrix/push.ts).
+app.route("/", pushGateway);
 
 // Profile photos: any signed-in account may see them (they appear next to names in the app).
 app.get("/files/avatar/:userId", async (c) => {
