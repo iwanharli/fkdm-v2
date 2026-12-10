@@ -63,10 +63,7 @@ function RichText({ text, names, mine }: { text: string; names: string[]; mine: 
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className={cn(
-            "break-all font-semibold underline",
-            mine ? "text-[#0b1736]" : "text-malam",
-          )}
+          className={cn("break-all font-semibold underline", mine ? "text-emas" : "text-malam")}
         >
           {chunk}
         </a>,
@@ -84,7 +81,7 @@ function RichText({ text, names, mine }: { text: string; names: string[]; mine: 
             key={`m${i}-${j}`}
             className={cn(
               "rounded px-0.5 font-bold",
-              mine ? "bg-white/55 text-[#0b1736]" : "bg-emas/25 text-malam",
+              mine ? "bg-emas/25 text-emas" : "bg-emas/25 text-malam",
             )}
           >
             {piece}
@@ -518,7 +515,7 @@ function Bubble({
           className={cn(
             "max-w-[78%] px-3.5 py-2 text-sm leading-relaxed shadow-[0_1px_2px_rgba(11,23,54,0.06)]",
             mine
-              ? "rounded-2xl rounded-br-md bg-emas text-[#0b1736]"
+              ? "rounded-2xl rounded-br-md bg-malam text-white"
               : "rounded-2xl rounded-bl-md bg-white text-tinta",
             msg.kind === "image" && "p-1.5",
             selected && "ring-2 ring-emas/70",
@@ -540,12 +537,12 @@ function Bubble({
               className={cn(
                 "mb-1.5 rounded-lg border-l-[3px] px-2 py-1 text-xs",
                 mine
-                  ? "border-[#0b1736]/30 bg-white/45 text-[#0b1736]/80"
+                  ? "border-emas bg-white/10 text-white/80"
                   : "border-malam/30 bg-krem text-tinta/75",
                 msg.kind === "image" && "mx-1",
               )}
             >
-              <p className={cn("font-bold", mine ? "text-[#0b1736]" : "text-malam")}>
+              <p className={cn("font-bold", mine ? "text-emas" : "text-malam")}>
                 {quoted ? (room.members[quoted.sender] ?? localpart(quoted.sender)) : "Pesan"}
               </p>
               <p className="line-clamp-2 break-words">
@@ -583,20 +580,20 @@ function Bubble({
                 }}
                 className={cn(
                   "flex w-60 max-w-full items-center gap-2.5 rounded-xl p-2 text-left transition",
-                  mine ? "bg-white/45 hover:bg-white/60" : "bg-krem hover:bg-krem-2",
+                  mine ? "bg-white/10 hover:bg-white/15" : "bg-krem hover:bg-krem-2",
                 )}
               >
                 <span
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                    mine ? "bg-white/70 text-[#0b1736]" : "bg-white text-malam",
+                    mine ? "bg-emas text-[#0b1736]" : "bg-white text-malam",
                   )}
                 >
                   <FileText className="size-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{msg.body}</span>
-                  <span className={cn("text-[11px]", mine ? "text-[#0b1736]/60" : "text-tinta/60")}>
+                  <span className={cn("text-[11px]", mine ? "text-white/65" : "text-tinta/60")}>
                     {[fileSize(msg.file.size), "Unduh"].filter(Boolean).join(" · ")}
                   </span>
                 </span>
@@ -615,7 +612,7 @@ function Bubble({
           <p
             className={cn(
               "mt-0.5 flex items-center justify-end gap-1 text-[10px]",
-              mine ? "text-[#0b1736]/60" : "text-tinta/55",
+              mine ? "text-white/65" : "text-tinta/55",
               msg.kind === "image" && "px-1.5",
             )}
           >
