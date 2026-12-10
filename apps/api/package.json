@@ -11,6 +11,7 @@
     "seed:demo": "node --env-file=../../.env --import tsx src/seed-demo.ts",
     "matrix:rooms": "node --env-file=../../.env --import tsx src/matrix/create-rooms.ts",
     "matrix:handover": "node --env-file=../../.env --import tsx src/matrix/handover.ts",
+    "matrix:pushers": "node --env-file=../../.env --import tsx src/matrix/register-pushers.ts",
     "attachments:backfill": "node --env-file=../../.env --import tsx src/backfill-attachments.ts"
   },
   "dependencies": {
