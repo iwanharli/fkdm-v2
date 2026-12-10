@@ -11,7 +11,7 @@ import {
   Save,
   ShieldCheck,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ListSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/dialog";
@@ -41,6 +41,12 @@ export function GoogleTab() {
   const test = useMutation(orpc.admin.settings.testGoogle.mutationOptions());
   const [form, setForm] = useState<Form | null>(null);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const resultRef = useRef<HTMLParagraphElement>(null);
+
+  // The answer lands below the buttons, often past the fold: bring it into view.
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [result]);
 
   useEffect(() => {
     if (stored.data && !form) setForm(toForm(stored.data));
@@ -191,6 +197,7 @@ export function GoogleTab() {
           )}
           {result && (
             <p
+              ref={resultRef}
               role="status"
               className={cn(
                 "mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-sm",
