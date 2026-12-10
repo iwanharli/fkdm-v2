@@ -28,8 +28,11 @@ export type ChatMessage = {
   txn?: string;
 };
 
-/** A report as shared into a room (custom field on the message, so other clients see text). */
-export type SharedReport = { code: string; title: string; status: string; region?: string };
+/**
+ * A report shared into a room: only its code travels in the message (custom field; other chat
+ * apps show the text). The card itself is fetched live from FKDM for each viewer.
+ */
+export type SharedReport = { code: string };
 export const REPORT_FIELD = "id.fkdm.report";
 
 /** Reactions on one message: emoji → who reacted, with the reaction events (to take one back). */
@@ -149,7 +152,7 @@ export function toMessage(e: RawEvent): ChatMessage | null {
     body,
     replyTo,
     mentions: c["m.mentions"]?.user_ids,
-    report: report?.code && report.title ? report : undefined,
+    report: typeof report?.code === "string" ? { code: report.code } : undefined,
   };
 }
 

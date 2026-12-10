@@ -23,7 +23,7 @@ const CHAT_TOKEN_DAYS = 30;
  * A token to act as the user. The homeserver keeps these as the admin's tokens, so they
  * outlive a deactivation (which does remove the user from every room): always give a lifetime.
  */
-async function userToken(m: Matrix, id: string, lifetimeMs: number) {
+export async function userToken(m: Matrix, id: string, lifetimeMs: number) {
   const { access_token } = await synapse<{ access_token: string }>(
     m,
     "POST",

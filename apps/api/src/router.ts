@@ -64,6 +64,7 @@ import {
   saveChat,
   testChat,
 } from "./matrix/settings.ts";
+import { reportCards, shareReport, shareTargets } from "./matrix/share.ts";
 import { chatStatus } from "./matrix/status.ts";
 import { memberDashboard } from "./member-dashboard.ts";
 import { getMember, listMembers } from "./members.ts";
@@ -123,6 +124,7 @@ const os = implement(contract).$context<Context>();
 
 // Each chat session costs the homeserver an account check and a token: a page reload reuses one.
 const chatSessionLimit = rateLimiter(20, 60 * 60_000);
+const shareLimit = rateLimiter(30, 60 * 60_000);
 
 /** Procedures that need a signed-in, active user. */
 const authed = os.$context<Context>().middleware(({ context, next }) => {
@@ -354,6 +356,28 @@ export const router = os.router({
     status: os.chat.status.use(authed).handler(({ context }) => {
       const u = context.session.user;
       return chatStatus({ id: u.id, code: u.code, name: u.name, regionCode: u.regionCode ?? null });
+    }),
+    shareReport: os.chat.shareReport.use(authed).handler(({ input, context }) => {
+      const u = context.session.user;
+      if (shareLimit(u.id))
+        throw new ORPCError("TOO_MANY_REQUESTS", { message: "Terlalu sering. Coba lagi nanti." });
+      return shareReport(
+        { id: u.id, code: u.code, name: u.name, role: u.role, regionCode: u.regionCode ?? null },
+        input,
+      );
+    }),
+    shareTargets: os.chat.shareTargets.use(authed).handler(({ input, context }) => {
+      const u = context.session.user;
+      return shareTargets(
+        { id: u.id, code: u.code, name: u.name, role: u.role, regionCode: u.regionCode ?? null },
+        input.code,
+      );
+    }),
+    reportCards: os.chat.reportCards.use(authed).handler(({ input, context }) => {
+      const u = context.session.user;
+      return reportCards({ id: u.id, role: u.role, regionCode: u.regionCode ?? null }, [
+        ...new Set(input.codes),
+      ]);
     }),
     session: os.chat.session.use(authed).handler(async ({ context }) => {
       const u = context.session.user;

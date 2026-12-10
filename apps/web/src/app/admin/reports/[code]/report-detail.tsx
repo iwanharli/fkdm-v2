@@ -32,6 +32,7 @@ import { useParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { PageHeader } from "@/components/admin/page-header";
+import { DiscussInChatButton } from "@/components/chat/discuss-button";
 import { CategoryIcon } from "@/components/report/category-icon";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
 import { Attachments, LocationCard, Timeline } from "@/components/report/parts";
@@ -124,6 +125,7 @@ export function ReportDetailView() {
             >
               <Share2 className="size-4" aria-hidden="true" /> Bagikan
             </button>
+            <DiscussInChatButton report={r} className={buttonClass.secondary} />
             <ReportPdfButton code={r.code} className={buttonClass.secondary} />
             <button type="button" onClick={() => window.print()} className={buttonClass.secondary}>
               <Printer className="size-4" aria-hidden="true" /> Cetak

@@ -16,7 +16,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Spinner } from "@/components/ui/form";
-import { orpc } from "@/lib/api";
+import { api, apiErrorMessage, orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { avatarClass, ChatRoomView, initials, typingLine } from "./chat-room";
 import { splitRoomName, useChatStatus } from "./chat-view";
@@ -27,8 +27,107 @@ import { useChat } from "./use-chat";
 // report form (its own buttons sit at the bottom on phones).
 const HIDDEN = [/^\/chat(\/|$)/, /^\/reports\/new(\/|$)/];
 
-/** Other parts of the app (the phone tab bar) open the panel with this event. */
+/**
+ * Other parts of the app open the panel with this event: the phone tab bar, and a report page
+ * ("Diskusikan di chat", with `detail: { shareCode }` to share that report into a room).
+ */
 export const OPEN_CHAT_EVENT = "fkdm:open-chat";
+export const openChat = (shareCode?: string) =>
+  window.dispatchEvent(new CustomEvent(OPEN_CHAT_EVENT, { detail: { shareCode } }));
+
+/** Picks the room to share a report into: only rooms covering its region that the user is in. */
+function ShareDialog({
+  code,
+  onDone,
+  onClose,
+}: {
+  code: string;
+  onDone: (roomId: string) => void;
+  onClose: () => void;
+}) {
+  const targets = useQuery(orpc.chat.shareTargets.queryOptions({ input: { code } }));
+  const [sending, setSending] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function share(roomId: string) {
+    setSending(roomId);
+    setError(null);
+    try {
+      await api.chat.shareReport({ code, roomId });
+      onDone(roomId);
+    } catch (e) {
+      setError(apiErrorMessage(e, "Laporan gagal dibagikan."));
+      setSending(null);
+    }
+  }
+  const data = targets.data;
+  return (
+    <div className="absolute inset-0 z-40 flex flex-col bg-white motion-safe:animate-[chat-in_160ms_ease-out]">
+      <div className="flex items-center gap-2 border-b border-malam/[0.07] px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-extrabold text-malam">Diskusikan laporan {code}</h3>
+          <p className="text-xs text-tinta/60">Pilih ruang wilayah untuk membagikannya</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex size-8 items-center justify-center rounded-lg text-tinta/60 hover:bg-krem hover:text-malam"
+          aria-label="Batal"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        {targets.isPending ? (
+          <div className="flex justify-center p-6">
+            <Spinner className="size-5 text-malam/40" />
+          </div>
+        ) : targets.isError ? (
+          <p className="p-4 text-center text-sm text-tinta/65">Ruang tidak bisa dimuat.</p>
+        ) : data?.refusal ? (
+          <p className="m-4 rounded-xl bg-emas/15 px-4 py-3 text-sm text-malam">{data.refusal}</p>
+        ) : !data?.rooms.length ? (
+          <p className="p-4 text-center text-sm text-tinta/65">
+            Anda belum tergabung di ruang wilayah laporan ini.
+          </p>
+        ) : (
+          <ul className="space-y-1.5">
+            {data.rooms.map((r) => {
+              const { name, code: roomCode } = splitRoomName(r.name);
+              return (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    disabled={!!sending}
+                    onClick={() => share(r.id)}
+                    className="flex w-full items-center gap-3 rounded-2xl p-2.5 text-left ring-1 ring-malam/[0.08] transition hover:bg-krem disabled:opacity-60"
+                  >
+                    <RoomTile code={roomCode} className="size-10 text-[10px]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-malam">{name}</span>
+                      <span className="text-xs text-tinta/60">
+                        {LEVEL[roomCode?.length ?? 0]} · {roomCode}
+                      </span>
+                    </span>
+                    {sending === r.id && <Spinner className="size-4" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-semibold text-ondel">
+            {error}
+          </p>
+        )}
+        <p className="mt-4 text-xs leading-relaxed text-tinta/55">
+          Anggota ruang melihat kode, kategori, judul, status, dan kelurahan laporan. Nama pelapor,
+          uraian, foto, dan lokasi tidak ikut dibagikan.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 // Region level from the code length: the tint of each room's tile.
 const TILE: Record<number, string> = {
@@ -280,6 +379,7 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
   const [started, setStarted] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [showMembers, setShowMembers] = useState(false);
+  const [shareCode, setShareCode] = useState<string | null>(null);
   const [wide, setWide] = useState(false);
   const { chat, state, error, retry, userId } = useChat(started);
 
@@ -316,9 +416,11 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
   useEffect(() => setShowMembers(false), [roomId]);
 
   useEffect(() => {
-    const openIt = () => {
+    const openIt = (e: Event) => {
       setStarted(true);
       setOpen(true);
+      const code = (e as CustomEvent<{ shareCode?: string } | null>).detail?.shareCode;
+      if (code) setShareCode(code);
     };
     window.addEventListener(OPEN_CHAT_EVENT, openIt);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, openIt);
@@ -448,6 +550,16 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
           aria-label="Diskusi wilayah"
           className="fixed inset-0 z-[60] flex overflow-hidden bg-white shadow-[0_28px_70px_-14px_rgba(11,23,54,0.4),0_4px_14px_rgba(11,23,54,0.08)] motion-safe:animate-[chat-in_180ms_ease-out] md:inset-auto md:right-6 md:bottom-24 md:h-[min(680px,calc(100dvh-8rem))] md:w-[min(960px,calc(100vw-3rem))] md:rounded-[22px] md:ring-1 md:ring-malam/[0.08]"
         >
+          {shareCode && chat && state.status !== "connecting" && (
+            <ShareDialog
+              code={shareCode}
+              onClose={() => setShareCode(null)}
+              onDone={(id) => {
+                setShareCode(null);
+                setRoomId(id);
+              }}
+            />
+          )}
           {/* Left: rooms (on a phone, shown until a room is picked). */}
           {(wide || !room) && (
             <div
@@ -480,7 +592,13 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
               {room && chat && userId ? (
                 <>
                   {roomHeader}
-                  <ChatRoomView chat={chat} room={room} userId={userId} staff={staff} />
+                  <ChatRoomView
+                    chat={chat}
+                    room={room}
+                    userId={userId}
+                    staff={staff}
+                    canShareReports={me.data?.role !== "viewer"}
+                  />
                   {showMembers && (
                     <MembersPane chat={chat} room={room} onClose={() => setShowMembers(false)} />
                   )}

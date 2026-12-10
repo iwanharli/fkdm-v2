@@ -819,6 +819,7 @@ export const auditGroups = {
   ekspor: ["export.", "attachment."],
   kategori: ["category."],
   imbauan: ["area_alert."],
+  chat: ["chat."],
   sistem: ["settings.", "release."],
 } as const;
 
@@ -1008,6 +1009,37 @@ export const contract = {
           expiresAt: z.string(),
         })
         .nullable(),
+    ),
+    /**
+     * Shares a report into a region room as the signed-in user, if the rules allow it (own or
+     * in-scope report, not sensitive, not rejected for pelapor, room covering its region).
+     */
+    shareReport: oc
+      .input(z.object({ code: z.string().max(40), roomId: z.string().max(255) }))
+      .output(z.object({ eventId: z.string() })),
+    /** Where a report may be shared (rooms the user is in that cover its region), or why not. */
+    shareTargets: oc.input(z.object({ code: z.string().max(40) })).output(
+      z.object({
+        refusal: z.string().nullable(),
+        rooms: z.array(z.object({ id: z.string(), name: z.string(), code: z.string() })),
+      }),
+    ),
+    /** Live cards for reports shared in chat, as far as the viewer may know them. */
+    reportCards: oc.input(z.object({ codes: z.array(z.string().max(40)).min(1).max(30) })).output(
+      z.array(
+        z.discriminatedUnion("state", [
+          z.object({ code: z.string(), state: z.literal("unknown") }),
+          z.object({
+            code: z.string(),
+            state: z.literal("ok"),
+            title: z.string(),
+            status: z.string(),
+            category: z.string().nullable(),
+            region: z.string(),
+            canOpen: z.boolean(),
+          }),
+        ]),
+      ),
     ),
   },
 

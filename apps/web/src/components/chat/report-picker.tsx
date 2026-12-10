@@ -15,15 +15,19 @@ export const STATUS: Record<string, { label: string; className: string }> = {
 };
 
 /**
- * Picks a report to share into the room: the person's own reports, or for staff the reports
- * they may see. Only what the card shows leaves FKDM (code, title, status, region).
+ * Picks a report to share into the room. Only reports that may go there are offered: inside the
+ * room's region; for pelapor their own and not rejected; never sensitive ones. The server checks
+ * the same rules again when sharing.
  */
 export function ReportPicker({
   staff,
+  regionCode,
   onPick,
   onClose,
 }: {
   staff: boolean;
+  /** The room's region: only reports inside it may be shared there. */
+  regionCode: string | null;
   onPick: (r: SharedReport) => void;
   onClose: () => void;
 }) {
@@ -33,11 +37,20 @@ export function ReportPicker({
     const t = setTimeout(() => setQuery(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
-  const input = { q: query || undefined, page: 1, pageSize: 20 };
+  const input = {
+    q: query || undefined,
+    page: 1,
+    pageSize: 30,
+    ...(regionCode ? { regionCode } : {}),
+  };
   const list = useQuery(
     staff
       ? orpc.admin.reports.list.queryOptions({ input })
       : orpc.reports.mine.queryOptions({ input }),
+  );
+
+  const shareable = (list.data?.items ?? []).filter(
+    (r) => !r.sensitive && (staff || r.status !== "rejected"),
   );
 
   return (
@@ -75,20 +88,20 @@ export function ReportPicker({
           </li>
         ) : list.isError ? (
           <li className="p-6 text-center text-sm text-tinta/60">Laporan tidak bisa dimuat.</li>
-        ) : list.data.items.length === 0 ? (
+        ) : shareable.length === 0 ? (
           <li className="p-6 text-center text-sm text-tinta/60">
-            {query ? "Tidak ada laporan yang cocok." : "Belum ada laporan."}
+            {query
+              ? "Tidak ada laporan yang cocok."
+              : "Tidak ada laporan di wilayah ruang ini yang bisa dibagikan."}
           </li>
         ) : (
-          list.data.items.map((r) => {
+          shareable.map((r) => {
             const st = STATUS[r.status];
             return (
               <li key={r.code}>
                 <button
                   type="button"
-                  onClick={() =>
-                    onPick({ code: r.code, title: r.title, status: r.status, region: r.regionName })
-                  }
+                  onClick={() => onPick({ code: r.code })}
                   className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left hover:bg-krem"
                 >
                   <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#fde8ea] text-[#b81f2f]">

@@ -132,6 +132,7 @@ describe("voice notes and shared reports", () => {
         "id.fkdm.report": { code: "LK-1", title: "Banjir", status: "accepted" },
       }),
     );
-    expect(m?.report).toEqual({ code: "LK-1", title: "Banjir", status: "accepted" });
+    // Only the code is trusted; the card is fetched from FKDM per viewer.
+    expect(m?.report).toEqual({ code: "LK-1" });
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowDown,
@@ -23,7 +24,9 @@ import {
 import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/form";
+import { api, apiErrorMessage, orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { splitRoomName } from "./chat-view";
 import { EmojiPicker } from "./emoji-picker";
 import {
   type ChatMessage,
@@ -98,6 +101,10 @@ const fileSize = (n?: number) =>
       ? `${Math.max(1, Math.round(n / 1024))} KB`
       : `${(n / 1048576).toFixed(1)} MB`;
 
+/**
+ * A shared report, as the viewer may know it now: fetched from FKDM (the message only carries
+ * the code), so status changes show and forged or hidden reports do not.
+ */
 function ReportCard({
   report,
   staff,
@@ -107,34 +114,78 @@ function ReportCard({
   staff: boolean;
   mine: boolean;
 }) {
-  const st = STATUS[report.status];
-  return (
-    <Link
-      href={staff ? `/admin/reports/${report.code}` : `/reports/${report.code}`}
-      onClick={(e) => e.stopPropagation()}
-      className={cn(
-        "flex w-64 max-w-full items-start gap-2.5 rounded-xl p-2.5 transition",
-        mine ? "bg-white text-tinta hover:bg-white/90" : "bg-krem hover:bg-krem-2",
-      )}
-    >
-      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#fde8ea] text-[#b81f2f]">
-        <FileText className="size-4" aria-hidden="true" />
-      </span>
+  const card = useQuery({
+    ...orpc.chat.reportCards.queryOptions({ input: { codes: [report.code] } }),
+    staleTime: 60_000,
+    select: (list) => list[0],
+  });
+  const box = cn(
+    "flex w-64 max-w-full items-start gap-2.5 rounded-xl p-2.5 text-left",
+    mine ? "bg-white text-tinta" : "bg-krem",
+  );
+  const icon = (
+    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#fde8ea] text-[#b81f2f]">
+      <FileText className="size-4" aria-hidden="true" />
+    </span>
+  );
+  const c = card.data;
+  if (c?.state !== "ok")
+    return (
+      <div className={box}>
+        {icon}
+        <span className="min-w-0 flex-1 text-xs text-tinta/65">
+          {card.isPending ? (
+            <Spinner className="size-4 text-malam/40" />
+          ) : (
+            <>
+              <span className="block font-bold text-tinta/75">Laporan {report.code}</span>
+              Laporan tidak tersedia.
+            </>
+          )}
+        </span>
+      </div>
+    );
+  const st = STATUS[c.status];
+  const body = (
+    <>
+      {icon}
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="text-[11px] font-bold text-tinta/60">Laporan {report.code}</span>
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold text-tinta/60">{c.code}</span>
           {st && (
             <span className={cn("rounded-full px-1.5 py-px text-[10px] font-bold", st.className)}>
               {st.label}
             </span>
           )}
         </span>
-        <span className="line-clamp-2 text-sm font-bold text-malam">{report.title}</span>
-        {report.region && (
-          <span className="block truncate text-[11px] text-tinta/60">{report.region}</span>
+        {c.category && (
+          <span className="block truncate text-[11px] font-semibold text-tinta/70">
+            {c.category}
+          </span>
         )}
+        <span className="line-clamp-2 text-sm font-bold text-malam">{c.title}</span>
+        <span className="block truncate text-[11px] text-tinta/60">{c.region}</span>
+        <span
+          className={cn(
+            "mt-1 block text-[11px] font-bold",
+            c.canOpen ? "text-[#1f5f87]" : "font-normal text-tinta/55",
+          )}
+        >
+          {c.canOpen ? "Lihat detail laporan" : "Detail hanya untuk pelapor dan petugas"}
+        </span>
       </span>
+    </>
+  );
+  return c.canOpen ? (
+    <Link
+      href={staff ? `/admin/reports/${c.code}` : `/reports/${c.code}`}
+      onClick={(e) => e.stopPropagation()}
+      className={cn(box, "transition", mine ? "hover:bg-white/90" : "hover:bg-krem-2")}
+    >
+      {body}
     </Link>
+  ) : (
+    <div className={box}>{body}</div>
   );
 }
 
@@ -628,11 +679,14 @@ export function ChatRoomView({
   room,
   userId,
   staff = false,
+  canShareReports = true,
 }: {
   chat: MatrixChat;
   room: ChatRoom;
   userId: string;
   staff?: boolean;
+  /** Pemantau only read: no sharing reports. */
+  canShareReports?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -655,6 +709,7 @@ export function ChatRoomView({
   const fileInput = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const names = Object.values(room.members);
+  const roomCode = splitRoomName(room.name).code;
 
   const toBottom = (smooth = false) => {
     const el = scroller.current;
@@ -791,12 +846,15 @@ export function ChatRoomView({
     setMention(null);
   }
 
-  function shareReport(r: SharedReport) {
+  async function shareReport(code: string) {
     setReportOpen(false);
+    setError(null);
     atBottom.current = true;
-    const url = `${window.location.origin}${staff ? "/admin/reports" : "/reports"}/${r.code}`;
-    chat.sendText(room.id, `Laporan ${r.code}: ${r.title}\n${url}`, replyTo?.id, { report: r });
-    setReplyTo(null);
+    try {
+      await api.chat.shareReport({ code, roomId: room.id });
+    } catch (e) {
+      setError(apiErrorMessage(e, "Laporan gagal dibagikan."));
+    }
   }
 
   const actions: Actions = {
@@ -856,7 +914,12 @@ export function ChatRoomView({
       }}
     >
       {reportOpen && (
-        <ReportPicker staff={staff} onPick={shareReport} onClose={() => setReportOpen(false)} />
+        <ReportPicker
+          staff={staff}
+          regionCode={roomCode}
+          onPick={(r) => shareReport(r.code)}
+          onClose={() => setReportOpen(false)}
+        />
       )}
       {dragging && (
         <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-emas bg-white/85 text-sm font-bold text-malam">
@@ -1050,12 +1113,16 @@ export function ChatRoomView({
                         fileInput.current?.click();
                       },
                     },
-                    {
-                      label: "Laporan",
-                      hint: "Bagikan kartu laporan",
-                      icon: FileText,
-                      run: () => setReportOpen(true),
-                    },
+                    ...(canShareReports && roomCode
+                      ? [
+                          {
+                            label: "Laporan",
+                            hint: "Laporan di wilayah ruang ini",
+                            icon: FileText,
+                            run: () => setReportOpen(true),
+                          },
+                        ]
+                      : []),
                   ].map((o) => (
                     <button
                       key={o.label}

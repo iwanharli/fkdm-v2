@@ -24,6 +24,7 @@ import {
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { DiscussInChatButton } from "@/components/chat/discuss-button";
 import { useMe } from "@/components/member-shell";
 import { FALLBACK_COLOR } from "@/components/report/category-icon";
 import { AssigneesCard, CommentForm } from "@/components/report/follow-up";
@@ -133,11 +134,18 @@ export function MyReportDetail() {
             <h1 className="max-w-4xl text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-3xl">
               {r.title}
             </h1>
-            <ReportPdfButton
-              code={r.code}
-              // Literal colours: a white pill on the photo in both themes.
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#fff] px-4 py-2 text-sm font-bold text-[#0b1736] transition hover:bg-emas"
-            />
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <DiscussInChatButton
+                report={r}
+                own={own}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/25 transition hover:bg-white/20"
+              />
+              <ReportPdfButton
+                code={r.code}
+                // Literal colours: a white pill on the photo in both themes.
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#fff] px-4 py-2 text-sm font-bold text-[#0b1736] transition hover:bg-emas"
+              />
+            </div>
           </div>
           <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
             <Meta icon={CalendarClock} label="Kejadian" value={dateTime(r.occurredAt)} />
