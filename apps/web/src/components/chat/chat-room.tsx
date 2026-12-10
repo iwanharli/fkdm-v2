@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Lightbox } from "@/components/report/lightbox";
 import { Spinner } from "@/components/ui/form";
 import { api, apiErrorMessage, orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -217,9 +218,26 @@ export const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join("") || "?";
 
-function ChatImage({ chat, mxc, w, h }: { chat: MatrixChat; mxc: string; w?: number; h?: number }) {
+function ChatImage({
+  chat,
+  mxc,
+  w,
+  h,
+  caption,
+  name,
+}: {
+  chat: MatrixChat;
+  mxc: string;
+  w?: number;
+  h?: number;
+  /** Who sent it and when, shown under the full-size photo. */
+  caption: string;
+  name: string;
+}) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [full, setFull] = useState<string | null>(null);
+  const [viewing, setViewing] = useState(false);
   useEffect(() => {
     let live = true;
     chat
@@ -231,30 +249,64 @@ function ChatImage({ chat, mxc, w, h }: { chat: MatrixChat; mxc: string; w?: num
     };
   }, [chat, mxc]);
   const ratio = w && h ? Math.min(Math.max(h / w, 0.5), 1.4) : 0.66;
+
+  function open() {
+    setViewing(true);
+    // The thumbnail shows at once; the full picture replaces it when it arrives.
+    if (!full)
+      chat
+        .mediaUrl(mxc, false)
+        .then(setFull)
+        .catch(() => {});
+  }
+
   return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        chat.mediaUrl(mxc, false).then((u) => window.open(u, "_blank", "noopener"));
-      }}
-      className="block w-64 max-w-full overflow-hidden rounded-xl bg-langit/60"
-      style={{ aspectRatio: `1 / ${ratio}` }}
-      aria-label="Buka foto ukuran penuh"
-    >
-      {src ? (
-        // biome-ignore lint/performance/noImgElement: a blob URL from the homeserver, not a static asset
-        <img src={src} alt="" className="size-full object-cover" />
-      ) : failed ? (
-        <span className="flex size-full items-center justify-center text-xs text-tinta/60">
-          Foto tidak bisa dimuat
-        </span>
-      ) : (
-        <span className="flex size-full items-center justify-center">
-          <Spinner className="size-5 text-malam/40" />
-        </span>
-      )}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (src) open();
+        }}
+        className="block w-64 max-w-full cursor-zoom-in overflow-hidden rounded-xl bg-langit/60"
+        style={{ aspectRatio: `1 / ${ratio}` }}
+        aria-label="Lihat foto"
+      >
+        {src ? (
+          // biome-ignore lint/performance/noImgElement: a blob URL from the homeserver, not a static asset
+          <img src={src} alt="" className="size-full object-cover" />
+        ) : failed ? (
+          <span className="flex size-full items-center justify-center text-xs text-tinta/60">
+            Foto tidak bisa dimuat
+          </span>
+        ) : (
+          <span className="flex size-full items-center justify-center">
+            <Spinner className="size-5 text-malam/40" />
+          </span>
+        )}
+      </button>
+      <Lightbox open={viewing} onClose={() => setViewing(false)} label="Foto di chat">
+        {/* Clicks beside the photo fall through to the backdrop, which closes the viewer. */}
+        <div className="pointer-events-none flex min-h-0 flex-1 items-center justify-center p-4 pt-16 sm:p-10 sm:pt-16">
+          {/* biome-ignore lint/performance/noImgElement: a blob URL from the homeserver */}
+          <img
+            src={full ?? src ?? ""}
+            alt={name}
+            className="pointer-events-auto max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-3 px-5 pb-5 text-sm text-white/85 sm:px-10">
+          <span className="truncate">{caption}</span>
+          <button
+            type="button"
+            onClick={() => chat.download(mxc, name).catch(() => {})}
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-emas px-4 py-2 text-sm font-bold text-[#0b1736] transition hover:bg-emas-2"
+          >
+            <Download className="size-4" aria-hidden="true" /> Unduh
+          </button>
+        </div>
+      </Lightbox>
+    </>
   );
 }
 
@@ -559,7 +611,14 @@ function Bubble({
             </div>
           )}
           {msg.kind === "image" && msg.image ? (
-            <ChatImage chat={chat} mxc={msg.image.mxc} w={msg.image.w} h={msg.image.h} />
+            <ChatImage
+              chat={chat}
+              mxc={msg.image.mxc}
+              w={msg.image.w}
+              h={msg.image.h}
+              name={msg.body || "foto"}
+              caption={`${mine ? "Anda" : name} · ${dayLabel(msg.ts)}, ${time(msg.ts)}`}
+            />
           ) : msg.kind === "audio" && msg.audio ? (
             <VoicePlayer
               chat={chat}

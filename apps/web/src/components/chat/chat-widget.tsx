@@ -442,6 +442,8 @@ export function ChatWidget({ phoneButton = true }: { phoneButton?: boolean }) {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // A full-screen photo on top closes by itself; the panel stays.
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (showMembers) setShowMembers(false);
       else setOpen(false);
     };
