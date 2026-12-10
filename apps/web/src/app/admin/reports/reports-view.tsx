@@ -23,6 +23,7 @@ import { Select } from "@/components/ui/select";
 import { Toast, useToast } from "@/components/ui/toast";
 import { orpc } from "@/lib/api";
 import { ago, nf, shortRegion } from "@/lib/format";
+import { rememberReportList } from "@/lib/report-nav";
 import { useStoredFilters } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
 import { activeChips, FILTER_KEYS } from "./filter-chips";
@@ -79,6 +80,22 @@ export function ReportsView() {
     ...orpc.admin.reports.list.queryOptions({ input }),
     placeholderData: keepPreviousData,
   });
+
+  // The table's page, for previous/next on a report's own page.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: written when a new page arrives
+  useEffect(() => {
+    const d = list.data;
+    if (!d || list.isPlaceholderData) return;
+    const { page: _p, pageSize, ...rest } = input;
+    const size = pageSize ?? DEFAULT_PAGE_SIZE;
+    rememberReportList({
+      input: rest,
+      pageSize: size,
+      offset: (d.page - 1) * size,
+      codes: d.items.map((r) => r.code),
+      total: d.total,
+    });
+  }, [list.data, list.isPlaceholderData]);
   const categories = useQuery({ ...orpc.categories.list.queryOptions(), staleTime: 5 * 60_000 });
   const reviewers = useQuery({
     ...orpc.admin.reports.reviewers.queryOptions(),

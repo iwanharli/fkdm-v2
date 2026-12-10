@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { orpc } from "@/lib/api";
 import { API_URL } from "@/lib/auth";
 import { ago, nf, shortRegion } from "@/lib/format";
+import { rememberReportList } from "@/lib/report-nav";
 import { cn } from "@/lib/utils";
 
 const PAGE = 24;
@@ -62,6 +63,17 @@ export function ReportMasonry({ input }: { input: Omit<ReportsListInput, "page" 
   );
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
   const total = list.data?.pages[0]?.total ?? 0;
+  // Every card loaded so far, for previous/next on a report's own page.
+  useEffect(() => {
+    if (!list.data || list.isPlaceholderData) return;
+    rememberReportList({
+      input,
+      pageSize: PAGE,
+      offset: 0,
+      codes: items.map((r) => r.code),
+      total,
+    });
+  }, [list.data, list.isPlaceholderData, items, total, input]);
   const n = useColumns();
   const columns = useMemo(() => {
     const cols: { items: { r: ReportListItem; i: number }[]; h: number }[] = Array.from(

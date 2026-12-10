@@ -54,6 +54,7 @@ import { errorKind } from "@/lib/errors";
 import { dateTime, shortRegion } from "@/lib/format";
 import { takeOnce } from "@/lib/stored-state";
 import { cn } from "@/lib/utils";
+import { ReportStepper } from "./report-stepper";
 import { ReporterRecordCard } from "./reporter-record-card";
 import { SimilarCard } from "./similar-card";
 
@@ -118,6 +119,7 @@ export function ReportDetailView() {
         }
         actions={
           <>
+            <ReportStepper code={r.code} />
             <button
               type="button"
               onClick={() => copy(window.location.href, "Tautan laporan disalin.")}
