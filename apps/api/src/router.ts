@@ -733,9 +733,7 @@ export const router = os.router({
     aiSummaries: os.admin.aiSummaries
       .use(authed)
       .use(staff)
-      .handler(({ input, context }) =>
-        listAiSummaries(context.scopeCode, input.page, input.pageSize),
-      ),
+      .handler(({ input, context }) => listAiSummaries(context.scopeCode, input)),
     mapPoints: os.admin.mapPoints
       .use(authed)
       .use(staff)

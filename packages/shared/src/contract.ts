@@ -769,11 +769,48 @@ export const memberDetail = z.object({
 });
 export type MemberDetail = z.infer<typeof memberDetail>;
 
+export const weeklyLevels = ["normal", "waspada", "siaga", "awas"] as const;
+
+export const aiSummariesInput = z.object({
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(1).max(52).default(12),
+  /** Region and period from the top bar; summaries exist per scope, so the nearest one is used. */
+  regionCode: regionCode.optional(),
+  days: z.number().int().min(1).max(3660).nullable().default(null),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  levels: z.array(z.enum(weeklyLevels)).max(4).optional(),
+  q: z.string().trim().max(100).optional(),
+  urgent: z.boolean().optional(),
+  rising: z.boolean().optional(),
+  aiOnly: z.boolean().optional(),
+});
+export type AiSummariesInput = z.input<typeof aiSummariesInput>;
+
 export const aiSummariesList = z.object({
   items: z.array(weeklySummary),
   total: z.number(),
   page: z.number(),
   pageSize: z.number(),
+  /** The scope the summaries were written for (may be wider than the chosen region). */
+  scope: z.object({ code: z.string().nullable(), name: z.string() }),
+  /** Every week of the scope and period, oldest first; `match` = passes the other filters. */
+  timeline: z.array(
+    z.object({
+      weekStart: z.string(),
+      weekEnd: z.string(),
+      level: z.enum(weeklyLevels).nullable(),
+      headline: z.string().nullable(),
+      total: z.number().nullable(),
+      match: z.boolean(),
+    }),
+  ),
+  /** Over the matching weeks. */
+  stats: z.object({
+    reports: z.number(),
+    alertWeeks: z.number(),
+    busiest: z.object({ weekStart: z.string(), weekEnd: z.string(), total: z.number() }).nullable(),
+  }),
 });
 
 export type Analysis = z.infer<typeof analysis>;
@@ -1303,14 +1340,7 @@ export const contract = {
       get: oc.input(z.object({ code: z.string() })).output(memberDetail),
     },
     /** Weekly summaries for the caller's own scope, newest first. */
-    aiSummaries: oc
-      .input(
-        z.object({
-          page: z.number().int().min(1).default(1),
-          pageSize: z.number().int().min(1).max(52).default(12),
-        }),
-      )
-      .output(aiSummariesList),
+    aiSummaries: oc.input(aiSummariesInput).output(aiSummariesList),
     /** Reports with a GPS point for the distribution map. */
     mapPoints: oc.input(mapPointsInput).output(z.array(mapPoint)),
     reports: {

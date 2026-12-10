@@ -1,18 +1,21 @@
 // Aggregates for the analysis page. Same scope and filters as the report list.
 import { schema } from "@fkdm/db";
 import {
+  type AiSummariesInput,
   type Analysis,
   type analysisInput,
   regionWithin,
   topPhrases,
   type WeeklySummary,
   weeklyAnalysis,
+  weeklyLevels,
   weeklySummary,
   type z,
 } from "@fkdm/shared";
 import { type SQL, sql } from "drizzle-orm";
 import { reporterVisible, reportFilters } from "./reports.ts";
 import { periodDays, rows, scopeLabel, TZ, trendPoints } from "./sql.ts";
+import { summaryScope } from "./summary-scope.ts";
 
 // Region codes by depth: 31 (province) > 31.71 (city) > 31.71.01 (district) > 31.71.01.1001.
 const LEVELS = [
@@ -329,14 +332,91 @@ const toWeekly = (r: SummaryRow): WeeklySummary => ({
   analysis: r.analysis ? (analysisSchema.safeParse(r.analysis).data ?? null) : null,
 });
 
-/** Weekly summaries of the caller's scope, newest first. */
-export async function listAiSummaries(scopeCode: string | null, page: number, pageSize: number) {
-  const where = sql`where status = 'ready' and summary is not null and region_code is not distinct from ${scopeCode}`;
-  const [items, [count]] = await Promise.all([
+const isLevel = (v: string | null): v is (typeof weeklyLevels)[number] =>
+  (weeklyLevels as readonly (string | null)[]).includes(v);
+// v1 facts have another shape: a number only when the field really is one.
+const factNumber = (key: string) =>
+  sql`(case when jsonb_typeof(facts->${key}) = 'number' then (facts->>${key})::numeric else 0 end)`;
+
+/** Weekly summaries for the chosen region and period, newest first, with the filters applied. */
+export async function listAiSummaries(own: string | null, input: AiSummariesInput) {
+  const page = input.page ?? 1;
+  const pageSize = input.pageSize ?? 12;
+  const scopes = await rows<{ code: string | null }>(
+    sql`select distinct region_code as code from ${schema.aiSummaries} where status = 'ready'`,
+  );
+  const scopeCode = summaryScope(
+    scopes.map((r) => r.code),
+    regionWithin(input.regionCode, own),
+    own,
+  );
+
+  const period = [
+    input.from
+      ? sql`week_end >= ${input.from}::date`
+      : input.days && !input.to
+        ? sql`week_end >= (now() at time zone ${TZ})::date - ${input.days - 1}::int`
+        : sql`true`,
+    input.to ? sql`week_start <= ${input.to}::date` : sql`true`,
+  ];
+  const base = sql`where status = 'ready' and summary is not null
+    and region_code is not distinct from ${scopeCode} and ${sql.join(period, sql` and `)}`;
+
+  const pattern = input.q ? `%${input.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+  const conditions = [
+    input.levels?.length
+      ? sql`analysis->>'level' in (${sql.join(
+          input.levels.map((l) => sql`${l}`),
+          sql`, `,
+        )})`
+      : null,
+    pattern ? sql`(summary ilike ${pattern} or analysis::text ilike ${pattern})` : null,
+    input.urgent ? sql`${factNumber("urgent")} > 0` : null,
+    input.rising ? sql`${factNumber("changePercent")} > 0` : null,
+    input.aiOnly ? sql`provider <> 'template'` : null,
+  ].filter((c): c is SQL => c !== null);
+  // A week without an analysis gives NULL for the level test: it simply does not match.
+  const match = conditions.length
+    ? sql`coalesce(${sql.join(conditions, sql` and `)}, false)`
+    : sql`true`;
+
+  const [items, weeks, scope] = await Promise.all([
     rows<SummaryRow>(
-      sql`${summarySelect} ${where} order by week_start desc limit ${pageSize} offset ${(page - 1) * pageSize}`,
+      sql`${summarySelect} ${base} and ${match}
+        order by week_start desc limit ${pageSize} offset ${(page - 1) * pageSize}`,
     ),
-    rows<{ total: number }>(sql`select count(*)::int as total from ${schema.aiSummaries} ${where}`),
+    rows<{
+      weekStart: string;
+      weekEnd: string;
+      level: string | null;
+      headline: string | null;
+      total: number | null;
+      match: boolean;
+    }>(sql`select week_start::text as "weekStart", week_end::text as "weekEnd",
+        analysis->>'level' as level, analysis->>'headline' as headline,
+        case when jsonb_typeof(facts->'total') = 'number' then (facts->>'total')::int end as total,
+        (${match}) as match
+      from ${schema.aiSummaries} ${base} order by week_start`),
+    scopeLabel(scopeCode),
   ]);
-  return { items: items.map(toWeekly), total: count?.total ?? 0, page, pageSize };
+
+  const timeline = weeks.map((w) => ({ ...w, level: isLevel(w.level) ? w.level : null }));
+  const matched = timeline.filter((w) => w.match);
+  let busiest: { weekStart: string; weekEnd: string; total: number } | null = null;
+  for (const w of matched)
+    if (w.total !== null && w.total > 0 && (!busiest || w.total > busiest.total))
+      busiest = { weekStart: w.weekStart, weekEnd: w.weekEnd, total: w.total };
+  return {
+    items: items.map(toWeekly),
+    total: matched.length,
+    page,
+    pageSize,
+    scope,
+    timeline,
+    stats: {
+      reports: matched.reduce((n, w) => n + (w.total ?? 0), 0),
+      alertWeeks: matched.filter((w) => w.level === "siaga" || w.level === "awas").length,
+      busiest,
+    },
+  };
 }
