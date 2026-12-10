@@ -19,7 +19,7 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orpc } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { LevelBadge, SourceBadge, weekLabel } from "../analysis/insights";
+import { AnalysisDetail, LevelBadge, SourceBadge, weekLabel } from "../analysis/insights";
 
 /** Accent line along the top, by alert level. */
 const LEVEL_LINE = {
@@ -46,6 +46,7 @@ export function WeeklyBrief() {
     staleTime: 10 * 60_000,
   });
   const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(false);
 
   if (query.isPending) return <Skeleton className="h-56 w-full rounded-3xl" />;
   const s = query.data?.items[0];
@@ -265,19 +266,52 @@ export function WeeklyBrief() {
           )}
 
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-            <Link
-              href="/admin/analysis/ringkasan"
-              className="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emas px-4 py-2.5 text-sm font-bold text-malam transition hover:bg-emas-2"
-            >
-              {a ? "Baca analisis lengkap" : "Lihat ringkasan"}
-              <ArrowRight
-                className="size-4 transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
+            {a ? (
+              <button
+                type="button"
+                onClick={() => setFull((v) => !v)}
+                aria-expanded={full}
+                aria-controls="weekly-brief-full"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emas px-4 py-2.5 text-sm font-bold text-malam transition hover:bg-emas-2"
+              >
+                {full ? "Tutup analisis" : "Baca analisis lengkap"}
+                <ChevronDown
+                  className={cn("size-4 transition-transform", full && "rotate-180")}
+                  aria-hidden="true"
+                />
+              </button>
+            ) : (
+              <Link
+                href="/admin/analysis/ringkasan"
+                className="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emas px-4 py-2.5 text-sm font-bold text-malam transition hover:bg-emas-2"
+              >
+                Lihat ringkasan
+                <ArrowRight
+                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
           </div>
         </motion.aside>
       </div>
+      {a && full && (
+        <motion.div
+          id="weekly-brief-full"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-6 mb-6 rounded-2xl bg-white p-5 text-malam lg:mx-7"
+        >
+          <AnalysisDetail a={a} />
+          <Link
+            href="/admin/analysis/ringkasan"
+            className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#1d4fd7] hover:underline"
+          >
+            Ringkasan pekan sebelumnya <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        </motion.div>
+      )}
       <p className="border-t border-white/10 px-6 py-2.5 text-[11px] text-white/45 lg:px-7">
         Pekan terakhir yang sudah selesai di wilayah tugas Anda, ditulis setiap Senin pukul 06.00
         WIB. Tidak mengikuti filter wilayah dan periode di atas.
