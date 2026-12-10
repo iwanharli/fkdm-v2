@@ -1300,7 +1300,11 @@ export const contract = {
           })
           .nullable(),
       ),
-      /** Reports that may be the same incident: same reporter and text, or nearby, same field. */
+      /**
+       * Reports that may be the same incident, within 2 days: the same reporter with the same
+       * text (or similar title and text from about the same place), or someone else within
+       * 300 m, same category, with similar words.
+       */
       similar: oc.input(z.object({ code: z.string() })).output(
         z.array(
           z.object({
@@ -1312,6 +1316,10 @@ export const contract = {
             sameReporter: z.boolean(),
             /** Metres between the two incident points; null without GPS. */
             distanceM: z.number().nullable(),
+            /** pg_trgm likeness (0–1) of the titles and of the texts. */
+            titleSimilarity: z.number(),
+            textSimilarity: z.number(),
+            sameCategory: z.boolean(),
           }),
         ),
       ),

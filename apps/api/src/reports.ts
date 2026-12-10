@@ -387,7 +387,12 @@ export async function reporterRecord(code: string, access: Access, role: string)
 }
 
 /** How far apart (and how close in time) two reports may be to look like one incident. */
-const SIMILAR_RADIUS_M = 500;
+/** Two reports are about the same incident when this close, same category, similar words. */
+const SIMILAR_RADIUS_M = 300;
+/** pg_trgm likeness (0–1) of title or text for the same incident reported by someone else. */
+const SIMILAR_TEXT = 0.35;
+// Tuned on 600 recent reports (Dec 2026): 64 pairs instead of 2 410 with the old rule
+// (same field within 500 m), most of them real duplicates.
 const SIMILAR_WITHIN_HOURS = 48;
 
 /**
@@ -436,6 +441,7 @@ export async function nearbyReports(
 export async function similarReports(code: string, access: Access) {
   const target = await findInScope(code, access);
   const visible = reporterVisible(access);
+  // Text likeness with pg_trgm (0–1): judul with judul, uraian with uraian.
   const found = await rows<{
     code: string;
     title: string;
@@ -444,31 +450,45 @@ export async function similarReports(code: string, access: Access) {
     reporterName: string;
     sameReporter: boolean;
     distanceM: number | null;
+    titleSimilarity: number;
+    textSimilarity: number;
+    sameCategory: boolean;
   }>(sql`
     with t as (
-      select r.id, r.reporter_id, r.title, r.description, r.location, r.created_at,
-        r.category_id, c.parent_id as category_parent
-      from ${schema.reports} r left join ${schema.categories} c on c.id = r.category_id
+      select r.id, r.reporter_id, r.title, r.description, r.location, r.created_at, r.category_id
+      from ${schema.reports} r
       where r.id = ${target.id}
+    ), c as (
+      select r.*, ${visible} as visible,
+        similarity(lower(r.title), lower(t.title)) as title_sim,
+        similarity(lower(r.description), lower(t.description)) as text_sim,
+        ST_Distance(r.location::geography, t.location::geography) as distance_m,
+        (r.category_id is not distinct from t.category_id) as same_category,
+        (r.reporter_id = t.reporter_id) as same_reporter
+      from ${schema.reports} r
+      join ${schema.regions} g on g.code = r.region_code
+      cross join t
+      where ${reportFilters(access, {})} and r.id <> t.id
+        and abs(extract(epoch from r.created_at - t.created_at)) < ${SIMILAR_WITHIN_HOURS * 3600}::int
     )
-    select r.code, r.title, r.status, r.created_at as "createdAt",
-      case when ${visible} then u.name else ${HIDDEN_REPORTER} end as "reporterName",
-      (${visible} and r.reporter_id = t.reporter_id) as "sameReporter",
-      ST_Distance(r.location::geography, t.location::geography) as "distanceM"
-    from ${schema.reports} r
-    join ${schema.regions} g on g.code = r.region_code
-    join ${schema.users} u on u.id = r.reporter_id
-    left join ${schema.categories} c on c.id = r.category_id
-    cross join t
-    where ${reportFilters(access, {})} and r.id <> t.id
-      and abs(extract(epoch from r.created_at - t.created_at)) < ${SIMILAR_WITHIN_HOURS * 3600}::int
-      and (
-        (r.reporter_id = t.reporter_id
-          and (lower(trim(r.title)) = lower(trim(t.title)) or r.description = t.description))
-        or (ST_DWithin(r.location::geography, t.location::geography, ${SIMILAR_RADIUS_M}::int)
-          and (r.category_id = t.category_id or c.parent_id = t.category_parent))
-      )
-    order by (r.reporter_id = t.reporter_id) desc, "distanceM" nulls last, r.created_at
+    select c.code, c.title, c.status, c.created_at as "createdAt",
+      case when c.visible then u.name else ${HIDDEN_REPORTER} end as "reporterName",
+      (c.visible and c.same_reporter) as "sameReporter",
+      c.distance_m as "distanceM",
+      round(c.title_sim::numeric, 2)::float as "titleSimilarity",
+      round(c.text_sim::numeric, 2)::float as "textSimilarity",
+      c.same_category as "sameCategory"
+    from c join ${schema.users} u on u.id = c.reporter_id
+    where
+      -- Sent twice: the same text, or a similar title and text from about the same place
+      -- (routine reports with one title from different places are not duplicates).
+      (c.same_reporter and (c.text_sim >= 0.9
+        or (c.title_sim >= 0.6 and c.text_sim >= 0.5 and coalesce(c.distance_m, 0) <= 500)))
+      -- The same incident from someone else: close by, same category, and similar words.
+      or (not c.same_reporter and c.same_category and c.distance_m <= ${SIMILAR_RADIUS_M}
+        and greatest(c.title_sim, c.text_sim) >= ${SIMILAR_TEXT})
+    order by greatest(c.title_sim, c.text_sim) + case when c.same_reporter then 0.2 else 0 end desc,
+      c.distance_m nulls last, c.created_at
     limit 5`);
   return found.map((r) => ({
     ...r,
