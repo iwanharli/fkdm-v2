@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { KawungPattern, KembangKelapa } from "@/components/landing/ornaments";
+import { Skyline } from "@/components/landing/skyline";
 import { Lightbox } from "@/components/report/lightbox";
 import { Spinner } from "@/components/ui/form";
 import { api, apiErrorMessage, orpc } from "@/lib/api";
@@ -975,78 +977,93 @@ export function ChatRoomView({
           Lepaskan untuk mengirim
         </div>
       )}
-      <div
-        ref={scroller}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-          if (atBottom.current) {
-            setShowLatest(false);
-            chat.markRead(room.id);
-          }
-        }}
-        className="scroll-quiet flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain bg-krem/70 px-3 pt-5 pb-3 sm:px-6"
-      >
-        {room.prevBatch ? (
-          <button
-            type="button"
-            onClick={older}
-            disabled={loadingOlder}
-            className="mx-auto mb-2 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-malam ring-1 ring-malam/10 hover:bg-krem-2"
-          >
-            {loadingOlder && <Spinner className="size-3.5" />}
-            Muat pesan sebelumnya
-          </button>
-        ) : (
-          room.messages.length > 0 && (
-            <p className="mx-auto mb-2 text-center text-xs text-tinta/55">
-              Awal percakapan ruang ini
-            </p>
-          )
-        )}
-        {room.messages.length === 0 && !room.prevBatch && (
-          <p className="m-auto max-w-60 text-center text-sm text-tinta/60">
-            Belum ada pesan. Sapa anggota wilayah Anda.
-          </p>
-        )}
-        {items.map((it) =>
-          "day" in it ? (
-            <p
-              key={`d-${it.day}`}
-              className="mx-auto my-3 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-tinta/60 ring-1 ring-malam/[0.06]"
+      {/* Messages over a faint Jakarta backdrop (kawung, the skyline with Monas, kembang kelapa):
+          it stays put while the messages scroll. */}
+      <div className="relative isolate flex min-h-0 flex-1 flex-col bg-krem/70">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        >
+          <KawungPattern id="chat-kawung" className="text-emas opacity-[0.09]" />
+          <KembangKelapa className="absolute -top-20 -right-20 size-56 opacity-[0.07]" />
+          <Skyline
+            id="chat-city"
+            day
+            className="absolute inset-x-0 bottom-0 h-36 w-full opacity-[0.13]"
+          />
+        </div>
+        <div
+          ref={scroller}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+            if (atBottom.current) {
+              setShowLatest(false);
+              chat.markRead(room.id);
+            }
+          }}
+          className="scroll-quiet flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 pt-5 pb-3 sm:px-6"
+        >
+          {room.prevBatch ? (
+            <button
+              type="button"
+              onClick={older}
+              disabled={loadingOlder}
+              className="mx-auto mb-2 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-malam ring-1 ring-malam/10 hover:bg-krem-2"
             >
-              {it.day}
-            </p>
+              {loadingOlder && <Spinner className="size-3.5" />}
+              Muat pesan sebelumnya
+            </button>
           ) : (
-            <div key={it.msg.txn ?? it.msg.id} className={cn(it.first && "mt-3")}>
-              <Bubble
-                chat={chat}
-                room={room}
-                msg={it.msg}
-                mine={it.msg.sender === userId}
-                first={it.first}
-                userId={userId}
-                selected={selected === it.msg.id}
-                onSelect={setSelected}
-                actions={actions}
-                staff={staff}
-                names={names}
-              />
+            room.messages.length > 0 && (
+              <p className="mx-auto mb-2 text-center text-xs text-tinta/55">
+                Awal percakapan ruang ini
+              </p>
+            )
+          )}
+          {room.messages.length === 0 && !room.prevBatch && (
+            <p className="m-auto max-w-60 text-center text-sm text-tinta/60">
+              Belum ada pesan. Sapa anggota wilayah Anda.
+            </p>
+          )}
+          {items.map((it) =>
+            "day" in it ? (
+              <p
+                key={`d-${it.day}`}
+                className="mx-auto my-3 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-tinta/60 ring-1 ring-malam/[0.06]"
+              >
+                {it.day}
+              </p>
+            ) : (
+              <div key={it.msg.txn ?? it.msg.id} className={cn(it.first && "mt-3")}>
+                <Bubble
+                  chat={chat}
+                  room={room}
+                  msg={it.msg}
+                  mine={it.msg.sender === userId}
+                  first={it.first}
+                  userId={userId}
+                  selected={selected === it.msg.id}
+                  onSelect={setSelected}
+                  actions={actions}
+                  staff={staff}
+                  names={names}
+                />
+              </div>
+            ),
+          )}
+          {typing && (
+            <div className="mt-2 flex items-center gap-2 text-xs text-tinta/60">
+              <span className="flex gap-0.5 rounded-full bg-white px-2.5 py-2" aria-hidden="true">
+                <span className="size-1.5 animate-bounce rounded-full bg-tinta/40" />
+                <span className="size-1.5 animate-bounce rounded-full bg-tinta/40 [animation-delay:120ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-tinta/40 [animation-delay:240ms]" />
+              </span>
+              {typing}
             </div>
-          ),
-        )}
-        {typing && (
-          <div className="mt-2 flex items-center gap-2 text-xs text-tinta/60">
-            <span className="flex gap-0.5 rounded-full bg-white px-2.5 py-2" aria-hidden="true">
-              <span className="size-1.5 animate-bounce rounded-full bg-tinta/40" />
-              <span className="size-1.5 animate-bounce rounded-full bg-tinta/40 [animation-delay:120ms]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-tinta/40 [animation-delay:240ms]" />
-            </span>
-            {typing}
-          </div>
-        )}
+          )}
+        </div>
       </div>
-
       {showLatest && (
         <button
           type="button"
