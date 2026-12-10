@@ -260,14 +260,22 @@ export async function handoverRooms(
   if (user.deactivated) throw new Error(`${target} sudah dinonaktifkan.`);
   if (!user.admin)
     await synapse(m, "PUT", `/_synapse/admin/v2/users/${enc(target)}`, { admin: true });
-  await synapse(m, "POST", `/_synapse/admin/v1/users/${enc(target)}/override_ratelimit`, {
-    messages_per_second: 0,
-    burst_count: 0,
-  });
+  // Both sides send one event per room: without this Synapse answers 429 after a few dozen
+  // (seen on the 318-room handover of 2026-12-10).
+  for (const who of [current, target])
+    await synapse(m, "POST", `/_synapse/admin/v1/users/${enc(who)}/override_ratelimit`, {
+      messages_per_second: 0,
+      burst_count: 0,
+    });
   let done = 0;
   let failed = 0;
   for (const room of await allRooms(m)) {
     try {
+      // Join first: on a private room make_room_admin alone only invites, and every invite then
+      // waits for the new admin to accept it by hand.
+      await synapse(m, "POST", `/_synapse/admin/v1/join/${enc(room.id)}`, {
+        user_id: target,
+      }).catch(() => {});
       await synapse(m, "POST", `/_synapse/admin/v1/rooms/${enc(room.id)}/make_room_admin`, {
         user_id: target,
       });
