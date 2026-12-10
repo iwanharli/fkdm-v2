@@ -419,6 +419,19 @@ export const reportsList = z.object({
   }),
 });
 
+/** A report in a group of similar reports (admin list). */
+export const similarGroupReport = z.object({
+  code: z.string(),
+  title: z.string(),
+  status: z.enum(reportStatuses),
+  urgency: z.enum(reportUrgencies),
+  createdAt: z.date(),
+  regionName: z.string(),
+  categoryName: z.string().nullable(),
+  reporterName: z.string(),
+  attachments: z.number(),
+});
+
 export const reportDetail = z.object({
   code: z.string(),
   /** Sensitive report; `reporter` then shows HIDDEN_REPORTER to those who may not know. */
@@ -1299,6 +1312,30 @@ export const contract = {
             level: z.enum(["baru", "baik", "sedang", "perhatian"]),
           })
           .nullable(),
+      ),
+      /**
+       * Groups of reports that are probably the same incident, among the reports matching the
+       * list filters (newest 500). The earliest report of a group is its main report.
+       */
+      similarGroups: oc.input(reportsListInput).output(
+        z.object({
+          groups: z.array(
+            z.object({
+              main: similarGroupReport,
+              members: z.array(
+                similarGroupReport.extend({
+                  /** Matched the main report directly (else through another member). */
+                  viaMain: z.boolean(),
+                  titleSimilarity: z.number(),
+                  textSimilarity: z.number(),
+                  distanceM: z.number().nullable(),
+                  sameReporter: z.boolean(),
+                  sameCategory: z.boolean(),
+                }),
+              ),
+            }),
+          ),
+        }),
       ),
       /**
        * Reports that may be the same incident, within 2 days: the same reporter with the same

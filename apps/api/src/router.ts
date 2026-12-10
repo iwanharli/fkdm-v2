@@ -109,6 +109,7 @@ import {
   similarReports,
   staffScope,
 } from "./reports.ts";
+import { similarGroups } from "./similar-groups.ts";
 import { importUsers, regionOptions } from "./user-import.ts";
 
 export type Context = { session: Session | null };
@@ -709,6 +710,18 @@ export const router = os.router({
         .use(staff)
         .handler(({ input, context }) =>
           listReports(
+            { scopeCode: context.scopeCode, seesSensitive: context.seesSensitive },
+            {
+              ...input,
+              reviewer: input.reviewer === "me" ? context.session.user.id : input.reviewer,
+            },
+          ),
+        ),
+      similarGroups: os.admin.reports.similarGroups
+        .use(authed)
+        .use(staff)
+        .handler(({ input, context }) =>
+          similarGroups(
             { scopeCode: context.scopeCode, seesSensitive: context.seesSensitive },
             {
               ...input,

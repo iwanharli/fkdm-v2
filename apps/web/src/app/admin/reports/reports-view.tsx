@@ -2,7 +2,7 @@
 
 import { type ReportsListInput, reportSortFields } from "@fkdm/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Inbox, LayoutGrid, Rows3, Search, X, Zap } from "lucide-react";
+import { Copy, Inbox, LayoutGrid, Rows3, Search, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStaff } from "@/components/admin/admin-shell";
@@ -30,6 +30,7 @@ import { activeChips, FILTER_KEYS } from "./filter-chips";
 import { MoreFilters } from "./more-filters";
 import { ReportMasonry } from "./report-masonry";
 import { ReportTable } from "./report-table";
+import { SimilarGroups } from "./similar-groups";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -233,6 +234,7 @@ export function ReportsView() {
             [
               ["", "Tabel", Rows3],
               ["cards", "Kartu", LayoutGrid],
+              ["similar", "Kelompok laporan mirip", Copy],
             ] as const
           ).map(([value, label, Icon]) => (
             <button
@@ -284,7 +286,12 @@ export function ReportsView() {
         </div>
       )}
 
-      {get("view") === "cards" ? (
+      {get("view") === "similar" ? (
+        <SimilarGroups
+          input={(({ page: _p, pageSize: _s, ...rest }) => rest)(input)}
+          canReview={me.role === "admin" || me.role === "superadmin"}
+        />
+      ) : get("view") === "cards" ? (
         <ReportMasonry input={(({ page: _p, pageSize: _s, ...rest }) => rest)(input)} />
       ) : !data ? (
         list.isError ? (
